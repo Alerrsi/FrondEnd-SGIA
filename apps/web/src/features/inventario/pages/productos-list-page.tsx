@@ -22,6 +22,7 @@ import {
 } from '../components/inventario-table';
 import { InvoiceIntakeReviewSheet } from '@/features/ingresos-factura/components/invoice-intake-review-sheet';
 import { UploadInvoiceIntakeDialog } from '@/features/ingresos-factura/components/upload-invoice-intake-dialog';
+import { InvoiceDraftDialog } from '../components/invoice-draft-dialog';
 import { ImportProductsDialog } from '../import/import-products-dialog';
 import { ProductoDetailDialog } from '../components/producto-detail-dialog';
 import { ProductoFormDialog } from '../components/producto-form-dialog';
@@ -38,6 +39,7 @@ export default function ProductosListPage() {
   const toggleProductoActivo = useToggleProductoActivo();
   const deleteProducto = useDeleteProducto();
   const [importOpen, setImportOpen] = useState(false);
+  const [draftOpen, setDraftOpen] = useState(false);
 
   // Roles permitidos para acciones especiales. El alta por factura se hace en este mismo menú (REQ-17).
   const canScanInvoice = canDo(user?.rol, 'scanInvoice');
@@ -213,6 +215,12 @@ export default function ProductosListPage() {
         actions={
           <>
             <ExportExcelButton path="/products/export" params={exportParams} filenamePrefix="inventario" />
+            {user?.rol === 'PAN-01' && (
+              <Button variant="secondary" size="sm" onClick={() => setDraftOpen(true)}>
+                <FileUp aria-hidden="true" className="h-3.5 w-3.5" />
+                Subir factura
+              </Button>
+            )}
             {canScanInvoice && (
               <Button variant="secondary" size="sm" onClick={() => setInvoiceUploadOpen(true)}>
                 <FileUp aria-hidden="true" className="h-3.5 w-3.5" />
@@ -232,6 +240,7 @@ export default function ProductosListPage() {
       />
 
       <ImportProductsDialog open={importOpen} onClose={() => setImportOpen(false)} />
+      {draftOpen && <InvoiceDraftDialog open onClose={() => setDraftOpen(false)} />}
 
       {cajonIdFilter && (
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-zinc-600 dark:text-zinc-300">
