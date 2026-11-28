@@ -19,6 +19,7 @@ import { Field } from '@/components/ui/field';
 import { Row } from '@/components/ui/row';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
+import { AttentionHours } from '@/features/prestamos/components/attention-hours';
 import { Section } from '@/components/ui/section';
 import { SelectField } from '@/components/ui/select-field';
 import { StateMessage } from '@/components/ui/state-message';
@@ -251,6 +252,7 @@ export default function NuevaSolicitudScreen() {
           title="Solicitar equipo"
           description="Pre-reserva de insumos y equipos para tus clases prácticas."
         />
+        <AttentionHours />
 
         {/* 1. Pañol que prepara la solicitud */}
         <Section title="Pañol" description="Define las existencias del catálogo y los laboratorios.">

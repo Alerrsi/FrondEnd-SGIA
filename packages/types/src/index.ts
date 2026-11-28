@@ -313,3 +313,5 @@ export type {
 export type { QuotationScan } from './solicitud-compra';
 
 export type { CategoryPayload } from './unidad';
+
+export type { SystemSettings } from './ajustes';

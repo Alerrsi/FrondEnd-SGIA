@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { FILTER_CONTROL_CLASS } from '@/components/ui/form-control';
 import { PageHeader } from '@/components/ui/page-header';
+import { SettingsCard } from '@/features/administracion/components/settings-card';
 import { apiErrorToMessage } from '@/lib/api-error';
 import { toast } from '@/lib/toast';
 
@@ -108,7 +109,7 @@ export default function CatalogosPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader icon={Library} title="Catálogos" description="Carreras y categorías de producto. Lo que tiene historial se da de baja, no se elimina." />
+      <PageHeader icon={Library} title="Catálogos" description="Carreras, categorías y parámetros. Lo que tiene historial se da de baja, no se elimina." />
       <div className="grid gap-6 lg:grid-cols-2">
         <Catalog
           title="Carreras"
@@ -127,6 +128,7 @@ export default function CatalogosPage() {
           onUpdate={(id, payload) => saveCategory.mutateAsync({ id, payload })}
         />
       </div>
+      <SettingsCard />
     </div>
   );
 }
