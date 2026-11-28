@@ -74,3 +74,7 @@ Implementar un flujo de autenticación seguro, centralizado y persistente vía L
 - [x] Unit test: almacenamiento y eliminación de token en `TokenStorage`.
 - [x] Unit test: permisos de rutas por rol (`canAccessRoute` y `getRoleDefaultPath`).
 - [x] Integration test: flujo de login exitoso y manejo de errores 401/422 (web, `login.test.tsx`; móvil sin infraestructura de tests, ver changelog F5).
+
+## Cuenta en la app móvil (`docs/cuenta-movil.md` del backend)
+
+- [ ] Hoja «Cuenta»: datos, cambio de contraseña, sesiones y cerrar sesión (docente y director).
