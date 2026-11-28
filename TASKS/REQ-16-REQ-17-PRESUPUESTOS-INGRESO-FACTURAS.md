@@ -194,3 +194,8 @@ InvoiceIntakeItem {
 - [x] App móvil: DIR-01 puede ingresar y ve solo «Facturas».
 - [x] App móvil: tomar o elegir la foto, enviarla a `POST /api/invoice-intakes` y ver el borrador creado.
 - [ ] Verificado con una factura real en un teléfono.
+
+## Facturas de compras anteriores y carrera detectada (`docs/facturas-anteriores.md` del backend)
+
+- [ ] Revisión web: selector de presupuesto visible con la carrera detectada.
+- [ ] Confirmar como compra anterior (sin presupuesto, motivo, stock por ítem) y anular.
