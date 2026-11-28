@@ -149,6 +149,7 @@ export interface Producto {
   /** Código `Art` del maestro de artículos de Oracle (p. ej. OF33075). Opcional y único. */
   master_code?: string | null;
   oracle_category_id?: number | null;
+  codigo_activo?: string | null;
   oracle_category?: { id: number; name: string } | null;
   career_id?: number | null;
   maintenance_priority?: "A" | "B" | "C" | null;
@@ -170,6 +171,7 @@ export interface CreateProductoPayload {
   category_id?: number;
   master_code?: string | null;
   oracle_category_id?: number | null;
+  codigo_activo?: string | null;
   career_id?: number;
   maintenance_priority?: "A" | "B" | "C";
   requires_calibration?: boolean;
@@ -211,6 +213,7 @@ export interface UpdateProductoPayload {
   category_id?: number;
   master_code?: string | null;
   oracle_category_id?: number | null;
+  codigo_activo?: string | null;
   career_id?: number;
   maintenance_priority?: "A" | "B" | "C";
   requires_calibration?: boolean;

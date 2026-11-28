@@ -68,4 +68,4 @@ Digitalizar la incorporación y mantenimiento del catálogo de productos y activ
 - [x] Botón «Exportar Excel» en `/inventario` con los filtros activos (`/products/export`).
 
 ## Código de activo (plan en `BackEnd-SGIA/docs/codigo-activo.md`)
-- [ ] Campo opcional `codigo_activo` en el formulario de producto, alta rápida desde factura y ficha.
+- [x] Campo opcional `codigo_activo` en el formulario de producto, alta rápida desde factura y ficha (validación en `producto-form-schema.test.ts`).

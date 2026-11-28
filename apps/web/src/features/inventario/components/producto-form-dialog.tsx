@@ -45,6 +45,7 @@ const EMPTY_VALUES: FormValues = {
   career_id: null,
   master_code: '',
   oracle_category_id: null,
+  codigo_activo: '',
   area: 'Informática',
   quantity: 1,
   stock_minimo: 5,
@@ -159,6 +160,7 @@ export function ProductoFormDialog({
           career_id: producto.career_id ?? null,
           master_code: producto.master_code ?? '',
           oracle_category_id: producto.oracle_category_id ?? null,
+          codigo_activo: producto.codigo_activo ?? '',
           auto_barcode: false,
           name: producto.nombre || producto.name || '',
           description: producto.description || '',
@@ -220,6 +222,7 @@ export function ProductoFormDialog({
             // Opcionales: `null` los borra en el backend.
             master_code: values.master_code.trim().toUpperCase() || null,
             oracle_category_id: values.oracle_category_id,
+            codigo_activo: values.codigo_activo.trim().toUpperCase() || null,
             name: values.name.trim(),
             description: values.description?.trim() || undefined,
             area: values.area || undefined,
@@ -242,6 +245,7 @@ export function ProductoFormDialog({
             career_id: values.career_id ?? undefined,
             master_code: values.master_code.trim().toUpperCase() || undefined,
             oracle_category_id: values.oracle_category_id ?? undefined,
+            codigo_activo: values.codigo_activo.trim().toUpperCase() || undefined,
             name: values.name.trim(),
             description: values.description?.trim() || undefined,
             area: values.area || undefined,
@@ -416,6 +420,20 @@ export function ProductoFormDialog({
             </div>
           </div>
         </fieldset>
+
+        <div>
+          <Label htmlFor="prod-codigo-activo">Código de activo (opcional)</Label>
+          <input
+            id="prod-codigo-activo"
+            type="text"
+            maxLength={30}
+            disabled={isPending}
+            aria-invalid={Boolean(errors.codigo_activo) || undefined}
+            className={inputClasses}
+            {...register('codigo_activo')}
+          />
+          <FieldError message={errors.codigo_activo?.message} />
+        </div>
 
         {/* Fieldset: Maestro de artículos de Oracle (opcional) */}
         <fieldset className="flex flex-col gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40 p-3.5">

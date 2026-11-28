@@ -19,6 +19,13 @@ export const toNullableNumber = (v: unknown) =>
 /** Código `Art` del maestro de Oracle (p. ej. OF33075): mismo formato que valida el backend. */
 export const MASTER_CODE_REGEX = /^[A-Za-z0-9._-]*$/;
 
+/** Código de activo del producto: opcional, mismo formato que el código maestro. */
+export const codigoActivoField = z
+  .string()
+  .trim()
+  .max(30, 'El código de activo no puede superar los 30 caracteres.')
+  .regex(MASTER_CODE_REGEX, 'Solo letras, números, punto, guion y guion bajo (sin espacios).');
+
 /** Campos opcionales del maestro de artículos de Oracle, compartidos por el alta completa y la rápida. */
 export const oracleMasterFields = {
   master_code: z
@@ -45,6 +52,7 @@ export const productoFormSchema = z
       .positive('Selecciona la categoría.'),
     career_id: z.number().int().positive().nullable(),
     ...oracleMasterFields,
+    codigo_activo: codigoActivoField,
     area: z.string().optional(),
     quantity: z
       .number({ error: 'Indica la cantidad.' })

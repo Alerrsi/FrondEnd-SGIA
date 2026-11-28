@@ -11,6 +11,7 @@ const base: ProductoFormValues = {
   career_id: 2,
   master_code: '',
   oracle_category_id: null,
+  codigo_activo: '',
   area: 'Informática',
   quantity: 10,
   stock_minimo: 5,
@@ -82,5 +83,12 @@ describe('productoFormSchema', () => {
   it('valida el formato del código maestro', () => {
     expect(issuePaths({ ...base, master_code: 'OF 33075' })).toContain('master_code');
     expect(issuePaths({ ...base, master_code: 'A'.repeat(31) })).toContain('master_code');
+  });
+
+  it('el código de activo es opcional y valida su formato', () => {
+    expect(issuePaths({ ...base, codigo_activo: '' })).toEqual([]);
+    expect(issuePaths({ ...base, codigo_activo: 'AF-90817' })).toEqual([]);
+    expect(issuePaths({ ...base, codigo_activo: 'AF 90817' })).toContain('codigo_activo');
+    expect(issuePaths({ ...base, codigo_activo: 'A'.repeat(31) })).toContain('codigo_activo');
   });
 });

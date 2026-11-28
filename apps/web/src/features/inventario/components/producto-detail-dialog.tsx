@@ -147,6 +147,15 @@ export function ProductoDetailDialog({
           </div>
         </div>
 
+        {producto.codigo_activo && (
+          <dl className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3.5 text-[13px]">
+            <dt className="text-zinc-500 dark:text-zinc-400">Código de activo</dt>
+            <dd className="mt-0.5 font-code text-zinc-900 dark:text-zinc-100">
+              {producto.codigo_activo}
+            </dd>
+          </dl>
+        )}
+
         {/* Maestro de artículos de Oracle (opcional) */}
         {(producto.master_code || producto.oracle_category) && (
           <dl className="grid grid-cols-1 gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3.5 text-[13px] sm:grid-cols-2">

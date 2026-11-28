@@ -156,6 +156,7 @@ export function normalizeProducto(raw: any): Producto {
     category_id: raw.category_id ?? null,
     master_code: typeof raw.master_code === "string" ? raw.master_code : null,
     oracle_category_id: raw.oracle_category_id ?? null,
+    codigo_activo: typeof raw.codigo_activo === "string" ? raw.codigo_activo : null,
     oracle_category:
       raw.oracle_category && typeof raw.oracle_category === "object"
         ? { id: raw.oracle_category.id, name: raw.oracle_category.name }
