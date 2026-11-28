@@ -69,3 +69,6 @@ Digitalizar la incorporación y mantenimiento del catálogo de productos y activ
 
 ## Código de activo (plan en `BackEnd-SGIA/docs/codigo-activo.md`)
 - [x] Campo opcional `codigo_activo` en el formulario de producto, alta rápida desde factura y ficha (validación en `producto-form-schema.test.ts`).
+
+## Códigos de unidad (plan en `BackEnd-SGIA/docs/codigos-unidad.md`)
+- [ ] Código de activo por unidad: al agregar unidades, edición y columna en la tabla; oculto en el producto para equipos y maquetas.
