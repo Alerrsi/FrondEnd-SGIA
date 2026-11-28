@@ -297,3 +297,15 @@ export type {
   HealthCheck,
   SystemHealth,
 } from './monitoreo';
+
+export type {
+  ImportRowStatus,
+  ImportAction,
+  ImportCatalog,
+  ImportRow,
+  ImportAssignments,
+  ImportPayload,
+  ImportPreviewRow,
+  ImportPreview,
+  ImportResult,
+} from './importacion';

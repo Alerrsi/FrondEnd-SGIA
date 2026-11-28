@@ -553,3 +553,6 @@ export {
   useRevokeSession,
   useSystemHealth,
 } from './hooks/monitoring';
+
+export { previewProductImport, importProducts } from './services/product-import';
+export { usePreviewProductImport, useImportProducts } from './hooks/product-import';

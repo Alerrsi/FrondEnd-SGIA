@@ -7,7 +7,7 @@ import {
   useToggleProductoActivo,
 } from '@sgia/api-client';
 import type { Producto, ProductoParams } from '@sgia/types';
-import { Boxes, FileUp, Plus, X } from 'lucide-react';
+import { Boxes, FileSpreadsheet, FileUp, Plus, X } from 'lucide-react';
 
 import { ExportExcelButton } from '@/components/shared/export-excel-button';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,7 @@ import {
 } from '../components/inventario-table';
 import { InvoiceIntakeReviewSheet } from '@/features/ingresos-factura/components/invoice-intake-review-sheet';
 import { UploadInvoiceIntakeDialog } from '@/features/ingresos-factura/components/upload-invoice-intake-dialog';
+import { ImportProductsDialog } from '../import/import-products-dialog';
 import { ProductoDetailDialog } from '../components/producto-detail-dialog';
 import { ProductoFormDialog } from '../components/producto-form-dialog';
 import { ReubicarProductoModal } from '../components/reubicar-producto-modal';
@@ -36,6 +37,7 @@ export default function ProductosListPage() {
   const { user } = useAuth();
   const toggleProductoActivo = useToggleProductoActivo();
   const deleteProducto = useDeleteProducto();
+  const [importOpen, setImportOpen] = useState(false);
 
   // Roles permitidos para acciones especiales. El alta por factura se hace en este mismo menú (REQ-17).
   const canScanInvoice = canDo(user?.rol, 'scanInvoice');
@@ -217,6 +219,10 @@ export default function ProductosListPage() {
                 Ingresar por factura
               </Button>
             )}
+            <Button variant="secondary" size="sm" onClick={() => setImportOpen(true)}>
+              <FileSpreadsheet aria-hidden="true" className="h-3.5 w-3.5" />
+              Importar Excel
+            </Button>
             <Button variant="primary" size="sm" onClick={handleOpenCreate}>
               <Plus aria-hidden="true" className="h-3.5 w-3.5" />
               Dar de alta producto
@@ -224,6 +230,8 @@ export default function ProductosListPage() {
           </>
         }
       />
+
+      <ImportProductsDialog open={importOpen} onClose={() => setImportOpen(false)} />
 
       {cajonIdFilter && (
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-zinc-600 dark:text-zinc-300">
