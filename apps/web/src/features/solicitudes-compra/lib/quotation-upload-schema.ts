@@ -38,15 +38,15 @@ export const quotationUploadSchema = z.object({
   total: z.number({ error: 'Indica el total.' }).positive('El total debe ser mayor a 0.'),
   /** `AAAA-MM-DD` opcional; vacío = ahora (lo pone el backend). */
   received_at: z.string(),
-  /** Uno por cada ítem de la solicitud: el backend exige `size` = cantidad de ítems. */
-  items: z.array(
-    z.object({
-      purchase_request_item_id: z.number().int().positive(),
-      unit_price: z
-        .number({ error: 'Indica el precio unitario.' })
-        .min(0, 'El precio no puede ser negativo.'),
-    }),
-  ),
+  /** Un renglón por ítem; vacío (`NaN`) = el proveedor no lo cotizó. Al menos uno con precio. */
+  items: z
+    .array(
+      z.object({
+        purchase_request_item_id: z.number().int().positive(),
+        unit_price: z.union([z.number().min(0, 'El precio no puede ser negativo.'), z.nan()]),
+      }),
+    )
+    .refine((items) => items.some((i) => Number.isFinite(i.unit_price)), 'Indica el precio de al menos un producto.'),
 });
 
 /** Valores del formulario (archivo puede ser `null`) y los ya validados (archivo presente). */

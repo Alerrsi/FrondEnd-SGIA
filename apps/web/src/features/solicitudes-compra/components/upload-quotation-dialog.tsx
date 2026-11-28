@@ -86,7 +86,8 @@ export function UploadQuotationDialog({ open, onClose, request }: UploadQuotatio
           file: values.file,
           total: values.total,
           received_at: values.received_at || undefined,
-          items: values.items,
+          // Los renglones vacíos no se envían: quedan como «Falla» en la comparación.
+          items: values.items.filter((i) => Number.isFinite(i.unit_price)),
         },
       });
       toast.success(
@@ -96,7 +97,7 @@ export function UploadQuotationDialog({ open, onClose, request }: UploadQuotatio
     } catch (error) {
       for (const [field, message] of Object.entries(apiFieldErrors(error))) {
         const match = /^items\.(\d+)\.(unit_price|purchase_request_item_id)$/.exec(field);
-        if (match) setError(`items.${Number(match[1])}.unit_price`, { message });
+        if (match) toast.error(message);
         else if (
           field === 'supplier_id' ||
           field === 'file' ||
@@ -185,8 +186,10 @@ export function UploadQuotationDialog({ open, onClose, request }: UploadQuotatio
         </div>
 
         <p className="text-[13px] text-zinc-500 dark:text-zinc-400">
-          Indica el precio unitario de <strong>cada</strong> producto de la solicitud.
+          Indica el precio unitario de cada producto. Si el proveedor no cotizó alguno, déjalo vacío.
         </p>
+        {errors.items?.root?.message && <p className={errorClasses}>{errors.items.root.message}</p>}
+        {errors.items?.message && <p className={errorClasses}>{errors.items.message}</p>}
         <div className="overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
           <table className="w-full text-left">
             <thead className={TABLE_HEAD_CLASS}>

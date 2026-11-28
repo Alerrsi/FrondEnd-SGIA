@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatCLP, formatDate } from '@/features/compras/lib/format';
+import { QuotationComparisonMatrix } from '@/features/solicitudes-compra/components/quotation-comparison-matrix';
 import { UploadQuotationDialog } from '@/features/solicitudes-compra/components/upload-quotation-dialog';
 import { openBlob } from '@/features/solicitudes-compra/lib/open-blob';
 import { apiErrorToMessage } from '@/lib/api-error';
@@ -48,6 +49,14 @@ export function QuotationsPanel({ request, canManage }: QuotationsPanelProps) {
   const minTotal = count ? Math.min(...quotations.map((q) => q.total)) : 0;
   const maxTotal = count ? Math.max(...quotations.map((q) => q.total)) : 0;
   const sorted = [...quotations].sort((a, b) => a.total - b.total);
+
+  // La orden de compra solo lleva lo que el proveedor cotizó: se advierte antes de elegir.
+  const missingNote = (q: PurchaseRequestQuotation) => {
+    const missing = request.items.filter((i) => !q.items.some((p) => p.purchase_request_item_id === i.id));
+    return missing.length
+      ? ` Atención: no cotizó ${missing.map((i) => i.product_name).join(', ')}; la orden de compra no incluirá esos productos.`
+      : '';
+  };
 
   const handleDownload = async (q: PurchaseRequestQuotation) => {
     try {
@@ -156,7 +165,7 @@ export function QuotationsPanel({ request, canManage }: QuotationsPanelProps) {
                         <div
                           className={cn(
                             'h-full',
-                            diff === 0 ? 'bg-ok' : 'bg-zinc-400 dark:bg-zinc-500',
+                            diff === 0 ? 'bg-accent' : 'bg-zinc-400 dark:bg-zinc-500',
                           )}
                           style={{ width: `${ratio}%` }}
                         />
@@ -221,6 +230,16 @@ export function QuotationsPanel({ request, canManage }: QuotationsPanelProps) {
         </div>
       )}
 
+      {count > 1 && (
+        <QuotationComparisonMatrix
+          items={request.items}
+          quotations={sorted}
+          selectedId={request.selected_quotation_id}
+          onSelect={canSelect ? setToSelect : undefined}
+          canSelectNow={enoughToSelect && !select.isPending}
+        />
+      )}
+
       {canUpload && (
         <UploadQuotationDialog
           open={uploadOpen}
@@ -247,7 +266,7 @@ export function QuotationsPanel({ request, canManage }: QuotationsPanelProps) {
         title="Elegir cotización"
         description={
           toSelect
-            ? `Se elegirá la cotización de ${supplierName(toSelect)} por ${formatCLP(toSelect.total)}. Ese total se reservará del presupuesto al subir la OC.`
+            ? `Se elegirá la cotización de ${supplierName(toSelect)} por ${formatCLP(toSelect.total)}. Ese total se reservará del presupuesto al subir la OC.${missingNote(toSelect)}`
             : ''
         }
         confirmLabel="Elegir"
