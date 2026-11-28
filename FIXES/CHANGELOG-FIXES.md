@@ -1155,3 +1155,12 @@
 - **Qué cambia:** nueva página «Reportes» (DIR-01, PAN-01, AD-01; al final del menú de cada rol) con maestro-detalle: catálogo del rol agrupado (Operación, Compras, Administración, Paquetes) con etiqueta «foto»/«período», y a la derecha descripción, hojas, filtros declarados en `catalog.ts` con los nombres del backend, selector de período (año, semestre, mes, rango, últimos 30 días; por defecto el semestre en curso; fechas locales visibles), «Alcance», vista previa (`preview=1`, 400 ms tras el último cambio, pestañas por hoja e «Info», formato de Excel, totales, «Mostrando 20 de N filas», aviso de corte, sin parpadeo dentro del mismo reporte) y «Descargar Excel» con exactamente los parámetros de la vista previa (deshabilitado mientras los filtros se asientan). «Mis descargas» (hoja lateral) lista las últimas descargas con filtros legibles y «Repetir». Incluye «Informe del período» (`/reports/period`, período obligatorio). `/equipos` exporta `/products/export?type=equipo` con `search`, `oracle_category_id` (id tomado de un equipo de la categoría elegida) y `estado` del servidor; `/alertas` y `/compras/proveedores` envían `search` al listado y al Excel en vez de filtrar la página cargada.
 - **Pendiente de backend:** `preview=1` en cada `/export`, `GET /api/reports/period`, `GET /api/me/report-downloads`, `from`/`to` en alertas, novedades, órdenes y monitoreo, `estado`/`oracle_category_id` en productos y `search` en alertas. Hasta entonces la vista previa de esos reportes muestra el error del servidor y el filtro nuevo se ignora o responde `422`. Falta la prueba contra la API real con los tres roles (fase 8 del plan).
 - **Verificación:** vitest en verde (119 archivos, 692 pruebas); typecheck; lint web sin errores.
+
+---
+
+## Foto de factura desde la app móvil (DIR-01)
+
+- **Fecha:** 2026-11-28
+- **Módulo:** `apps/mobile` (`features/facturas`, `features/auth`, `(app)/_layout.tsx`) y `packages/types` (`UploadInvoiceIntakePayload.file` pasa a `Blob`).
+- **Cambio:** el director entra a la app, toma o elige la foto de una factura y crea un borrador; lo revisa y confirma en la web. Sin cambios de backend.
+- **Verificación:** `pnpm typecheck` 5/5; web 700 aprobadas y 1 omitida; flujo probado en Expo web. Sin probar en teléfono. `expo lint` mantiene los 3 errores previos de `expo-notifications`.

@@ -18,6 +18,7 @@ import type { Usuario } from '@sgia/types';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { tokenStorage } from '@/config/api';
+import { isMobileRole } from '@/features/auth/mobile-roles';
 import { unregisterPushDevice } from '@/features/notifications/push';
 
 interface AuthContextValue {
@@ -52,11 +53,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     configureApiClient({ tokenStorage, onUnauthorized: () => void clearSession() });
   }, [clearSession]);
 
-  const user = token && currentUser?.rol === 'PRO-01' ? currentUser : null;
+  const user = token && currentUser && isMobileRole(currentUser.rol) ? currentUser : null;
 
-  // Token restaurado inválido, o de un rol que no es profesor
+  // Token restaurado inválido, o de un rol sin acceso a la app
   useEffect(() => {
-    if (token && (isError || (currentUser && currentUser.rol !== 'PRO-01'))) {
+    if (token && (isError || (currentUser && !isMobileRole(currentUser.rol)))) {
       void Promise.resolve(tokenStorage.clearToken()).then(() => {
         setToken(null);
         qc.clear();
@@ -67,9 +68,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string) => {
       const usuario = await apiLogin({ email, password, device_name: 'mobile' }, tokenStorage);
-      if (usuario.rol !== 'PRO-01') {
+      if (!isMobileRole(usuario.rol)) {
         await apiLogout(tokenStorage).catch(() => undefined);
-        throw new Error('Acceso restringido: la app móvil es solo para profesores.');
+        throw new Error('Acceso restringido: la app móvil es para docentes y dirección de carrera.');
       }
       qc.setQueryData(authKeys.currentUser, usuario);
       setToken(await tokenStorage.getToken());

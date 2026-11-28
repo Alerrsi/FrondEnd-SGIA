@@ -78,7 +78,7 @@ export function LoginScreen() {
               <ThemedText variant="section" accessibilityRole="header">
                 Iniciar sesión
               </ThemedText>
-              <ThemedText variant="secondary">Acceso para docentes.</ThemedText>
+              <ThemedText variant="secondary">Acceso para docentes y dirección de carrera.</ThemedText>
             </View>
 
             <Field label="Correo" error={errors.email?.message}>

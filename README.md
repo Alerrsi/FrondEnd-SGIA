@@ -10,7 +10,7 @@ Lee `AGENTS.md` para el contexto completo de negocio, arquitectura y estética.
 .
 ├── apps/
 │   ├── web/              # Panel administrativo (Vite + React) — AD-01, DIR-01, PAN-01
-│   └── mobile/           # App móvil (Expo + React Native) — PRO-01
+│   └── mobile/           # App móvil (Expo + React Native) — PRO-01; DIR-01 solo para fotografiar facturas
 ├── packages/
 │   ├── api-client/       # Cliente HTTP tipado + hooks de TanStack Query
 │   ├── types/            # Tipos compartidos (Producto, Préstamo, Cotización, Usuario, Equipo…)

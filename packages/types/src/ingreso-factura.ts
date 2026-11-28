@@ -70,7 +70,8 @@ export interface InvoiceIntakeQueryParams {
 }
 
 export interface UploadInvoiceIntakePayload {
-  file: File;
+  /** En la web un `File`; en la app móvil, un `Blob` de `expo-file-system`. */
+  file: Blob;
   /** Opcional: presupuesto del ingreso (si se omite, el de la compra o el detectado por OCR). */
   annual_budget_id?: number;
   /** Opcional: OC ligada (mismo presupuesto, con reserva vigente). */
