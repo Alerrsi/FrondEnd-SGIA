@@ -16,6 +16,8 @@ interface FileFieldProps {
   hint: string;
   disabled?: boolean;
   invalid?: boolean;
+  /** Permite elegir varios: el primero va a `onChange` y el resto aquí. */
+  onExtraFiles?: (files: File[]) => void;
 }
 
 /** Selector de un archivo (PDF/imagen); la validación de tipo y tamaño la hace el esquema Zod. */
@@ -27,6 +29,7 @@ export function FileField({
   hint,
   disabled,
   invalid,
+  onExtraFiles,
 }: FileFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -50,7 +53,12 @@ export function FileField({
         aria-label={label}
         className="hidden"
         disabled={disabled}
-        onChange={(e) => onChange(e.target.files?.[0] ?? null)}
+        multiple={Boolean(onExtraFiles)}
+        onChange={(e) => {
+          const [first, ...rest] = Array.from(e.target.files ?? []);
+          onExtraFiles?.(rest);
+          onChange(first ?? null);
+        }}
       />
       {file ? (
         <>

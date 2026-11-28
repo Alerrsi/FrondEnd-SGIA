@@ -177,3 +177,12 @@ export interface UploadPurchaseRequestOrderPayload {
   file: File;
   order_number: string;
 }
+
+/** Propuesta de `POST /purchase-requests/{id}/quotations/scan`; nada queda guardado. */
+export interface QuotationScan {
+  supplier_id: number | null;
+  total: number | null;
+  received_at: string | null;
+  items: { purchase_request_item_id: number; unit_price: number; detected_name: string }[];
+  warnings: string[];
+}

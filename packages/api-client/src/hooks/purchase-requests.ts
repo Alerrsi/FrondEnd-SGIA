@@ -24,6 +24,7 @@ import {
   sendPurchaseRequest,
   updatePurchaseRequest,
   uploadPurchaseRequestOrder,
+  scanPurchaseRequestQuotation,
   uploadPurchaseRequestQuotation,
 } from '../services/purchase-requests';
 
@@ -124,6 +125,12 @@ export function useCancelPurchaseRequest() {
       queryClient.invalidateQueries({ queryKey: purchaseKeys.all });
       return storeRequest(queryClient, request);
     },
+  });
+}
+
+export function useScanPurchaseRequestQuotation() {
+  return useMutation({
+    mutationFn: ({ id, file }: { id: number; file: File }) => scanPurchaseRequestQuotation(id, file),
   });
 }
 

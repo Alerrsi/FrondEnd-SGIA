@@ -15,6 +15,7 @@ import type {
   UpdatePurchaseRequestPayload,
   UploadPurchaseRequestOrderPayload,
   UploadPurchaseRequestQuotationPayload,
+  QuotationScan,
 } from '@sgia/types';
 import {
   MIN_PURCHASE_REQUEST_QUOTATIONS,
@@ -340,6 +341,12 @@ export async function uploadPurchaseRequestQuotation(
     form.append(`items[${i}][unit_price]`, String(item.unit_price));
   });
   return unwrapRequest(await post<FormData, Wrapped>(`/purchase-requests/${id}/quotations`, form));
+}
+
+export function scanPurchaseRequestQuotation(id: number, file: File): Promise<QuotationScan> {
+  const form = new FormData();
+  form.append('file', file);
+  return post<FormData, QuotationScan>(`/purchase-requests/${id}/quotations/scan`, form);
 }
 
 /** El backend responde `204`: se vuelve a pedir el detalle. */

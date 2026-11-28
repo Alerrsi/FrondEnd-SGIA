@@ -309,3 +309,5 @@ export type {
   ImportPreview,
   ImportResult,
 } from './importacion';
+
+export type { QuotationScan } from './solicitud-compra';

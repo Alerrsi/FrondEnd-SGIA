@@ -1,7 +1,7 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useUploadPurchaseRequestQuotation } from '@sgia/api-client';
+import { useScanPurchaseRequestQuotation, useUploadPurchaseRequestQuotation } from '@sgia/api-client';
 import type { PurchaseRequest } from '@sgia/types';
 import { Calculator, Loader2, Upload } from 'lucide-react';
 
@@ -64,9 +64,45 @@ export function UploadQuotationDialog({ open, onClose, request }: UploadQuotatio
   });
   const items = useWatch({ control, name: 'items' });
 
+  const scan = useScanPurchaseRequestQuotation();
+  const [queue, setQueue] = useState<File[]>([]);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const currentFile = useRef<File | null>(null);
+  const wasOpen = useRef(false);
+
+  // Solo al abrir: tras guardar una cotización `request` cambia y no debe borrar la siguiente en cola.
   useEffect(() => {
-    if (open) reset(defaults(request));
+    if (open && !wasOpen.current) {
+      reset(defaults(request));
+      setQueue([]);
+      setWarnings([]);
+      currentFile.current = null;
+    }
+    wasOpen.current = open;
   }, [open, request, reset]);
+
+  /** Lee el archivo y propone los datos; el usuario los revisa antes de guardar. */
+  const readFile = async (file: File | null, source: PurchaseRequest) => {
+    currentFile.current = file;
+    setWarnings([]);
+    if (!file) return;
+    try {
+      const result = await scan.mutateAsync({ id: source.id, file });
+      if (currentFile.current !== file) return;
+      const options = { shouldDirty: true };
+      const taken = new Set(source.quotations.map((q) => q.supplier_id));
+      if (result.supplier_id && !taken.has(result.supplier_id)) setValue('supplier_id', result.supplier_id, options);
+      if (result.total) setValue('total', result.total, options);
+      if (result.received_at) setValue('received_at', result.received_at, options);
+      source.items.forEach((item, index) => {
+        const found = result.items.find((i) => i.purchase_request_item_id === item.id);
+        if (found) setValue(`items.${index}.unit_price`, found.unit_price, options);
+      });
+      setWarnings(result.warnings);
+    } catch (error) {
+      setWarnings([`No se pudo leer automáticamente: ${apiErrorToMessage(error)}`]);
+    }
+  };
 
   // Solo proveedores contactados que aún no tienen cotización subida (unique por proveedor).
   const quoted = useMemo(() => new Set(request.quotations.map((q) => q.supplier_id)), [request]);
@@ -93,7 +129,14 @@ export function UploadQuotationDialog({ open, onClose, request }: UploadQuotatio
       toast.success(
         `Cotización registrada: ${updated.quotations_count} de ${request.min_quotations} mínimas.`,
       );
-      onClose();
+      const [next, ...rest] = queue;
+      if (!next) {
+        onClose();
+        return;
+      }
+      setQueue(rest);
+      reset({ ...defaults(updated), file: next });
+      void readFile(next, updated);
     } catch (error) {
       for (const [field, message] of Object.entries(apiFieldErrors(error))) {
         const match = /^items\.(\d+)\.(unit_price|purchase_request_item_id)$/.exec(field);
@@ -158,15 +201,29 @@ export function UploadQuotationDialog({ open, onClose, request }: UploadQuotatio
               <FileField
                 label="Archivo de la cotización"
                 extensions={QUOTATION_FILE_EXTENSIONS}
-                hint="PDF, imagen, Word o Excel · máx. 10 MB"
+                hint="PDF o imagen se leen solos; Word y Excel no · máx. 10 MB · puedes elegir varios"
                 file={field.value}
-                onChange={field.onChange}
+                onChange={(file) => {
+                  field.onChange(file);
+                  void readFile(file, request);
+                }}
+                onExtraFiles={setQueue}
                 disabled={pending}
                 invalid={Boolean(errors.file)}
               />
             )}
           />
           {errors.file && <p className={errorClasses}>{errors.file.message}</p>}
+          {queue.length > 0 && <p className="text-xs text-zinc-500">En espera: {queue.length} archivo(s) más.</p>}
+          {scan.isPending && <p className="text-[13px] text-zinc-500">Leyendo el archivo…</p>}
+          {warnings.length > 0 && (
+            <ul className="rounded-md bg-warn-bg p-2.5 text-[13px] text-warn">
+              {warnings.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+          )}
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">Revisa siempre lo leído antes de guardar.</p>
         </div>
 
         <div className="flex flex-col gap-1.5">
