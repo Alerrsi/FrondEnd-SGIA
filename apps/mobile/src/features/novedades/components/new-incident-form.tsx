@@ -166,7 +166,7 @@ export function NewIncidentForm({ onClose }: NewIncidentFormProps) {
                     autoCorrect={false}
                     maxLength={100}
                     accessibilityLabel="Código del equipo"
-                    placeholder="EQP-AP-000003"
+                    placeholder="EQP-AP-000003-01"
                     style={styles.code}
                   />
                 )}

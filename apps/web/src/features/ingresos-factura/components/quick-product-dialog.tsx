@@ -116,7 +116,11 @@ export function QuickProductDialog({
         name: values.name.trim(),
         master_code: values.master_code.trim().toUpperCase() || undefined,
         oracle_category_id: values.oracle_category_id ?? undefined,
-        codigo_activo: values.codigo_activo.trim().toUpperCase() || undefined,
+        // En equipos y maquetas va en cada unidad.
+        codigo_activo:
+          values.type === 'insumo'
+            ? values.codigo_activo.trim().toUpperCase() || undefined
+            : undefined,
         quantity: 0,
       });
       toast.success(
@@ -244,20 +248,22 @@ export function QuickProductDialog({
             </select>
           </div>
         </div>
-        <div>
-          <label htmlFor="qp-codigo-activo" className={labelClasses}>
-            Código de activo (opcional)
-          </label>
-          <input
-            id="qp-codigo-activo"
-            maxLength={30}
-            {...register('codigo_activo')}
-            aria-invalid={Boolean(errors.codigo_activo) || undefined}
-            disabled={pending}
-            className={`${inputClasses} mt-1.5`}
-          />
-          {errors.codigo_activo && <p className={errorClasses}>{errors.codigo_activo.message}</p>}
-        </div>
+        {watch('type') === 'insumo' && (
+          <div>
+            <label htmlFor="qp-codigo-activo" className={labelClasses}>
+              Código de activo (opcional)
+            </label>
+            <input
+              id="qp-codigo-activo"
+              maxLength={30}
+              {...register('codigo_activo')}
+              aria-invalid={Boolean(errors.codigo_activo) || undefined}
+              disabled={pending}
+              className={`${inputClasses} mt-1.5`}
+            />
+            {errors.codigo_activo && <p className={errorClasses}>{errors.codigo_activo.message}</p>}
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="qp-master-code" className={labelClasses}>

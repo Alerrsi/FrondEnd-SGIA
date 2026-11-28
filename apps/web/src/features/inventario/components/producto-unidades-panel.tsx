@@ -8,7 +8,7 @@ import {
   useUpdateEquipmentUnitStatus,
 } from '@sgia/api-client';
 import type { EquipmentUnit, EquipmentUnitStatus, Producto } from '@sgia/types';
-import { Barcode, FileText, FolderOpen, Loader2, Plus, Printer, Trash2, Wrench } from 'lucide-react';
+import { Barcode, FileText, FolderOpen, Loader2, Plus, Printer, Tag, Trash2, Wrench } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -22,6 +22,7 @@ import { toast } from '@/lib/toast';
 
 import { AgregarUnidadesDialog } from './agregar-unidades-dialog';
 import { UnidadBarcodeDialog } from './unidad-barcode-dialog';
+import { UnidadCodigoActivoDialog } from './unidad-codigo-activo-dialog';
 import { UNIT_STATUS_LABELS, UnidadStatusBadge } from './unidad-status-badge';
 import { CODE_CHIP_CLASS, STATE_TEXT_CLASS, TABLE_HEAD_CLASS } from '@/components/ui/typography';
 import { SkeletonList } from '@/components/ui/skeleton-list';
@@ -122,6 +123,7 @@ export function ProductoUnidadesPanel({
   const [page, setPage] = useState(1);
   const [addOpen, setAddOpen] = useState(false);
   const [barcodeUnit, setBarcodeUnit] = useState<EquipmentUnit | null>(null);
+  const [assetCodeUnit, setAssetCodeUnit] = useState<EquipmentUnit | null>(null);
   const [deleteUnit, setDeleteUnit] = useState<EquipmentUnit | null>(null);
   const role = useOptionalAuth()?.user?.rol;
   const canPrintLabel = role === undefined || role === 'DIR-01' || role === 'PAN-01';
@@ -194,7 +196,7 @@ export function ProductoUnidadesPanel({
         </span>
         <input
           type="search"
-          placeholder="Código o serie…"
+          placeholder="Código, serie o activo…"
           aria-label="Buscar unidad"
           className={`${controlClasses} w-full sm:ml-auto sm:w-40`}
           value={search}
@@ -247,6 +249,7 @@ export function ProductoUnidadesPanel({
               <tr>
                 <th className={`${TH_CLASS} ${STICKY_COL_CLASS} max-md:bg-zinc-50`}>Código</th>
                 <th className={TH_CLASS}>Serie</th>
+                <th className={TH_CLASS}>Código de activo</th>
                 <th className={TH_CLASS}>Cajón</th>
                 <th className={TH_CLASS}>Estado</th>
                 <th className={`${TH_CLASS} text-right`}>Acciones</th>
@@ -263,6 +266,9 @@ export function ProductoUnidadesPanel({
                     </td>
                     <td className={`${TD_COMPACT_CLASS} font-code text-xs`}>
                       {unit.serial_number || '—'}
+                    </td>
+                    <td className={`${TD_COMPACT_CLASS} font-code text-xs`}>
+                      {unit.codigo_activo || '—'}
                     </td>
                     <td className={`${TD_COMPACT_CLASS} font-code text-xs`}>
                       {unit.cajon?.codigo ?? '—'}
@@ -297,6 +303,18 @@ export function ProductoUnidadesPanel({
                             onClick={() => setMaintenanceUnit(unit)}
                           >
                             <Wrench aria-hidden="true" className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                        {canWrite && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Código de activo de ${unit.code}`}
+                            title="Código de activo"
+                            onClick={() => setAssetCodeUnit(unit)}
+                          >
+                            <Tag aria-hidden="true" className="h-3.5 w-3.5" />
                           </Button>
                         )}
                         <Button
@@ -399,6 +417,7 @@ export function ProductoUnidadesPanel({
 
       <AgregarUnidadesDialog open={addOpen} onClose={() => setAddOpen(false)} producto={producto} />
       <UnidadBarcodeDialog unit={barcodeUnit} onClose={() => setBarcodeUnit(null)} />
+      <UnidadCodigoActivoDialog unit={assetCodeUnit} onClose={() => setAssetCodeUnit(null)} />
       <OpenMaintenanceDialog
         unit={maintenanceUnit}
         onClose={() => setMaintenanceUnit(null)}

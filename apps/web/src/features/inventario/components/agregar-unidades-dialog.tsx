@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogCloseButton, DialogFooter } from '@/components/ui/dialog';
 import { apiErrorToMessage } from '@/lib/api-error';
 import { toast } from '@/lib/toast';
+import { codigoActivoField } from '../lib/producto-form-schema';
 import { FORM_CONTROL_BASE_CLASS, FORM_CONTROL_CLASS } from '@/components/ui/form-control';
 import { FIELD_LABEL_CLASS } from '@/components/ui/typography';
 
@@ -31,12 +32,14 @@ export function AgregarUnidadesDialog({
   const [cajonId, setCajonId] = useState<number | null>(null);
   const [count, setCount] = useState(1);
   const [serials, setSerials] = useState('');
+  const [assetCode, setAssetCode] = useState('');
 
   useEffect(() => {
     if (open) {
       setCajonId(producto?.cajon_id ?? null);
       setCount(1);
       setSerials('');
+      setAssetCode('');
     }
   }, [open, producto]);
 
@@ -47,7 +50,10 @@ export function AgregarUnidadesDialog({
     .map((s) => s.trim())
     .filter(Boolean);
   const effectiveCount = serialList.length > 0 ? serialList.length : count;
-  const invalid = !cajonId || effectiveCount < 1 || effectiveCount > 200;
+  const codigoActivo = assetCode.trim().toUpperCase();
+  const assetCodeError = codigoActivoField.safeParse(codigoActivo).error?.issues[0]?.message;
+  const invalid =
+    !cajonId || effectiveCount < 1 || effectiveCount > 200 || Boolean(assetCodeError);
 
   const handleSubmit = async () => {
     if (!cajonId) return;
@@ -58,6 +64,7 @@ export function AgregarUnidadesDialog({
           cajon_id: cajonId,
           count: effectiveCount,
           ...(serialList.length > 0 ? { serial_numbers: serialList } : {}),
+          ...(codigoActivo ? { codigo_activo: codigoActivo } : {}),
         },
       });
       toast.success(`${effectiveCount} unidad(es) agregada(s)`);
@@ -113,6 +120,27 @@ export function AgregarUnidadesDialog({
             value={serials}
             onChange={(e) => setSerials(e.target.value)}
           />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className={FIELD_LABEL_CLASS}>Código de activo (opcional)</span>
+          <input
+            type="text"
+            maxLength={30}
+            className={controlClasses}
+            value={assetCode}
+            aria-invalid={Boolean(assetCodeError) || undefined}
+            onChange={(e) => setAssetCode(e.target.value)}
+          />
+          {assetCodeError ? (
+            <span className="text-xs text-danger">{assetCodeError}</span>
+          ) : (
+            codigoActivo &&
+            effectiveCount > 1 && (
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                Las unidades se numeran con -01, -02…
+              </span>
+            )
+          )}
         </label>
         <DialogFooter>
           <DialogCloseButton disabled={createUnits.isPending}>Cancelar</DialogCloseButton>

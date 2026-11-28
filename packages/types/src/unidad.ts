@@ -21,6 +21,7 @@ export interface EquipmentUnit {
   id: number;
   code: string;
   serial_number?: string | null;
+  codigo_activo?: string | null;
   status: EquipmentUnitStatus;
   product_id: number;
   product?: { id: number; name: string; type?: ProductType } | null;
@@ -50,11 +51,13 @@ export interface CreateEquipmentUnitsPayload {
   serial_number?: string;
   count?: number;
   serial_numbers?: string[];
+  codigo_activo?: string;
   cajon_id: number;
 }
 
 export interface UpdateEquipmentUnitPayload {
   code?: string;
+  codigo_activo?: string | null;
   serial_number?: string | null;
   cajon_id?: number;
   last_maintenance_at?: string | null;

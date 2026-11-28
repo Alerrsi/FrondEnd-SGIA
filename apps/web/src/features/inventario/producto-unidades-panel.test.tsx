@@ -31,6 +31,7 @@ vi.mock('@sgia/api-client', () => ({
   useUpdateEquipmentUnitStatus: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDeleteEquipmentUnit: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCreateProductUnits: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateEquipmentUnit: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCajones: () => ({ data: { data: [] }, isLoading: false }),
   useEquipmentUnitBarcode: () => ({ data: undefined, isLoading: false }),
   fetchEquipmentUnitTechnicalSheet: vi.fn(),
