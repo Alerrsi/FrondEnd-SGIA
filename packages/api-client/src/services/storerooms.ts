@@ -38,6 +38,7 @@ export function normalizeStoreroom(raw: RawStoreroom): Storeroom {
   return {
     id: raw.id,
     name: raw.name,
+    is_active: (raw as { is_active?: boolean }).is_active ?? true,
     code: raw.code,
     general_location: raw.general_location ?? null,
     locations_count: toCount(raw.locations_count),

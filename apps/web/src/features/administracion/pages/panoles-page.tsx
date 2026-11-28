@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useDeleteStoreroom, useStorerooms } from '@sgia/api-client';
+import { useDeleteStoreroom, useStorerooms, useUpdateStoreroom } from '@sgia/api-client';
 import type { Storeroom } from '@sgia/types';
 import { MoreHorizontal, Plus, Warehouse } from 'lucide-react';
 
@@ -27,7 +27,8 @@ import { SkeletonList } from '@/components/ui/skeleton-list';
 
 export default function PanolesPage() {
   const [search, setSearch] = useState('');
-  const { data, isLoading, isError } = useStorerooms({ search: search.trim() || undefined, per_page: 50 });
+  const { data, isLoading, isError } = useStorerooms({ search: search.trim() || undefined, per_page: 50, include_inactive: true });
+  const update = useUpdateStoreroom();
   const remove = useDeleteStoreroom();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Storeroom | null>(null);
@@ -43,6 +44,16 @@ export default function PanolesPage() {
       toast.error(apiErrorToMessage(error));
     } finally {
       setToDelete(null);
+    }
+  };
+
+  const toggleActive = async (st: Storeroom) => {
+    const active = st.is_active !== false;
+    try {
+      await update.mutateAsync({ id: st.id, payload: { is_active: !active } });
+      toast.success(`Pañol ${st.code} ${active ? 'desactivado' : 'reactivado'}`);
+    } catch (error) {
+      toast.error(apiErrorToMessage(error));
     }
   };
 
@@ -106,7 +117,7 @@ export default function PanolesPage() {
                   <td className={`${TD_CLASS} ${STICKY_COL_CLASS} whitespace-nowrap`}>
                     <span className={CODE_CHIP_CLASS}>{st.code}</span>
                   </td>
-                  <td className={`${TD_CLASS} font-medium text-zinc-900 dark:text-zinc-100`}>{st.name}</td>
+                  <td className={`${TD_CLASS} font-medium text-zinc-900 dark:text-zinc-100`}>{st.name}{st.is_active === false && <span className="ml-2 text-xs font-normal text-zinc-500">De baja</span>}</td>
                   <td className={`${TD_CLASS} text-zinc-600 dark:text-zinc-400`}>{st.general_location || '—'}</td>
                   <td className={`${TD_CLASS} text-right font-mono`}>{st.locations_count ?? 0}</td>
                   <td className={`${TD_CLASS} text-right font-mono`}>{st.users_count ?? 0}</td>
@@ -125,6 +136,9 @@ export default function PanolesPage() {
                           }}
                         >
                           Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => void toggleActive(st)}>
+                          {st.is_active === false ? 'Reactivar' : 'Desactivar'}
                         </DropdownMenuItem>
                         <DropdownMenuItem className="text-danger" onSelect={() => setToDelete(st)}>
                           Eliminar

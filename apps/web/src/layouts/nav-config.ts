@@ -25,6 +25,7 @@ import {
   Warehouse,
   Wrench,
   type LucideIcon,
+  Library,
 } from 'lucide-react';
 
 import { PURCHASE_NAV_LINKS, purchaseLinksFor } from '@/features/compras/lib/purchase-nav';
@@ -68,6 +69,7 @@ const NAV_ENTRIES: NavEntry[] = [
   { to: '/profesor/solicitudes', label: 'Mis solicitudes', description: 'Estado de tus pedidos', icon: ClipboardPlus },
   { to: '/profesor/novedades', label: 'Mis informes', description: 'Fallas que reportaste', icon: FileWarning },
   { to: '/usuarios', label: 'Usuarios', description: 'Cuentas y roles', icon: Users },
+  { to: '/catalogos', label: 'Catálogos', description: 'Carreras y categorías', icon: Library },
   { to: '/panoles', label: 'Pañoles', description: 'Sedes y bodegas', icon: Warehouse },
   { to: '/auditoria', label: 'Auditoría', description: 'Registro de cambios', icon: ScrollText },
   { to: '/monitoreo', label: 'Monitoreo', description: 'Accesos y estado del sistema', icon: ShieldCheck },

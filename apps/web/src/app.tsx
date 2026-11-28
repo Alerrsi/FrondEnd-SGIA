@@ -29,6 +29,7 @@ const DashboardPage = lazy(() => import('@/features/dashboard/pages/dashboard-pa
 const AuditoriaPage = lazy(() => import('@/features/administracion/pages/auditoria-page'));
 const MonitoreoPage = lazy(() => import('@/features/monitoreo/pages/monitoreo-page'));
 const PanolesPage = lazy(() => import('@/features/administracion/pages/panoles-page'));
+const CatalogosPage = lazy(() => import('@/features/administracion/pages/catalogos-page'));
 const MantencionesPage = lazy(() => import('@/features/mantenciones/pages/mantenciones-page'));
 const EstudiantesPage = lazy(() => import('@/features/estudiantes/pages/estudiantes-page'));
 const EquiposPage = lazy(() => import('@/features/equipos/pages/equipos-page'));
@@ -369,6 +370,14 @@ function AppContent() {
               element={
                 <RequireRole allowedRoles={rolesForRoute('/panoles') ?? []}>
                   <PanolesPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/catalogos"
+              element={
+                <RequireRole allowedRoles={rolesForRoute('/catalogos') ?? []}>
+                  <CatalogosPage />
                 </RequireRole>
               }
             />

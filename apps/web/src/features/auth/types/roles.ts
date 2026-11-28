@@ -43,6 +43,7 @@ export const ROUTE_PERMISSIONS: Record<string, WebRoleCode[]> = {
   // AD-01 administra el sistema (usuarios, pañoles, auditoría, monitoreo); no opera el negocio.
   '/usuarios': ['AD-01'],
   '/panoles': ['AD-01'],
+  '/catalogos': ['AD-01'],
   '/auditoria': ['AD-01'],
   '/monitoreo': ['AD-01'],
   // Centro de reportes (BackEnd-SGIA/docs/centro-reportes.md): cada rol ve solo los reportes de sus pantallas.

@@ -311,3 +311,5 @@ export type {
 } from './importacion';
 
 export type { QuotationScan } from './solicitud-compra';
+
+export type { CategoryPayload } from './unidad';

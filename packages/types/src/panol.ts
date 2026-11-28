@@ -15,6 +15,7 @@ export interface Storeroom {
   general_location?: string | null;
   locations_count?: number;
   users_count?: number;
+  is_active?: boolean;
   created_by?: number | null;
   updated_by?: number | null;
   created_at?: string;
@@ -22,6 +23,7 @@ export interface Storeroom {
 }
 
 export interface StoreroomQueryParams {
+  include_inactive?: boolean;
   /** Nombre o código. */
   search?: string;
   per_page?: number;
@@ -34,7 +36,7 @@ export interface CreateStoreroomPayload {
   general_location?: string | null;
 }
 
-export type UpdateStoreroomPayload = Partial<CreateStoreroomPayload>;
+export type UpdateStoreroomPayload = Partial<CreateStoreroomPayload> & { is_active?: boolean };
 
 /** Fila del catálogo fijo `GET /api/roles` (solo AD-01). */
 export interface RoleCatalogItem {

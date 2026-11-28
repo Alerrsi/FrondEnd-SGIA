@@ -72,6 +72,7 @@ export interface EquipmentUnitBarcodeResponse {
 }
 
 export interface Career {
+  is_active?: boolean;
   id: number;
   name: string;
   code?: string | null;
@@ -82,6 +83,7 @@ export interface Career {
 }
 
 export interface CareerQueryParams {
+  include_inactive?: boolean;
   level?: 'tecnico' | 'profesional';
   search?: string;
   per_page?: number;
@@ -94,11 +96,18 @@ export interface CreateCareerPayload {
   code?: string;
 }
 
-export type UpdateCareerPayload = Partial<CreateCareerPayload>;
+export type UpdateCareerPayload = Partial<CreateCareerPayload> & { is_active?: boolean };
+
+export interface CategoryPayload {
+  name?: string;
+  description?: string | null;
+  is_active?: boolean;
+}
 
 export interface Category {
   id: number;
   name: string;
+  is_active?: boolean;
   description?: string | null;
 }
 
@@ -113,6 +122,7 @@ export interface CreateOracleCategoryPayload {
 }
 
 export interface CategoryQueryParams {
+  include_inactive?: boolean;
   search?: string;
   per_page?: number;
   page?: number;

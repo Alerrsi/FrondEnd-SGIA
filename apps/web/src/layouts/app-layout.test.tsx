@@ -336,7 +336,7 @@ describe('AppLayout Sidebar (REQ-DISEÑO)', () => {
     );
 
     expect(screen.queryByRole('link', { name: /mis solicitudes/i })).toBeNull();
-    expect(screen.queryByRole('link', { name: /catálogo/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /catálogo(?!s)/i })).toBeNull();
   });
 
   it('con muchos módulos la lista expandida hace scroll y nunca tapa al usuario', () => {
