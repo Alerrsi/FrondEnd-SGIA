@@ -41,6 +41,8 @@ export default function AlertasStockPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const canRequest = canDo(user?.rol, 'managePurchaseRequests');
+  // AD-01 solo supervisa: no resuelve alertas.
+  const canResolve = user?.rol !== 'AD-01';
   const canViewPurchases = !!user?.rol && canAccessRoute(user.rol, '/compras/solicitudes');
 
   // Estados de paginación y filtros
@@ -208,7 +210,7 @@ export default function AlertasStockPage() {
           setStatusFilter(val);
           setPage(1);
         }}
-        onResolve={(alert) => setResolvingAlert(alert)}
+        onResolve={canResolve ? (alert) => setResolvingAlert(alert) : undefined}
         onViewProduct={(product) => setSelectedProduct(product)}
         onRequestQuote={canRequest ? handleRequestOne : undefined}
         selectable={canRequest}

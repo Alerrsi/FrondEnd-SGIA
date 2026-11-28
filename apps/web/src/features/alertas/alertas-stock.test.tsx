@@ -92,6 +92,7 @@ vi.mock('@sgia/api-client', async (importOriginal) => ({
   // Botón «Exportar Excel» (docs/reportes-excel.md): sin QueryClient en estas pruebas.
   useExportReport: () => ({ mutateAsync: mockExportMutateAsync, isPending: false }),
   useDismissStockAlert: () => ({ mutate: vi.fn(), isPending: false }),
+  usePendingLoans: () => ({ data: undefined, refetch: vi.fn() }),
   useCriticalStockAlerts: (params?: { is_resolved?: boolean; alert_type?: string; search?: string }) => {
     mockAlertsParams(params);
     let data = [mockCriticalAlert, mockWarningAlert];

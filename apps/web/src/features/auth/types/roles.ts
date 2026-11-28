@@ -24,7 +24,7 @@ export const ROUTE_PERMISSIONS: Record<string, WebRoleCode[]> = {
   '/mapa-salas': ['DIR-01', 'AD-01'],
   '/historial': ['PAN-01', 'DIR-01'],
   '/equipos': ['DIR-01', 'PAN-01'],
-  '/alertas': ['DIR-01', 'PAN-01'],
+  '/alertas': ['AD-01', 'DIR-01', 'PAN-01'],
   // Módulo Compras: solo DIR-01 (el pañol no accede a ninguna página de compras).
   '/compras': ['DIR-01'],
   '/compras/solicitudes': ['DIR-01'],

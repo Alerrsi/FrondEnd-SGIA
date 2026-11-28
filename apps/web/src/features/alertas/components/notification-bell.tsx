@@ -14,6 +14,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { STATE_TEXT_CLASS } from '@/components/ui/typography';
 import { useNewAlertSound } from '../hooks/use-new-alert-sound';
+import { usePendingLoanNotice } from '../hooks/use-pending-loan-notice';
+import { useOptionalAuth } from '@/features/auth/context/auth-context';
 
 /** La campana se actualiza sola cada minuto y suena cuando llega una alerta nueva (docs/avisos-emergentes.md). */
 const BELL_REFETCH_MS = 60_000;
@@ -28,6 +30,8 @@ export function NotificationBell() {
   const alerts = useMemo(() => data?.data ?? [], [data]);
   const alertIds = useMemo(() => (data ? alerts.map((a) => a.id) : undefined), [data, alerts]);
   useNewAlertSound(alertIds);
+  const isWarehouse = useOptionalAuth()?.user?.rol === 'PAN-01';
+  const pendingLoans = usePendingLoanNotice(isWarehouse);
   // Totales del servidor (stock real del inventario); la lista solo trae las 5 más recientes.
   const totalUnresolved = data?.counts?.active ?? data?.meta?.total ?? alerts.length;
   const criticalCount =
@@ -48,12 +52,12 @@ export function NotificationBell() {
           className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors duration-150 hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 pointer-coarse:h-11 pointer-coarse:w-11"
         >
           <Bell aria-hidden="true" className="h-4 w-4" />
-          {totalUnresolved > 0 && (
+          {totalUnresolved + pendingLoans > 0 && (
             <span
               data-testid="notification-badge"
               className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 font-mono text-xs font-medium text-white dark:text-zinc-900"
             >
-              {totalUnresolved > 9 ? '9+' : totalUnresolved}
+              {totalUnresolved + pendingLoans > 9 ? '9+' : totalUnresolved + pendingLoans}
             </span>
           )}
         </button>
@@ -81,6 +85,12 @@ export function NotificationBell() {
             </div>
           )}
         </div>
+
+        {pendingLoans > 0 && (
+          <DropdownMenuItem onClick={() => navigate('/prestamos/cola')} className="cursor-pointer border-b border-zinc-200 p-3 text-[13px] font-medium dark:border-zinc-800">
+            {pendingLoans === 1 ? '1 solicitud de préstamo pendiente' : `${pendingLoans} solicitudes de préstamo pendientes`}
+          </DropdownMenuItem>
+        )}
 
         {/* Lista de Alertas Recientes */}
         <div className="max-h-72 overflow-y-auto divide-y divide-zinc-200 dark:divide-zinc-800">

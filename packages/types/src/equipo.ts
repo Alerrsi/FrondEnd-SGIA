@@ -159,6 +159,8 @@ export interface CreateIncidentReportPayload {
   signature: string;
   /** Archivo jpg/png/webp (máx. 10 MB). En móvil, un `File` de `expo-file-system`. */
   evidence_photo?: File | Blob | null;
+  /** Documento de respaldo opcional (PDF, Word o imagen, máx. 10 MB). */
+  attachment?: File | null;
   /** Código de unidad (equipos/maquetas) o código de barras de un insumo. */
   equipment_code?: string;
 }

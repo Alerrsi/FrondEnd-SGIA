@@ -88,10 +88,10 @@ export async function fetchIncidentReport(id: number): Promise<IncidentReport> {
 export async function createIncidentReport(
   payload: CreateIncidentReportPayload,
 ): Promise<IncidentReport> {
-  const { evidence_photo: photo, ...rest } = payload;
+  const { evidence_photo: photo, attachment, ...rest } = payload;
   let res: { data?: IncidentReport } | IncidentReport;
 
-  if (photo) {
+  if (photo || attachment) {
     const form = new FormData();
     form.append('subject', rest.subject);
     if (rest.report_date) form.append('report_date', rest.report_date);
@@ -104,7 +104,8 @@ export async function createIncidentReport(
     form.append('signature', rest.signature);
     if (rest.equipment_code) form.append('equipment_code', rest.equipment_code);
     // En móvil es un `File` de `expo-file-system`: el `fetch` de Expo rechaza `{ uri, name, type }`.
-    form.append('evidence_photo', photo as Blob);
+    if (photo) form.append('evidence_photo', photo as Blob);
+    if (attachment) form.append('attachment', attachment);
     res = await post<FormData, { data?: IncidentReport }>('/incident-reports', form);
   } else {
     res = await post<typeof rest, { data?: IncidentReport }>('/incident-reports', rest);

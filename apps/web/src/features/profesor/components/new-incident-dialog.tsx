@@ -259,6 +259,21 @@ export function NewIncidentDialog({
         </div>
 
         <div>
+          <label htmlFor="inc-attachment" className={labelClasses}>
+            Documento de respaldo (opcional)
+          </label>
+          <input
+            id="inc-attachment"
+            type="file"
+            accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp"
+            disabled={pending}
+            onChange={(e) => setValue("attachment", e.target.files?.[0] ?? null, { shouldValidate: true })}
+            className="mt-1.5 block w-full text-xs text-zinc-600 dark:text-zinc-300"
+          />
+          {errors.attachment && <p className={errorClasses}>{errors.attachment.message}</p>}
+        </div>
+
+        <div>
           <span className={labelClasses}>Firma</span>
           <div className="mt-1.5">
             <Controller

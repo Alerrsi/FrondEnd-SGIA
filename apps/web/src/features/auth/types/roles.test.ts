@@ -22,10 +22,10 @@ describe('Role and Route Permissions', () => {
 
   describe('canAccessRoute', () => {
     it('limits AD-01 to system administration and monitoring', () => {
-      for (const route of ['/', '/usuarios', '/panoles', '/auditoria', '/monitoreo']) {
+      for (const route of ['/', '/usuarios', '/panoles', '/auditoria', '/monitoreo', '/alertas']) {
         expect(canAccessRoute('AD-01', route)).toBe(true);
       }
-      for (const route of ['/analitica', '/inventario', '/prestamos/cola', '/estudiantes', '/compras/cotizaciones', '/compras/presupuestos', '/mantenciones', '/alertas']) {
+      for (const route of ['/analitica', '/inventario', '/prestamos/cola', '/estudiantes', '/compras/cotizaciones', '/compras/presupuestos', '/mantenciones']) {
         expect(canAccessRoute('AD-01', route)).toBe(false);
       }
       expect(canAccessRoute('DIR-01', '/monitoreo')).toBe(false);

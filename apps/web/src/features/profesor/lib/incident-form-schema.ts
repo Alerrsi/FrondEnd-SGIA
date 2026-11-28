@@ -83,6 +83,12 @@ export const incidentFormSchema = z.object({
       (f) => !f || f.size <= MAX_PHOTO_BYTES,
       "La foto no puede superar los 10 MB.",
     ),
+  attachment: z
+    .custom<File | null>()
+    .nullable()
+    .optional()
+    .refine((f) => !f || /\.(pdf|docx?|jpe?g|png|webp)$/i.test(f.name), "Usa PDF, Word o imagen.")
+    .refine((f) => !f || f.size <= MAX_PHOTO_BYTES, "El documento no puede superar los 10 MB."),
 });
 
 export type IncidentFormValues = z.infer<typeof incidentFormSchema>;
@@ -117,6 +123,7 @@ export function toIncidentPayload(
     suggestion: values.suggestion?.trim() || undefined,
     signature: values.signature,
     evidence_photo: values.evidence_photo ?? undefined,
+    ...(values.attachment ? { attachment: values.attachment } : {}),
     equipment_code: values.equipment_code?.trim() || undefined,
   };
 }

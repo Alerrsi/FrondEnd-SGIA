@@ -10,6 +10,7 @@ import { findScreen, navForRole, quickActionsForRole, screensForRole } from './n
 let mockUserRole = 'DIR-01';
 
 vi.mock('@/features/auth/context/auth-context', () => ({
+  useOptionalAuth: () => ({ user: { rol: mockUserRole } }),
   useAuth: () => ({
     user: { id: 1, nombre: 'Diana Muñoz', email: 'd@inacap.cl', rol: mockUserRole, activo: true },
     logout: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock('@/features/auth/context/auth-context', () => ({
 }));
 
 vi.mock('@sgia/api-client', () => ({
+  usePendingLoans: () => ({ data: undefined, refetch: vi.fn() }),
   useChangePassword: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useTokens: () => ({ data: [], isLoading: false, isError: false }),
   useRevokeOtherTokens: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -53,7 +55,7 @@ describe('nav-config: fuente única del menú', () => {
     expect(dir.find((e) => e.to === '/compras')?.children?.map((c) => c.to)).toContain('/compras/facturas');
     expect(navForRole('PRO-01').map((e) => e.to)).toEqual(['/', '/profesor/catalogo', '/profesor/solicitudes', '/profesor/novedades']);
     // AD-01 solo ve (no edita) el mapa de salas (REQ-22).
-    expect(screensForRole('AD-01').map((s) => s.to)).toEqual(['/mapa-salas', '/usuarios', '/panoles', '/auditoria', '/monitoreo', '/reportes']);
+    expect(screensForRole('AD-01').map((s) => s.to)).toEqual(['/mapa-salas', '/alertas', '/usuarios', '/panoles', '/auditoria', '/monitoreo', '/reportes']);
     // Centro de reportes (docs/centro-reportes.md): al final del menú de los tres roles con reportes, no del profesor.
     for (const role of ['DIR-01', 'PAN-01', 'AD-01']) {
       expect(navForRole(role).at(-1)?.to).toBe('/reportes');

@@ -45,10 +45,11 @@ export function useLoans(params?: PrestamoParams) {
   });
 }
 
-export function usePendingLoans(params?: PendingLoanParams) {
+export function usePendingLoans(params?: PendingLoanParams, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: loanKeys.pending(params),
     queryFn: () => fetchPendingLoans(params),
+    enabled: options?.enabled ?? true,
   });
 }
 
