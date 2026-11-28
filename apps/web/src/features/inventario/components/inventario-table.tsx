@@ -199,7 +199,7 @@ export function InventarioTable({
         header: 'SKU / Code128',
         cell: (info) => (
           <span className={`inline-flex items-center gap-1 ${CODE_CHIP_CLASS}`}>
-            <Barcode aria-hidden="true" className="h-3 w-3 text-zinc-400 dark:text-zinc-500" />
+            <Barcode aria-hidden="true" className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
             <span>{info.getValue() || '—'}</span>
           </span>
         ),
@@ -238,12 +238,12 @@ export function InventarioTable({
         cell: (info) => {
           const loc = info.getValue();
           if (!loc) {
-            return <span className="text-[13px] text-zinc-400 dark:text-zinc-500">—</span>;
+            return <span className="text-[13px] text-zinc-500 dark:text-zinc-400">—</span>;
           }
           if (typeof loc === 'string') {
             return (
               <div className="flex items-center gap-1.5 whitespace-nowrap font-mono text-[13px] text-zinc-600 dark:text-zinc-400">
-                <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" />
+                <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
                 <span>{loc}</span>
               </div>
             );
@@ -252,7 +252,7 @@ export function InventarioTable({
           const cajonStr = labelOf(loc.cajon, 'codigo', 'nombre');
           return (
             <div className="flex items-center gap-1.5 whitespace-nowrap font-mono text-[13px] text-zinc-600 dark:text-zinc-400">
-              <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" />
+              <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
               <span>
                 {salaStr || 'Sala —'} · {cajonStr || 'Cajón —'}
               </span>
@@ -291,7 +291,7 @@ export function InventarioTable({
                 </Badge>
               ) : (
                 <span className="whitespace-nowrap font-mono text-[13px] text-zinc-700 dark:text-zinc-300">
-                  {prod.stock} <span className="text-zinc-400 dark:text-zinc-500">(mín {prod.stockCritico})</span>
+                  {prod.stock} <span className="text-zinc-500 dark:text-zinc-400">(mín {prod.stockCritico})</span>
                 </span>
               )}
             </div>

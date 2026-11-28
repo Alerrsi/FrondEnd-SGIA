@@ -70,10 +70,10 @@ export function DashboardTemplateBar({ selectedId, onSelect }: DashboardTemplate
   return (
     <div
       className="flex flex-wrap items-center gap-2"
-      role="tablist"
-      aria-label="Plantillas de dashboard"
       data-testid="template-bar"
     >
+      {/* La lista de pestañas contiene solo pestañas; los botones de gestión quedan fuera. */}
+      <div role="tablist" aria-label="Plantillas de dashboard" className="contents">
       <button
         type="button"
         role="tab"
@@ -93,11 +93,12 @@ export function DashboardTemplateBar({ selectedId, onSelect }: DashboardTemplate
           className={cn(TAB_BASE, t.id === selectedId ? TAB_ACTIVE : TAB_IDLE)}
         >
           {t.name}
-          <span className="font-mono text-xs opacity-70">
+          <span className="font-mono text-xs opacity-90">
             {t.charts_count}/{t.max_charts}
           </span>
         </button>
       ))}
+      </div>
 
       <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setFormMode('create')}>
         <Plus aria-hidden="true" className="h-3.5 w-3.5" />

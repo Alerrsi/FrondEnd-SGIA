@@ -94,7 +94,7 @@ export default function LoginPage() {
           <p className="mt-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
             Sistema de Gestión de Inventario y Activos
           </p>
-          <p className="text-xs text-zinc-400 dark:text-zinc-500 font-mono">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
             Área Informática y Ciberseguridad · INACAP
           </p>
         </div>
@@ -233,7 +233,7 @@ export default function LoginPage() {
                     {demo.pendingEmail === account.email ? (
                       <Loader2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0 animate-spin" />
                     ) : (
-                      <span className="shrink-0 font-mono text-zinc-400">{account.role}</span>
+                      <span className="shrink-0 font-mono text-zinc-500">{account.role}</span>
                     )}
                   </button>
                 ))}

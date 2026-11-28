@@ -86,7 +86,7 @@ export function CatalogPanel({
           No hay productos disponibles.
         </p>
       ) : (
-        <ul className="flex max-h-[28rem] flex-col divide-y divide-zinc-200 dark:divide-zinc-800 overflow-y-auto">
+        <ul tabIndex={0} aria-label="Productos del catálogo" className="flex max-h-[28rem] flex-col divide-y divide-zinc-200 dark:divide-zinc-800 overflow-y-auto">
           {products.map((p) => {
             const name = p.nombre ?? p.name ?? "Producto";
             const available = availableOf(p);

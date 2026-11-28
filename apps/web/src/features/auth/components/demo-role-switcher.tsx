@@ -28,7 +28,7 @@ export function DemoRoleSwitcher() {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            aria-label="Cambiar rol de demostración"
+            aria-label={`${current ? current.label : 'Cambiar rol'}: cambiar rol de demostración`}
             disabled={pendingEmail !== null}
             className="flex h-9 items-center gap-2 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white/95 dark:bg-zinc-900/95 px-3 text-xs font-medium text-zinc-700 dark:text-zinc-300 shadow-[0_4px_16px_rgb(0_0_0/0.08)] backdrop-blur transition-colors hover:border-zinc-300 dark:hover:border-zinc-600 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer disabled:opacity-60 pointer-coarse:h-11"
           >

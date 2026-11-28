@@ -85,7 +85,7 @@ export function MaintenanceCareerList({ careers, total, selected, onSelect, clas
                   <span className={cn('min-w-0 flex-1 truncate text-sm', empty ? 'text-zinc-500 dark:text-zinc-400' : 'text-zinc-900 dark:text-zinc-100')}>
                     {career.name}
                   </span>
-                  <span className={cn('shrink-0 font-mono text-sm', empty ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-900 dark:text-zinc-100')}>
+                  <span className={cn('shrink-0 font-mono text-sm', empty ? 'text-zinc-500 dark:text-zinc-400' : 'text-zinc-900 dark:text-zinc-100')}>
                     {nf.format(career.total)}
                   </span>
                 </span>

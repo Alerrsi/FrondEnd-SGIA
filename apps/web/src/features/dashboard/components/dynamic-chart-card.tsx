@@ -254,7 +254,7 @@ export function DynamicChartCard({
       {data?.summary && (
         <p
           title={data.summary}
-          className="mt-2 truncate border-t border-zinc-100 dark:border-zinc-800 pt-2 font-mono text-xs text-zinc-400"
+          className="mt-2 truncate border-t border-zinc-100 dark:border-zinc-800 pt-2 font-mono text-xs text-zinc-500"
         >
           {data.summary}
         </p>

@@ -22,7 +22,7 @@ export function ForbiddenPage() {
       </div>
 
       <div className="mb-2 flex items-center gap-2">
-        <span className="font-mono text-xs text-zinc-400 dark:text-zinc-500">HTTP 403</span>
+        <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">HTTP 403</span>
         <Badge tone="critical">Acceso restringido</Badge>
       </div>
 

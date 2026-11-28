@@ -356,7 +356,7 @@ export default function HistorialPrestamosPage() {
       <div className="flex flex-wrap items-center divide-x divide-zinc-200 dark:divide-zinc-800 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-2 text-xs font-mono">
         <div className="flex items-center gap-2 pr-4">
           <History aria-hidden="true" className="h-3 w-3 text-zinc-400" />
-          <span className="text-zinc-400 dark:text-zinc-500">Total histórico:</span>
+          <span className="text-zinc-500 dark:text-zinc-400">Total histórico:</span>
           <strong className="text-zinc-900 dark:text-zinc-100 tabular-nums font-semibold">
             {totalLoans}
           </strong>
@@ -364,7 +364,7 @@ export default function HistorialPrestamosPage() {
 
         <div className="flex items-center gap-2 px-4">
           <Clock aria-hidden="true" className="h-3 w-3 text-blue-500" />
-          <span className="text-zinc-400 dark:text-zinc-500">Activos en sala:</span>
+          <span className="text-zinc-500 dark:text-zinc-400">Activos en sala:</span>
           <strong className="text-info tabular-nums font-semibold">
             {activeCount}
           </strong>
@@ -374,7 +374,7 @@ export default function HistorialPrestamosPage() {
           <AlertTriangle aria-hidden="true"
             className={cn('h-3 w-3', overdueCount > 0 ? 'text-rose-500' : 'text-zinc-400')}
           />
-          <span className="text-zinc-400 dark:text-zinc-500">Atrasados críticos:</span>
+          <span className="text-zinc-500 dark:text-zinc-400">Atrasados críticos:</span>
           <strong
             className={cn(
               'tabular-nums font-semibold',
@@ -389,7 +389,7 @@ export default function HistorialPrestamosPage() {
 
         <div className="flex items-center gap-2 pl-4">
           <CheckCircle aria-hidden="true" className="h-3 w-3 text-emerald-500" />
-          <span className="text-zinc-400 dark:text-zinc-500">Devueltos conformes:</span>
+          <span className="text-zinc-500 dark:text-zinc-400">Devueltos conformes:</span>
           <strong className="text-zinc-700 dark:text-zinc-300 tabular-nums font-semibold">
             {returnedCount}
           </strong>
@@ -768,7 +768,7 @@ export default function HistorialPrestamosPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs font-mono text-zinc-400 italic">
+                  <p className="text-xs font-mono text-zinc-500 italic">
                     Sin eventos registrados en la bitácora.
                   </p>
                 )}

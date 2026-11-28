@@ -229,7 +229,7 @@ export function AlertasTable({
               </div>
               <span className="whitespace-nowrap font-mono text-[13px] text-zinc-800 dark:text-zinc-200">
                 <span className="font-medium">{stock}</span>{' '}
-                <span className="text-zinc-400 dark:text-zinc-500">/ mín {stockMin}</span>
+                <span className="text-zinc-500 dark:text-zinc-400">/ mín {stockMin}</span>
               </span>
             </div>
           );
@@ -330,7 +330,7 @@ export function AlertasTable({
                   role="img"
                   title={`Solicitud de compra ${alert.open_purchase_request.code} en proceso`}
                   aria-label={`Solicitud de compra ${alert.open_purchase_request.code} en proceso para ${alert.product_name ?? 'producto'}`}
-                  className="inline-flex h-8 w-8 shrink-0 cursor-not-allowed items-center justify-center text-zinc-400 dark:text-zinc-500"
+                  className="inline-flex h-8 w-8 shrink-0 cursor-not-allowed items-center justify-center text-zinc-500 dark:text-zinc-400"
                 >
                   <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true">
                     {/* Misma diagonal que los íconos "-off" de Lucide. */}
