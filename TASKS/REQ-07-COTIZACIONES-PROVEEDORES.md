@@ -61,3 +61,8 @@ Digitalizar la solicitud de cotizaciones de insumos y equipos. Permitir seleccio
 
 - [x] Unit test: validación del formulario de cotizaciones (restricción `>= 3` proveedores).
 - [x] Integration test: hook `useCreateCotizacion` y manejo de errores cuando el backend rechaza por proveedores insuficientes.
+
+## Cotizaciones: lectura y comparación (`docs/cotizaciones-lectura-comparacion.md` del backend)
+
+- [ ] Matriz de comparación por ítem y proveedor con botón «Elegir».
+- [ ] Subida múltiple con lectura automática y revisión.

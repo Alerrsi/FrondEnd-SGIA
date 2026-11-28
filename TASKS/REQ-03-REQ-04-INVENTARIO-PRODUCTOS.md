@@ -72,3 +72,8 @@ Digitalizar la incorporación y mantenimiento del catálogo de productos y activ
 
 ## Códigos de unidad (plan en `BackEnd-SGIA/docs/codigos-unidad.md`)
 - [x] Código de activo por unidad: al agregar unidades, edición y columna en la tabla; oculto en el producto para equipos y maquetas (`unidad-codigo-activo.test.tsx`).
+
+## Carga masiva de inventario (`docs/carga-masiva-inventario.md` del backend)
+
+- [ ] Vista previa y carga con cruce de columnas y decisión por coincidencia.
+- [ ] Asistente en Inventario (PAN-01 y DIR-01).
