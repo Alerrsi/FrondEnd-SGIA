@@ -564,3 +564,6 @@ export { useCreateCareer } from './hooks/units';
 export { useUpdateCareer } from './hooks/units';
 
 export { useSystemSettings, useSaveSystemSettings } from './hooks/settings';
+
+export { useProductPhoto, useUploadProductPhoto, useLeastDemandedProducts } from './hooks/product-extras';
+export type { DemandRow } from './hooks/product-extras';

@@ -126,6 +126,7 @@ export function normalizeProducto(raw: any): Producto {
         : null;
 
   return {
+    has_photo: Boolean(raw.has_photo),
     id: raw.id,
     nombre,
     name: nombre,

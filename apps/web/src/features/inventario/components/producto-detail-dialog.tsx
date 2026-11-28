@@ -23,6 +23,7 @@ import { toast } from '@/lib/toast';
 
 import { useOptionalAuth } from '@/features/auth/context/auth-context';
 import { ProductoUnidadesPanel } from './producto-unidades-panel';
+import { ProductPhoto } from './product-photo';
 
 export interface ProductoDetailDialogProps {
   open: boolean;
@@ -124,6 +125,16 @@ export function ProductoDetailDialog({
       size="xl"
     >
       <div className="flex flex-col gap-4 text-zinc-900 dark:text-zinc-100">
+        {open && (
+          <ProductPhoto
+            key={producto.id}
+            productId={Number(producto.id)}
+            name={producto.nombre}
+            hasPhoto={Boolean(producto.has_photo)}
+            canEdit={role === 'DIR-01' || role === 'PAN-01'}
+          />
+        )}
+
         {/* Cabecera del producto */}
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 dark:border-zinc-800 pb-3.5">
           <div className="space-y-1">

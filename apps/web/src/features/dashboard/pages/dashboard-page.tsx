@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { LeastDemandedCard } from '../least-demanded-card';
 import {
   BarChart3,
   Eye,
@@ -597,6 +598,8 @@ export default function DashboardPage() {
           templates={panel.templates}
         />
       )}
+
+      <LeastDemandedCard />
 
       {/* Diálogo de Confirmación para eliminar gráfico */}
       <ConfirmDialog

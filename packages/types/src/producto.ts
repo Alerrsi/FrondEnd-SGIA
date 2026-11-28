@@ -144,6 +144,7 @@ export interface Producto {
   supplier?: { id?: number; name?: string } | null;
   area?: string | null;
   photo_url?: string | null;
+  has_photo?: boolean;
   type?: "equipo" | "insumo" | "maqueta";
   category_id?: number | null;
   /** Código `Art` del maestro de artículos de Oracle (p. ej. OF33075). Opcional y único. */

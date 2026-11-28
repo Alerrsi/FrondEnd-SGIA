@@ -39,6 +39,8 @@ const mockSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60"
 
 vi.mock('@sgia/api-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@sgia/api-client')>()),
+  useProductPhoto: () => ({ data: undefined }),
+  useUploadProductPhoto: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useActiveMaintenance: (id: number | undefined, enabled?: boolean) => ({
     data: enabled && id === 4 ? { id: 31, status: 'en_curso' } : null,
     isLoading: false,
