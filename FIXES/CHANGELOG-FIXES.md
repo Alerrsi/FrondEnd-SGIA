@@ -1164,3 +1164,12 @@
 - **Módulo:** `apps/mobile` (`features/facturas`, `features/auth`, `(app)/_layout.tsx`) y `packages/types` (`UploadInvoiceIntakePayload.file` pasa a `Blob`).
 - **Cambio:** el director entra a la app, toma o elige la foto de una factura y crea un borrador; lo revisa y confirma en la web. Sin cambios de backend.
 - **Verificación:** `pnpm typecheck` 5/5; web 700 aprobadas y 1 omitida; flujo probado en Expo web. Sin probar en teléfono. `expo lint` mantiene los 3 errores previos de `expo-notifications`.
+
+---
+
+## Cuenta y cierre de sesión en la app móvil
+
+- **Fecha:** 2026-11-28
+- **Módulo:** `apps/mobile` (`features/cuenta`).
+- **Cambio:** botón «Cuenta» (docente y director) con datos, cambio de contraseña, sesiones y cierre de sesión; reemplaza «Salir». Sin cambios de API.
+- **Verificación:** `tsc` sin errores; probado en Expo web. Sin probar en teléfono.

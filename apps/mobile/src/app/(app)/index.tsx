@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/features/auth/auth-context';
+import { AccountButton } from '@/features/cuenta/components/account-button';
 import { CatalogSearch } from '@/features/inicio/components/catalog-search';
 import { HomeHero } from '@/features/inicio/components/home-hero';
 import { OpenReports } from '@/features/inicio/components/open-reports';
@@ -46,6 +47,9 @@ export default function InicioScreen() {
         void reports.refetch();
       }}
     >
+      <View style={styles.account}>
+        <AccountButton />
+      </View>
       <HomeHero firstName={firstName} context={context} />
       <CatalogSearch />
 
@@ -71,6 +75,7 @@ export default function InicioScreen() {
 }
 
 const styles = StyleSheet.create({
+  account: { alignItems: 'flex-end', marginBottom: -spacing.md },
   block: { gap: spacing.md },
   title: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

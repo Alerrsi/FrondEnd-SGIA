@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, LogOut } from 'lucide-react-native';
+import { CalendarClock } from 'lucide-react-native';
 import { Alert, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { cancelLoanRequest, fetchMyLoanRequests } from '@sgia/api-client';
@@ -11,14 +11,13 @@ import { Button } from '@/components/ui/button';
 import { CodeChip } from '@/components/ui/code-chip';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { StateMessage } from '@/components/ui/state-message';
-import { useAuth } from '@/features/auth/auth-context';
+import { AccountButton } from '@/features/cuenta/components/account-button';
 import { useTheme } from '@/hooks/use-theme';
 import { loanStatusMeta } from '@/features/prestamos/lib/loan-status';
 import { MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
 export default function MisSolicitudesScreen() {
   const theme = useTheme();
-  const { logout } = useAuth();
   const [requests, setRequests] = useState<Prestamo[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -162,16 +161,7 @@ export default function MisSolicitudesScreen() {
           <ScreenHeader
             title="Mis préstamos"
             description="Estado de tus solicitudes al pañol."
-            action={
-              <Button
-                title="Salir"
-                variant="ghost"
-                size="sm"
-                onPress={() => void logout()}
-                accessibilityHint="Cierra la sesión"
-                icon={(color) => <LogOut size={16} color={color} aria-hidden />}
-              />
-            }
+            action={<AccountButton />}
           />
         }
         refreshControl={
