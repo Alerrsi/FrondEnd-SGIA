@@ -26,7 +26,15 @@ vi.mock('@sgia/api-client', async (importOriginal) => ({
   }),
   usePurchases: () => ({ data: { data: [] } }),
   useCategories: () => ({ data: { data: [] } }),
-  useCareers: () => ({ data: { data: [] } }),
+  useCareers: () => ({ data: { data: [{ id: 2, name: 'Ingeniería en Informática' }] } }),
+  useBudgets: () => ({
+    data: {
+      data: [
+        { id: 3, career_id: 2, year: 2026, free_amount: 800_000 },
+        { id: 4, career_id: 5, year: 2026, free_amount: 500_000 },
+      ],
+    },
+  }),
   useCreateProducto: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
@@ -128,6 +136,42 @@ describe('InvoiceReviewForm (REQ-17)', () => {
         },
       }),
     );
+  });
+
+  it('muestra la carrera detectada con su presupuesto elegido y envía el cambio solo si se cambia', async () => {
+    mockConfirm.mockResolvedValueOnce({ ...intake, status: 'confirmado', total_deducted: 0 });
+    const user = userEvent.setup();
+    render(
+      <InvoiceReviewForm
+        intake={{ ...intake, detected_career_id: 2 }}
+        catalog={catalog}
+        budget={budget}
+        purchaseReserved={0}
+      />,
+    );
+
+    const select = screen.getByLabelText('Presupuesto') as HTMLSelectElement;
+    expect(select.value).toBe('3');
+    expect(screen.getByText('Ingeniería en Informática')).toBeDefined();
+
+    await user.selectOptions(select, '4');
+    await user.selectOptions(screen.getByLabelText('Cajón del ítem 2'), '7');
+    await user.click(screen.getByRole('button', { name: /confirmar e ingresar stock/i }));
+
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    expect(mockConfirm.mock.calls[0]?.[0].payload.annual_budget_id).toBe(4);
+  });
+
+  it('avisa si la carrera detectada no tiene presupuesto', () => {
+    render(
+      <InvoiceReviewForm
+        intake={{ ...intake, annual_budget_id: null as unknown as number, detected_career_id: 2 }}
+        catalog={catalog}
+        budget={undefined}
+        purchaseReserved={0}
+      />,
+    );
+    expect(screen.getByText(/No tiene presupuesto este año/)).toBeDefined();
   });
 
   it('avisa cuando el total supera el disponible', async () => {

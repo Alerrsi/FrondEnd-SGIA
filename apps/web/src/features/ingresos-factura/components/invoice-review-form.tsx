@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useOptionalAuth } from '@/features/auth/context/auth-context';
 import { canDo } from '@/features/auth/types/roles';
 import { formatCLP } from '@/features/compras/lib/format';
+import { DetectedCareer } from '@/features/ingresos-factura/components/detected-career';
 import { BudgetFreeAmount } from '@/features/presupuestos/components/budget-free-amount';
 import { BudgetSelect } from '@/features/presupuestos/components/budget-select';
 import { QuickProductDialog } from '@/features/ingresos-factura/components/quick-product-dialog';
@@ -72,12 +73,13 @@ export function InvoiceReviewForm({
   } | null>(null);
   const [purchaseId, setPurchaseId] = useState(intake.purchase_id ? String(intake.purchase_id) : '');
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
-  // Factura sin OC: el backend pide el presupuesto (needs_budget o 422 en annual_budget_id).
-  const [budgetId, setBudgetId] = useState<number | undefined>(undefined);
+  // Sin OC el selector está siempre visible, con el presupuesto de la carrera detectada ya elegido.
+  const [budgetId, setBudgetId] = useState<number | undefined>(intake.annual_budget_id ?? undefined);
   const [pickedBudget, setPickedBudget] = useState<AnnualBudget | undefined>(undefined);
   const [budgetError, setBudgetError] = useState<string | null>(null);
+  // El backend lo exige (422) solo si tampoco puede asociar una OC por sí mismo.
   const [budgetRequired, setBudgetRequired] = useState(false);
-  const showBudgetSelect = !purchaseId && (intake.needs_budget === true || budgetRequired);
+  const showBudgetSelect = !purchaseId;
   const { data: linkable } = usePurchases({ linkable: true, per_page: 100 });
   const openPurchases = linkable?.data ?? [];
   const { data: cajonesPage } = useCajones({ per_page: 100 });
@@ -125,7 +127,10 @@ export function InvoiceReviewForm({
   const items = useWatch({ control, name: 'items' });
 
   const total = reviewTotal(items ?? []);
-  const activeBudget = showBudgetSelect ? pickedBudget : budget;
+  const keptBudget = budgetId === (intake.annual_budget_id ?? undefined) ? budget : undefined;
+  const activeBudget = showBudgetSelect ? (pickedBudget ?? keptBudget) : budget;
+  // Solo se envía si el usuario lo cambió: así el backend conserva su lógica de asociación de OC.
+  const changedBudget = budgetId !== (intake.annual_budget_id ?? undefined) ? budgetId : undefined;
   const available = (activeBudget?.free_amount ?? 0) + purchaseReserved;
   const exceeds = activeBudget !== undefined && total > available;
   const autoMatched = (items ?? []).filter((it) => Number.isFinite(it.product_id)).length;
@@ -133,7 +138,7 @@ export function InvoiceReviewForm({
   const submitConfirm = async (values: InvoiceReviewValues, allowOverBudget = false) => {
     setPurchaseError(null);
     setBudgetError(null);
-    if (showBudgetSelect && !budgetId) {
+    if (showBudgetSelect && budgetRequired && !budgetId) {
       setBudgetError('Selecciona el presupuesto al que se imputa la factura.');
       return;
     }
@@ -143,7 +148,7 @@ export function InvoiceReviewForm({
         payload: {
           ...toConfirmPayload(values, productTypes),
           ...(purchaseId ? { purchase_id: Number(purchaseId) } : {}),
-          ...(showBudgetSelect && budgetId ? { annual_budget_id: budgetId } : {}),
+          ...(showBudgetSelect && changedBudget ? { annual_budget_id: changedBudget } : {}),
           ...(allowOverBudget ? { allow_over_budget: true } : {}),
         },
       });
@@ -282,6 +287,9 @@ export function InvoiceReviewForm({
               className={cn(inputClasses, 'sm:max-w-xs')}
             />
             {budgetError && <p className={errorClasses}>{budgetError}</p>}
+            {intake.detected_career_id != null && (
+              <DetectedCareer careerId={intake.detected_career_id} hasBudget={intake.annual_budget_id != null} />
+            )}
             {pickedBudget && (
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Inicial <span className="font-mono">{formatCLP(pickedBudget.initial_amount)}</span>
