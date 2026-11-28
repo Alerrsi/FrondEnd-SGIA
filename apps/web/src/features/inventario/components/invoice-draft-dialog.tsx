@@ -1,4 +1,5 @@
 import { useUploadInvoiceIntake } from '@sgia/api-client';
+import { FilePicker } from '@/components/ui/file-picker';
 import { useState } from 'react';
 
 import { Dialog, DialogCloseButton, DialogFooter } from '@/components/ui/dialog';
@@ -28,8 +29,16 @@ export function InvoiceDraftDialog({ open, onClose }: { open: boolean; onClose: 
   return (
     <Dialog open={open} onClose={close} title="Subir factura" description="Queda como borrador: no cambia el stock hasta que el director la confirme.">
       <div className="flex flex-col gap-3 text-[13px]">
-        <input type="file" aria-label="Archivo de la factura" accept=".pdf,image/jpeg,image/png,image/webp" disabled={upload.isPending} onChange={(e) => void send(e.target.files?.[0])} />
-        {upload.isPending && <p>Subiendo y leyendo…</p>}
+        <FilePicker
+          kind="photo"
+          label="Archivo de la factura"
+          buttonText="Elegir factura"
+          hint="PDF o foto · máx. 10 MB"
+          accept=".pdf,image/jpeg,image/png,image/webp"
+          loading={upload.isPending}
+          loadingText="Subiendo y leyendo…"
+          onFiles={(files) => void send(files[0])}
+        />
         {message && (
           <p role="alert" className={message.ok ? undefined : 'text-danger'}>
             {message.text}

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { FilePicker } from '@/components/ui/file-picker';
 import { ApiRequestError, useUploadInvoiceIntake } from '@sgia/api-client';
 import type { InvoiceIntake } from '@sgia/types';
-import { FileText, FileUp, Loader2, UploadCloud, X } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { PurchaseRequestCodeField } from '@/features/ingresos-factura/components/purchase-request-code-field';
@@ -11,7 +12,6 @@ import {
 } from '@/features/solicitudes-compra/lib/purchase-request-code';
 import { Dialog, DialogCloseButton, DialogFooter } from '@/components/ui/dialog';
 import { apiErrorToMessage, apiFieldErrors } from '@/lib/api-error';
-import { cn } from '@/lib/cn';
 import { toast } from '@/lib/toast';
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -45,9 +45,7 @@ export function UploadInvoiceIntakeDialog({
   initialBudgetId,
 }: UploadInvoiceIntakeDialogProps) {
   const upload = useUploadInvoiceIntake();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [dragging, setDragging] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [requestCode, setRequestCode] = useState(initialRequestCode);
 
@@ -56,7 +54,6 @@ export function UploadInvoiceIntakeDialog({
     setFile(null);
     setErrors({});
     setRequestCode(initialRequestCode);
-    if (fileRef.current) fileRef.current.value = '';
   }, [open, initialRequestCode]);
 
   const pickFile = (f: File | undefined) => {
@@ -122,78 +119,17 @@ export function UploadInvoiceIntakeDialog({
       description="Se guarda el archivo, se lee con OCR y se crea un borrador. Nada se descuenta hasta que lo confirmes."
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            pickFile(e.dataTransfer.files[0]);
-          }}
-          className={cn(
-            'flex flex-col items-center justify-center rounded-md border-2 border-dashed p-6 text-center transition-colors',
-            dragging
-              ? 'border-zinc-400 bg-zinc-100 dark:bg-zinc-800'
-              : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-950/40',
-            pending && 'pointer-events-none opacity-60',
-          )}
-        >
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".pdf,.png,.jpg,.jpeg,.webp"
-            aria-label="Archivo de factura"
-            className="hidden"
-            onChange={(e) => pickFile(e.target.files?.[0])}
-          />
-          {pending ? (
-            <div className="flex flex-col items-center gap-2 py-2">
-              <Loader2 aria-hidden="true" className="h-7 w-7 animate-spin text-zinc-500" />
-              <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                Leyendo la factura con OCR…
-              </span>
-            </div>
-          ) : file ? (
-            <div className="flex items-center gap-2 text-xs">
-              <FileText aria-hidden="true" className="h-5 w-5 text-zinc-400" />
-              <span className="min-w-0 truncate text-zinc-800 dark:text-zinc-200">{file.name}</span>
-              <span className="font-mono text-zinc-500 dark:text-zinc-400">{(file.size / 1024 / 1024).toFixed(1)} MB</span>
-              <button
-                type="button"
-                aria-label="Quitar archivo"
-                onClick={() => {
-                  setFile(null);
-                  if (fileRef.current) fileRef.current.value = '';
-                }}
-                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
-              >
-                <X aria-hidden="true" className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : (
-            <>
-              <UploadCloud aria-hidden="true" className="mb-2 h-6 w-6 text-zinc-400" />
-              <p className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
-                Arrastra la factura aquí
-              </p>
-              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                PDF, PNG, JPG o WEBP · máx. 10 MB
-              </p>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm" className="mt-3"
-                onClick={() => fileRef.current?.click()}
-              >
-                <FileUp aria-hidden="true" className="h-3.5 w-3.5" />
-                Seleccionar archivo
-              </Button>
-            </>
-          )}
-        </div>
+        <FilePicker
+          label="Archivo de factura"
+          buttonText="Elegir factura"
+          hint="PDF o foto · máx. 10 MB"
+          accept=".pdf,.png,.jpg,.jpeg,.webp"
+          file={file}
+          loading={pending}
+          loadingText="Leyendo la factura con OCR…"
+          onFiles={(files) => pickFile(files[0])}
+          onClear={() => setFile(null)}
+        />
         {errors.file && <p className={errorClasses}>{errors.file}</p>}
 
         <PurchaseRequestCodeField

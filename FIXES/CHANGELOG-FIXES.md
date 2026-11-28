@@ -1189,3 +1189,11 @@
 - **Fecha:** 2026-11-28
 - **Cambios:** alertas para el administrador, aviso de solicitudes al pañol, documento en novedades, pantalla Catálogos y parámetros, baja lógica, foto de producto, menos demandados, factura en borrador del pañol, horario de atención en web y app, correcciones de accesibilidad.
 - **Sin revisar en teléfono** los cambios de la app (horario).
+
+---
+
+## Selector común para subir fotos y archivos
+
+- **Fecha:** 2026-11-28
+- **Módulo:** `components/ui/file-picker.tsx` en los 9 puntos de subida de la web.
+- **Cambio:** reemplaza el selector gris del navegador por una zona para arrastrar o elegir, con miniatura, tamaño, «Cambiar» y «Quitar». La app móvil no cambia.

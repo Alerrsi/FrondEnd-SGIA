@@ -1,4 +1,5 @@
 import { useProductPhoto, useUploadProductPhoto } from '@sgia/api-client';
+import { FilePicker } from '@/components/ui/file-picker';
 import { useEffect, useState } from 'react';
 
 import { apiErrorToMessage } from '@/lib/api-error';
@@ -35,10 +36,19 @@ export function ProductPhoto({ productId, name, hasPhoto, canEdit }: { productId
     <div className="flex flex-wrap items-center gap-3">
       {url && <img src={url} alt={`Foto de ${name}`} className="h-24 w-24 rounded-md border border-zinc-200 object-cover dark:border-zinc-800" />}
       {canEdit && (
-        <label className="flex flex-col gap-1 text-[13px]">
-          {url ? 'Reemplazar foto' : 'Agregar foto'} (jpg, png o webp, máx. 5 MB)
-          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={upload.isPending} onChange={(e) => void send(e.target.files?.[0])} />
-        </label>
+        <div className="min-w-56 flex-1">
+          <FilePicker
+            kind="photo"
+            label={url ? 'Reemplazar foto' : 'Agregar foto'}
+            buttonText={url ? 'Cambiar foto' : 'Agregar foto'}
+            hint="jpg, png o webp · máx. 5 MB"
+            accept="image/jpeg,image/png,image/webp"
+            file={null}
+            loading={upload.isPending}
+            loadingText="Guardando la foto…"
+            onFiles={(files) => void send(files[0])}
+          />
+        </div>
       )}
     </div>
   );
