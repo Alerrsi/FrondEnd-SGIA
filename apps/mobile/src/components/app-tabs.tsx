@@ -1,10 +1,10 @@
-import { CalendarClock, ClipboardPlus, FileWarning, House } from 'lucide-react-native';
+import { CalendarClock, CircleUserRound, ClipboardPlus, FileWarning, House } from 'lucide-react-native';
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { StyleSheet } from 'react-native';
 
 import { IconTabBar, IconTabButton } from '@/components/icon-tab-bar';
 
-/** Las cuatro pantallas del profesor con el menú inferior en barra de iconos (mismos iconos que el web). */
+/** Las cinco pantallas del profesor con el menú inferior en barra de iconos (mismos iconos que el web). */
 export default function AppTabs() {
   return (
     <Tabs style={styles.root}>
@@ -22,6 +22,9 @@ export default function AppTabs() {
           </TabTrigger>
           <TabTrigger name="novedades" href="/novedades" asChild>
             <IconTabButton tabKey="novedades" label="Novedades" icon={FileWarning} />
+          </TabTrigger>
+          <TabTrigger name="cuenta" href="/cuenta" asChild>
+            <IconTabButton tabKey="cuenta" label="Cuenta" icon={CircleUserRound} />
           </TabTrigger>
         </IconTabBar>
       </TabList>

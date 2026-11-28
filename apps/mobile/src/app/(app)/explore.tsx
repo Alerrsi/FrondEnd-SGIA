@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { CodeChip } from '@/components/ui/code-chip';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { StateMessage } from '@/components/ui/state-message';
-import { AccountButton } from '@/features/cuenta/components/account-button';
 import { useTheme } from '@/hooks/use-theme';
 import { loanStatusMeta } from '@/features/prestamos/lib/loan-status';
 import { MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
@@ -161,7 +160,6 @@ export default function MisSolicitudesScreen() {
           <ScreenHeader
             title="Mis préstamos"
             description="Estado de tus solicitudes al pañol."
-            action={<AccountButton />}
           />
         }
         refreshControl={

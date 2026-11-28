@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/features/auth/auth-context';
-import { AccountButton } from '@/features/cuenta/components/account-button';
+import { InvoicesScreen } from '@/features/facturas/components/invoices-screen';
 import { CatalogSearch } from '@/features/inicio/components/catalog-search';
 import { HomeHero } from '@/features/inicio/components/home-hero';
 import { OpenReports } from '@/features/inicio/components/open-reports';
@@ -20,8 +20,14 @@ import { spacing } from '@/theme';
 
 const dateFormat = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
 
+/** Primera pestaña: el director fotografía facturas; el docente ve su Inicio. */
+export default function IndexScreen() {
+  const { user } = useAuth();
+  return user?.rol === 'DIR-01' ? <InvoicesScreen /> : <TeacherHome />;
+}
+
 /** Inicio del docente: saludo, búsqueda del catálogo, lo que le toca hoy, próximas clases e informes abiertos. */
-export default function InicioScreen() {
+function TeacherHome() {
   const theme = useTheme();
   const { user } = useAuth();
   // shortcut: cuentas sobre las 100 más recientes (igual que el Inicio web); pedir totales a la API si un docente supera eso.
@@ -47,9 +53,6 @@ export default function InicioScreen() {
         void reports.refetch();
       }}
     >
-      <View style={styles.account}>
-        <AccountButton />
-      </View>
       <HomeHero firstName={firstName} context={context} />
       <CatalogSearch />
 
@@ -75,7 +78,6 @@ export default function InicioScreen() {
 }
 
 const styles = StyleSheet.create({
-  account: { alignItems: 'flex-end', marginBottom: -spacing.md },
   block: { gap: spacing.md },
   title: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

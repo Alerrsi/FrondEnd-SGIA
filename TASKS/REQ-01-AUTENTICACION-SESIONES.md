@@ -77,4 +77,4 @@ Implementar un flujo de autenticación seguro, centralizado y persistente vía L
 
 ## Cuenta en la app móvil (`docs/cuenta-movil.md` del backend)
 
-- [x] Hoja «Cuenta»: datos, cambio de contraseña, sesiones y cerrar sesión (docente y director).
+- [x] Pestaña «Cuenta»: datos, cambio de contraseña, sesiones y cerrar sesión (docente y director).

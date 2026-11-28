@@ -1171,5 +1171,5 @@
 
 - **Fecha:** 2026-11-28
 - **Módulo:** `apps/mobile` (`features/cuenta`).
-- **Cambio:** botón «Cuenta» (docente y director) con datos, cambio de contraseña, sesiones y cierre de sesión; reemplaza «Salir». Sin cambios de API.
+- **Cambio:** pestaña «Cuenta» en el menú de iconos (docente y director; el director suma Facturas y Cuenta) con datos, «Cerrar sesión» arriba, contraseña tras un botón y sesiones. Sin cambios de API.
 - **Verificación:** `tsc` sin errores; probado en Expo web. Sin probar en teléfono.

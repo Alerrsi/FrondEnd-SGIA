@@ -21,6 +21,7 @@ const EMPTY: PasswordFormValues = { current_password: '', password: '', password
 
 export function PasswordForm() {
   const change = useChangePassword();
+  const [open, setOpen] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const {
     control,
@@ -34,11 +35,34 @@ export function PasswordForm() {
     try {
       await change.mutateAsync(values);
       reset(EMPTY);
+      setOpen(false);
       setResult({ ok: true, message: 'Contraseña actualizada. Se cerraron tus demás sesiones.' });
     } catch (error) {
       setResult({ ok: false, message: requestErrorMessage(error) });
     }
   });
+
+  const toggle = (next: boolean) => {
+    // Al abrir o cancelar no quedan contraseñas escritas ni mensajes anteriores.
+    reset(EMPTY);
+    setResult(null);
+    setOpen(next);
+  };
+
+  const message = result && (
+    <ThemedText variant="secondary" tone={result.ok ? 'ink' : 'danger'} accessibilityRole="alert">
+      {result.message}
+    </ThemedText>
+  );
+
+  if (!open) {
+    return (
+      <Section title="Contraseña">
+        {message}
+        <Button title="Cambiar contraseña" variant="secondary" size="sm" onPress={() => toggle(true)} />
+      </Section>
+    );
+  }
 
   return (
     <Section title="Cambiar contraseña">
@@ -63,12 +87,9 @@ export function PasswordForm() {
           />
         </Field>
       ))}
-      {result && (
-        <ThemedText variant="secondary" tone={result.ok ? 'ink' : 'danger'} accessibilityRole="alert">
-          {result.message}
-        </ThemedText>
-      )}
+      {message}
       <Button title="Guardar contraseña" onPress={() => void onSubmit()} loading={change.isPending} />
+      <Button title="Cancelar" variant="ghost" size="sm" onPress={() => toggle(false)} disabled={change.isPending} />
     </Section>
   );
 }
