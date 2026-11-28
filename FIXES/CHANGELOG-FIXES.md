@@ -1181,3 +1181,11 @@
 - **Fecha:** 2026-11-28
 - **Cambios:** carrera detectada y presupuesto preelegido en la revisión de factura; compra anterior sin descuento; comparación de cotizaciones por ítem con puntos y fallas; lectura automática y subida de varias cotizaciones; carga masiva de inventario desde Excel o CSV (nueva dependencia `read-excel-file`).
 - **Pendiente:** validar con facturas, cotizaciones y planillas reales.
+
+---
+
+## Cierre de brechas de la matriz
+
+- **Fecha:** 2026-11-28
+- **Cambios:** alertas para el administrador, aviso de solicitudes al pañol, documento en novedades, pantalla Catálogos y parámetros, baja lógica, foto de producto, menos demandados, factura en borrador del pañol, horario de atención en web y app, correcciones de accesibilidad.
+- **Sin revisar en teléfono** los cambios de la app (horario).
