@@ -1,34 +1,28 @@
 import { useUploadInvoiceIntake } from '@sgia/api-client';
 import type { InvoiceIntake } from '@sgia/types';
-import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, ImageIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
+import { PhotoPicker } from '@/components/ui/photo-picker';
 import { Section } from '@/components/ui/section';
 import { UploadResult } from '@/features/facturas/components/upload-result';
 import { prepareInvoicePhoto } from '@/features/facturas/lib/invoice-photo-io';
 import { MAX_PHOTO_BYTES, type EvidencePhoto } from '@/features/novedades/lib/evidence-photo';
 // En web, `toUploadFile` sale de la variante `.web` del mismo módulo.
 import { toUploadFile } from '@/features/novedades/lib/evidence-photo-io';
-import { useTheme } from '@/hooks/use-theme';
 import { requestErrorMessage } from '@/lib/request-error';
-import { radius, spacing } from '@/theme';
 
 const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
 
 /** Tomar o elegir la foto de una factura y enviarla: crea un borrador, sin tocar stock ni presupuesto. */
 export function InvoiceCapture() {
-  const theme = useTheme();
   const upload = useUploadInvoiceIntake();
   const [photo, setPhoto] = useState<EvidencePhoto | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<InvoiceIntake | null>(null);
-  const busy = preparing || upload.isPending;
 
   const choose = async (source: 'camera' | 'library') => {
     setError(null);
@@ -75,35 +69,21 @@ export function InvoiceCapture() {
 
   return (
     <Section title="Nueva factura" description="Encuadra la hoja completa, plana y con buena luz.">
-      <View style={styles.actions}>
-        <Button
-          title="Tomar foto"
-          variant={photo ? 'secondary' : 'primary'}
-          onPress={() => void choose('camera')}
-          disabled={busy}
-          icon={(color) => <Camera size={16} color={color} aria-hidden />}
-          style={styles.flex}
-        />
-        <Button
-          title="Galería"
-          variant="secondary"
-          onPress={() => void choose('library')}
-          disabled={busy}
-          icon={(color) => <ImageIcon size={16} color={color} aria-hidden />}
-          style={styles.flex}
-        />
-      </View>
-
-      {preparing && <ActivityIndicator color={theme.inkMuted} accessibilityLabel="Preparando la foto" />}
+      <PhotoPicker
+        large
+        primary
+        photo={photo}
+        hint="Fotografía la factura completa o elígela de la galería."
+        previewLabel="Foto de la factura"
+        busy={preparing}
+        disabled={upload.isPending}
+        onCamera={() => void choose('camera')}
+        onLibrary={() => void choose('library')}
+        onRemove={() => setPhoto(null)}
+      />
 
       {photo && !preparing && (
         <>
-          <Image
-            source={{ uri: photo.uri }}
-            style={[styles.preview, { borderColor: theme.line }]}
-            contentFit="contain"
-            accessibilityLabel="Foto de la factura"
-          />
           <Button title="Enviar factura" onPress={() => void send()} loading={upload.isPending} />
           {upload.isPending && <ThemedText variant="secondary">Leyendo la factura, puede tardar unos segundos…</ThemedText>}
         </>
@@ -119,9 +99,3 @@ export function InvoiceCapture() {
     </Section>
   );
 }
-
-const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', gap: spacing.sm },
-  flex: { flex: 1 },
-  preview: { width: '100%', height: 320, borderWidth: 1, borderRadius: radius.md },
-});
