@@ -7,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Section } from '@/components/ui/section';
-import { TextField } from '@/components/ui/text-field';
+import { PasswordField } from '@/components/ui/password-field';
 import { passwordSchema, type PasswordFormValues } from '@/features/cuenta/lib/password-schema';
 import { requestErrorMessage } from '@/lib/request-error';
 
@@ -72,14 +72,12 @@ export function PasswordForm() {
             control={control}
             name={name}
             render={({ field }) => (
-              <TextField
+              <PasswordField
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
                 invalid={Boolean(errors[name])}
                 editable={!change.isPending}
-                secureTextEntry
-                autoCapitalize="none"
                 autoComplete={name === 'current_password' ? 'current-password' : 'new-password'}
                 accessibilityLabel={label}
               />

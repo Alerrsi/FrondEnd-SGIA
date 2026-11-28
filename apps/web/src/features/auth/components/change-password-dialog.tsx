@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { PasswordInput } from '@/components/ui/password-input';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -84,9 +85,8 @@ export function ChangePasswordDialog({ open, onClose }: { open: boolean; onClose
             >
               {label}
             </label>
-            <input
+            <PasswordInput
               id={`pw-${name}`}
-              type="password"
               autoComplete={autoComplete}
               disabled={changePassword.isPending}
               aria-invalid={Boolean(errors[name])}

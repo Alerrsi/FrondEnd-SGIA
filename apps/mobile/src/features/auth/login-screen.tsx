@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Boxes } from 'lucide-react-native';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiRequestError, apiErrorToMessage } from '@sgia/api-client';
 import { Controller, useForm } from 'react-hook-form';
@@ -8,6 +8,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { PasswordField } from '@/components/ui/password-field';
 import { TextField } from '@/components/ui/text-field';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, spacing } from '@/theme';
@@ -33,7 +34,6 @@ export function LoginScreen() {
   const theme = useTheme();
   const { login } = useAuth();
   const [authError, setAuthError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
 
   const {
     control,
@@ -109,13 +109,11 @@ export function LoginScreen() {
                 name="password"
                 rules={{ required: 'Ingresa tu contraseña.' }}
                 render={({ field }) => (
-                  <TextField
+                  <PasswordField
                     {...field}
                     onChangeText={field.onChange}
                     invalid={Boolean(errors.password)}
                     editable={!isSubmitting}
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
                     autoComplete="current-password"
                     textContentType="password"
                     onSubmitEditing={() => void onSubmit()}
@@ -123,15 +121,6 @@ export function LoginScreen() {
                   />
                 )}
               />
-              <Pressable
-                onPress={() => setShowPassword((v) => !v)}
-                accessibilityRole="button"
-                hitSlop={12}
-                style={styles.toggle}>
-                <ThemedText variant="secondary">
-                  {showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                </ThemedText>
-              </Pressable>
             </Field>
 
             {authError && (
@@ -190,6 +179,5 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   cardHead: { gap: spacing.xxs, paddingBottom: spacing.md, borderBottomWidth: 1 },
-  toggle: { alignSelf: 'flex-start', minHeight: 24, justifyContent: 'center' },
   alert: { borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
 });
