@@ -69,7 +69,12 @@ export function InvoiceIntakesTable({ rows, onOpen }: InvoiceIntakesTableProps) 
       }),
       columnHelper.accessor('status', {
         header: 'Estado',
-        cell: (info) => <InvoiceIntakeStatusBadge status={info.getValue()} />,
+        cell: (info) => (
+          <span className="flex flex-wrap items-center gap-1.5">
+            <InvoiceIntakeStatusBadge status={info.getValue()} />
+            {info.row.original.is_historical && <span className="text-xs text-zinc-500">Compra anterior</span>}
+          </span>
+        ),
       }),
       columnHelper.accessor((r) => r.received_at ?? r.created_at ?? null, {
         id: 'date',

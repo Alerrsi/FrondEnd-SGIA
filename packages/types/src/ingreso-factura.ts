@@ -45,6 +45,9 @@ export interface InvoiceIntake {
   /** Borrador sin OC ni carrera detectada: el usuario elige presupuesto al confirmar. */
   needs_budget?: boolean;
   detected_career_id?: number | null;
+  /** Compra anterior: no descontó presupuesto (docs/facturas-anteriores.md). */
+  is_historical?: boolean;
+  historical_reason?: string | null;
   annual_budget?: AnnualBudget;
   /** Respuesta de confirm/GET (contrato): OC asociada y si hubo vínculo. */
   purchase?: { code: string | null; status: string } | null;
@@ -87,6 +90,8 @@ export interface ConfirmInvoiceIntakeItem {
   detected_name?: string | null;
   /** Obligatorio para `equipo` y `maqueta`: cajón donde se crean las unidades. */
   cajon_id?: number | null;
+  /** Solo en una compra anterior: si el ítem entra al inventario. */
+  add_to_stock?: boolean;
 }
 
 export interface ConfirmInvoiceIntakePayload {
@@ -97,5 +102,8 @@ export interface ConfirmInvoiceIntakePayload {
   purchase_request_code?: string;
   /** Solo DIR-01: autoriza facturar por sobre lo libre del presupuesto (tras el 422 `over_budget`). */
   allow_over_budget?: boolean;
+  /** Compra anterior: documento de auditoría sin presupuesto; requiere motivo. */
+  historical?: boolean;
+  historical_reason?: string;
   items: ConfirmInvoiceIntakeItem[];
 }

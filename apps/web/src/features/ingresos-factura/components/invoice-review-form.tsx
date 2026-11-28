@@ -125,10 +125,12 @@ export function InvoiceReviewForm({
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'items' });
   const items = useWatch({ control, name: 'items' });
+  const historical = Boolean(useWatch({ control, name: 'historical' }));
 
   const total = reviewTotal(items ?? []);
   const keptBudget = budgetId === (intake.annual_budget_id ?? undefined) ? budget : undefined;
-  const activeBudget = showBudgetSelect ? (pickedBudget ?? keptBudget) : budget;
+  // Una compra anterior no toca ningún presupuesto.
+  const activeBudget = historical ? undefined : showBudgetSelect ? (pickedBudget ?? keptBudget) : budget;
   // Solo se envía si el usuario lo cambió: así el backend conserva su lógica de asociación de OC.
   const changedBudget = budgetId !== (intake.annual_budget_id ?? undefined) ? budgetId : undefined;
   const available = (activeBudget?.free_amount ?? 0) + purchaseReserved;
@@ -138,7 +140,7 @@ export function InvoiceReviewForm({
   const submitConfirm = async (values: InvoiceReviewValues, allowOverBudget = false) => {
     setPurchaseError(null);
     setBudgetError(null);
-    if (showBudgetSelect && budgetRequired && !budgetId) {
+    if (!values.historical && showBudgetSelect && budgetRequired && !budgetId) {
       setBudgetError('Selecciona el presupuesto al que se imputa la factura.');
       return;
     }
@@ -147,13 +149,13 @@ export function InvoiceReviewForm({
         id: intake.id,
         payload: {
           ...toConfirmPayload(values, productTypes),
-          ...(purchaseId ? { purchase_id: Number(purchaseId) } : {}),
-          ...(showBudgetSelect && changedBudget ? { annual_budget_id: changedBudget } : {}),
+          ...(!values.historical && purchaseId ? { purchase_id: Number(purchaseId) } : {}),
+          ...(!values.historical && showBudgetSelect && changedBudget ? { annual_budget_id: changedBudget } : {}),
           ...(allowOverBudget ? { allow_over_budget: true } : {}),
         },
       });
       toast.success(
-        `Stock ingresado. ${
+        values.historical ? 'Guardada como compra anterior, sin descontar presupuesto.' : `Stock ingresado. ${
           confirmed.purchase_id
             ? `Orden ${confirmed.purchase?.code ?? `#${confirmed.purchase_id}`} asociada; se descontaron ${formatCLP(confirmed.total_deducted)} del presupuesto.`
             : 'Sin orden de compra asociada (no se pudo asociar automáticamente).'
@@ -235,6 +237,29 @@ export function InvoiceReviewForm({
           )}
         </div>
 
+        {/* Una factura ligada a una orden de compra no puede ser una compra anterior. */}
+        {!intake.purchase_id && (
+          <div className="flex flex-col gap-1.5">
+            <label className="flex items-center gap-2 text-[13px] text-zinc-800 dark:text-zinc-200">
+              <input type="checkbox" {...register('historical')} disabled={pending} />
+              Compra anterior: no descontar presupuesto
+            </label>
+            {historical && (
+              <>
+                <label htmlFor="ii-reason" className={FIELD_LABEL_CLASS}>
+                  Motivo (queda en auditoría)
+                </label>
+                <textarea id="ii-reason" rows={2} {...register('historical_reason')} disabled={pending} className={inputClasses} />
+                {errors.historical_reason && <p className={errorClasses}>{errors.historical_reason.message}</p>}
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Se guarda como documento. Solo suman al inventario los ítems que marques.
+                </p>
+              </>
+            )}
+          </div>
+        )}
+
+        {!historical && (
         <div className="flex flex-col gap-1">
           <label
             htmlFor="ii-purchase"
@@ -266,8 +291,9 @@ export function InvoiceReviewForm({
             del presupuesto el total de la factura.
           </p>
         </div>
+        )}
 
-        {showBudgetSelect && (
+        {showBudgetSelect && !historical && (
           <div className="flex flex-col gap-1">
             <label
               htmlFor="ii-budget"
@@ -448,7 +474,13 @@ export function InvoiceReviewForm({
                     </td>
                     <td className="col-span-3 @3xl:p-2">
                       <span className={STACKED_LABEL_CLASS}>Cajón</span>
-                      {needsCajon ? (
+                      {historical && (
+                        <label className="mb-1 flex items-center gap-1.5 text-xs">
+                          <input type="checkbox" aria-label={`Sumar al inventario el ítem ${index + 1}`} {...register(`items.${index}.add_to_stock`)} disabled={pending} />
+                          Sumar al inventario
+                        </label>
+                      )}
+                      {needsCajon && (!historical || items?.[index]?.add_to_stock) ? (
                         <>
                           <select
                             aria-label={`Cajón del ítem ${index + 1}`}
@@ -473,7 +505,7 @@ export function InvoiceReviewForm({
                         </>
                       ) : (
                         <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                          {type === 'insumo' ? 'Suma al stock' : '—'}
+                          {historical ? '—' : type === 'insumo' ? 'Suma al stock' : '—'}
                         </span>
                       )}
                     </td>

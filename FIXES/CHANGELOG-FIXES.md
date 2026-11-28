@@ -1173,3 +1173,11 @@
 - **Módulo:** `apps/mobile` (`features/cuenta`).
 - **Cambio:** pestaña «Cuenta» en el menú de iconos (docente y director; el director suma Facturas y Cuenta) con datos, «Cerrar sesión» arriba, contraseña tras un botón y sesiones. Sin cambios de API.
 - **Verificación:** `tsc` sin errores; probado en Expo web. Sin probar en teléfono.
+
+---
+
+## Facturas, cotizaciones y carga masiva
+
+- **Fecha:** 2026-11-28
+- **Cambios:** carrera detectada y presupuesto preelegido en la revisión de factura; compra anterior sin descuento; comparación de cotizaciones por ítem con puntos y fallas; lectura automática y subida de varias cotizaciones; carga masiva de inventario desde Excel o CSV (nueva dependencia `read-excel-file`).
+- **Pendiente:** validar con facturas, cotizaciones y planillas reales.

@@ -68,7 +68,9 @@ export function InvoiceIntakeReviewSheet({ intakeId, onClose }: InvoiceIntakeRev
                 <SheetDescription>
                   {budget
                     ? `${careerLabel(budget)} · ${budget.year}`
-                    : intake.annual_budget_id
+                    : intake.is_historical
+                      ? `Compra anterior, sin presupuesto. Motivo: ${intake.historical_reason}`
+                      : intake.annual_budget_id
                       ? `Presupuesto #${intake.annual_budget_id}`
                       : 'Sin presupuesto asociado'}
                   {purchase ? ` · Compra ${purchase.code ?? `#${purchase.id}`}` : ''}

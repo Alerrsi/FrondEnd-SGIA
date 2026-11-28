@@ -174,6 +174,28 @@ describe('InvoiceReviewForm (REQ-17)', () => {
     expect(screen.getByText(/No tiene presupuesto este año/)).toBeDefined();
   });
 
+  it('compra anterior: sin presupuesto, con motivo y sumando solo lo marcado', async () => {
+    mockConfirm.mockResolvedValueOnce({ ...intake, status: 'confirmado', total_deducted: 0 });
+    const user = userEvent.setup();
+    render(<InvoiceReviewForm intake={intake} catalog={catalog} budget={budget} purchaseReserved={0} />);
+
+    await user.click(screen.getByLabelText('Compra anterior: no descontar presupuesto'));
+    expect(screen.queryByLabelText('Presupuesto')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /confirmar e ingresar stock/i }));
+    expect(await screen.findByText('Indica el motivo (mínimo 5 caracteres).')).toBeDefined();
+
+    await user.type(screen.getByLabelText('Motivo (queda en auditoría)'), 'Compra del año pasado');
+    await user.click(screen.getByLabelText('Sumar al inventario el ítem 1'));
+    await user.click(screen.getByRole('button', { name: /confirmar e ingresar stock/i }));
+
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    const { payload } = mockConfirm.mock.calls[0]![0];
+    expect(payload.historical).toBe(true);
+    expect(payload.annual_budget_id).toBeUndefined();
+    // El equipo no se suma, así que no exige cajón.
+    expect(payload.items.map((i: { add_to_stock?: boolean }) => i.add_to_stock)).toEqual([true, false]);
+  });
+
   it('avisa cuando el total supera el disponible', async () => {
     render(
       <InvoiceReviewForm

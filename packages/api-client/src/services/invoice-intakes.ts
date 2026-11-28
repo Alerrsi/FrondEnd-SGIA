@@ -55,6 +55,8 @@ interface RawIntake {
   purchase_id?: number | null;
   needs_budget?: boolean;
   detected_career_id?: number | null;
+  is_historical?: boolean;
+  historical_reason?: string | null;
   purchase?: { code: string | null; status: string } | null;
   annual_budget?: RawAnnualBudget | null;
   document_number?: string | null;
@@ -91,6 +93,8 @@ export function normalizeInvoiceIntake(raw: RawIntake): InvoiceIntake {
     purchase_id: raw.purchase_id ?? null,
     needs_budget: Boolean(raw.needs_budget),
     detected_career_id: raw.detected_career_id ?? null,
+    is_historical: Boolean(raw.is_historical),
+    historical_reason: raw.historical_reason ?? null,
     purchase: raw.purchase ?? null,
     annual_budget: raw.annual_budget ? normalizeBudget(raw.annual_budget) : undefined,
     document_number: raw.document_number ?? null,

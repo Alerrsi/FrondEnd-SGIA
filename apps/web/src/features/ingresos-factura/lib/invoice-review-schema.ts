@@ -17,6 +17,7 @@ const itemSchema = z.object({
     .number({ error: 'Indica el precio unitario.' })
     .min(0, 'El precio no puede ser negativo.'),
   cajon_id: z.number().int().positive().optional(),
+  add_to_stock: z.boolean().optional(),
 });
 
 /**
@@ -28,11 +29,21 @@ export function buildInvoiceReviewSchema(productTypes: ReadonlyMap<number, Produ
     .object({
       document_number: z.string().trim().min(1, 'El número de factura es obligatorio.').max(100),
       items: z.array(itemSchema).min(1, 'Debes indicar al menos un ítem.'),
+      historical: z.boolean().optional(),
+      historical_reason: z.string().max(500).optional(),
     })
     .superRefine((values, ctx) => {
+      if (values.historical && (values.historical_reason?.trim().length ?? 0) < 5) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['historical_reason'],
+          message: 'Indica el motivo (mínimo 5 caracteres).',
+        });
+      }
       values.items.forEach((item, index) => {
         const type = productTypes.get(item.product_id);
-        if ((type === 'equipo' || type === 'maqueta') && !item.cajon_id) {
+        const stocked = !values.historical || Boolean(item.add_to_stock);
+        if (stocked && (type === 'equipo' || type === 'maqueta') && !item.cajon_id) {
           ctx.addIssue({
             code: 'custom',
             path: ['items', index, 'cajon_id'],
@@ -138,15 +149,18 @@ export function toConfirmPayload(
 ): ConfirmInvoiceIntakePayload {
   return {
     document_number: values.document_number.trim(),
+    ...(values.historical ? { historical: true, historical_reason: values.historical_reason?.trim() } : {}),
     items: values.items.map((it) => {
       const type = productTypes.get(it.product_id);
-      const needsCajon = type === 'equipo' || type === 'maqueta';
+      const stocked = !values.historical || Boolean(it.add_to_stock);
+      const needsCajon = stocked && (type === 'equipo' || type === 'maqueta');
       return {
         product_id: it.product_id,
         quantity: it.quantity,
         unit_price: it.unit_price,
         detected_name: it.detected_name || null,
         ...(needsCajon && it.cajon_id ? { cajon_id: it.cajon_id } : {}),
+        ...(values.historical ? { add_to_stock: Boolean(it.add_to_stock) } : {}),
       };
     }),
   };
