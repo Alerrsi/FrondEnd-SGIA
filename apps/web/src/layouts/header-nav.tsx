@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 
@@ -8,10 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/cn';
-import type { NavEntry, NavLinkEntry } from './nav-config';
-
-/** Enlaces sueltos visibles en la barra; el resto pasa a «Más». Los grupos (Compras) siempre quedan a la vista. */
-const VISIBLE = 5;
+import { groupForHeader, type NavEntry, type NavLinkEntry } from './nav-config';
 
 const itemClass = (active: boolean) =>
   cn(
@@ -55,30 +53,26 @@ function GroupMenu({ label, links, active }: { label: string; links: NavLinkEntr
   );
 }
 
-/** Menú horizontal del layout con header (desde 1024px). Compras y «Más» abren un panel. */
+/** Menú horizontal del layout con header (desde 1024px). Las pantallas afines van juntas en un panel (`groupForHeader`). */
 export function HeaderNav({ entries }: { entries: NavEntry[] }) {
   const { pathname } = useLocation();
-  // Los grupos no cuentan para el límite ni caen en «Más»: Compras sigue siendo su propio menú.
-  const links = entries.filter((e) => !e.children);
-  const visibleLinks = new Set(links.slice(0, VISIBLE));
-  const visible = entries.filter((e) => e.children || visibleLinks.has(e));
-  const overflowLinks: NavLinkEntry[] = links
-    .slice(VISIBLE)
-    .map(({ to, label, description, icon }) => ({ to, label, description, icon }));
+  const items = useMemo(() => groupForHeader(entries), [entries]);
 
   return (
     <nav aria-label="Navegación principal" className="hidden min-w-0 items-center lg:flex">
-      {visible.map((entry) =>
+      {items.map((entry) =>
         entry.children ? (
-          <GroupMenu key={entry.to} label={entry.label} links={entry.children} active={isIn(pathname, entry.to)} />
+          <GroupMenu
+            key={entry.label}
+            label={entry.label}
+            links={entry.children}
+            active={isIn(pathname, entry.to) || entry.children.some((l) => isIn(pathname, l.to))}
+          />
         ) : (
           <NavLink key={entry.to} to={entry.to} end={entry.end} className={({ isActive }) => itemClass(isActive)}>
             {entry.label}
           </NavLink>
         ),
-      )}
-      {overflowLinks.length > 0 && (
-        <GroupMenu label="Más" links={overflowLinks} active={overflowLinks.some((l) => isIn(pathname, l.to))} />
       )}
     </nav>
   );

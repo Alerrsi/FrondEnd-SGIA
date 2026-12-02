@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 import { LayoutPreferenceProvider } from '@/contexts/layout-context';
 import AppLayout from './app-layout';
-import { findScreen, navForRole, quickActionsForRole, screensForRole } from './nav-config';
+import { findScreen, groupForHeader, navForRole, quickActionsForRole, screensForRole } from './nav-config';
 
 let mockUserRole = 'DIR-01';
 
@@ -102,22 +102,31 @@ describe('Layouts sidebar y header', () => {
     renderShell('/inventario');
     expect(screen.queryByRole('separator', { name: 'Ajustar tamaño de panel lateral' })).toBeNull();
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
-    expect(within(nav).getByRole('link', { name: 'Inventario' }).getAttribute('aria-current')).toBe('page');
-    expect(within(nav).getByRole('button', { name: /Más/ })).toBeDefined();
+    expect(within(nav).getByRole('button', { name: /Inventario/ })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Cuenta de Diana Muñoz' })).toBeDefined();
   });
 
-  it('en el header Compras queda como su propio menú y no se mezcla en «Más»', async () => {
+  it('en el header agrupa las pantallas afines según el rol', async () => {
     const user = userEvent.setup();
     localStorage.setItem('sgia-layout', 'header');
     renderShell('/inventario');
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
     const buttons = within(nav).getAllByRole('button').map((b) => b.textContent);
-    expect(buttons).toEqual(['Compras', 'Más']);
-    await user.click(within(nav).getByRole('button', { name: /Más/ }));
+    expect(buttons).toEqual(['Inventario', 'Compras', 'Mantención', 'Análisis']);
+    // DIR-01 solo ve el historial de préstamos: grupo de una pantalla, enlace suelto.
+    expect(within(nav).getByRole('link', { name: 'Historial de préstamos' })).toBeDefined();
+    await user.click(within(nav).getByRole('button', { name: /Mantención/ }));
     const menu = screen.getByRole('menu');
-    expect(within(menu).queryByRole('menuitem', { name: /Facturas/ })).toBeNull();
     expect(within(menu).getByRole('menuitem', { name: /Informes/ })).toBeDefined();
+    expect(within(menu).getByRole('menuitem', { name: /Mantenciones/ })).toBeDefined();
+  });
+
+  it('groupForHeader arma los grupos con lo que ve cada rol', () => {
+    const top = (role: string) =>
+      groupForHeader(navForRole(role)).map((e) => (e.children ? `${e.label}▾` : e.label));
+    expect(top('PAN-01')).toEqual(['Inicio', 'Inventario▾', 'Préstamos▾', 'Mantención▾', 'Reportes']);
+    expect(top('AD-01')).toEqual(['Inicio', 'Inventario▾', 'Administración▾', 'Reportes']);
+    expect(top('PRO-01')).toEqual(['Inicio', 'Catálogo', 'Mis solicitudes', 'Mis informes']);
   });
 
   it('cambiar la navegación en Ajustes cambia de layout y se guarda', async () => {

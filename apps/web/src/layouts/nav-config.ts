@@ -90,6 +90,49 @@ export function navForRole(role: string | undefined): NavEntry[] {
   );
 }
 
+/*
+ * Grupos del menú horizontal (layout con header). Se arman con lo que el rol ya puede ver: un grupo que queda
+ * con una sola pantalla se muestra como enlace suelto y uno vacío desaparece. El grupo ocupa el lugar de su
+ * primera pantalla en `NAV_ENTRIES`, o el de `at` si se indica.
+ */
+const HEADER_GROUPS: { label: string; routes: string[]; at?: string }[] = [
+  { label: 'Inventario', routes: ['/inventario', '/equipos', '/alertas', '/ubicaciones', '/mapa-salas'] },
+  { label: 'Préstamos', routes: ['/prestamos', '/historial', '/estudiantes'] },
+  { label: 'Mantención', routes: ['/novedades', '/mantenciones'] },
+  { label: 'Administración', routes: ['/usuarios', '/catalogos', '/panoles', '/auditoria', '/monitoreo'] },
+  { label: 'Análisis', routes: ['/analitica', '/reportes'], at: '/reportes' },
+];
+
+/** Menú del rol agrupado para la barra superior; los grupos llevan sus pantallas en `children`. */
+export function groupForHeader(entries: NavEntry[]): NavEntry[] {
+  const groupOf = new Map(HEADER_GROUPS.flatMap((g) => g.routes.map((r) => [r, g] as const)));
+  const out: NavEntry[] = [];
+  const placed = new Set<string>();
+  for (const entry of entries) {
+    const group = groupOf.get(entry.to);
+    if (!group) {
+      out.push(entry);
+      continue;
+    }
+    if (placed.has(group.label)) continue;
+    const members = group.routes.flatMap((r) => entries.filter((e) => e.to === r));
+    // Con `at`, el grupo espera a su pantalla ancla (si el rol la tiene).
+    if (group.at && entry.to !== group.at && members.some((m) => m.to === group.at)) continue;
+    placed.add(group.label);
+    const [first] = members;
+    out.push(
+      members.length === 1
+        ? first!
+        : {
+            ...first!,
+            label: group.label,
+            children: members.map(({ to, label, description, icon }) => ({ to, label, description, icon })),
+          },
+    );
+  }
+  return out;
+}
+
 /** Todas las pantallas del rol en una lista plana (grupos expandidos), sin Inicio. */
 export function screensForRole(role: string | undefined): NavLinkEntry[] {
   return navForRole(role).flatMap((entry) => {

@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { NotificationBell } from '@/features/alertas/components/notification-bell';
 import { ContentFrame } from './content-frame';
 import { HeaderNav } from './header-nav';
+import { groupForHeader } from './nav-config';
 import { SearchButton } from './search-button';
 import { navLinkClass } from './sidebar';
 import type { ShellProps } from './sidebar-layout';
@@ -66,9 +67,9 @@ export function HeaderLayout({ entries, user, showBell, onSearch, onOpenSettings
           <SheetContent side="right" className="w-full !max-w-none gap-4" aria-describedby={undefined}>
             <SheetTitle>Menú</SheetTitle>
             <nav aria-label="Navegación principal" className="flex flex-col gap-0.5">
-              {entries.map((entry) =>
+              {groupForHeader(entries).map((entry) =>
                 entry.children ? (
-                  <div key={entry.to} className="flex flex-col gap-0.5 pt-2">
+                  <div key={entry.label} className="flex flex-col gap-0.5 pt-2">
                     <p className="px-2.5 pb-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">{entry.label}</p>
                     {entry.children.map(({ to, label, icon: Icon }) => (
                       <NavLink key={to} to={to} className={({ isActive }) => navLinkClass(isActive)}>
