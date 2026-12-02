@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { PasswordInput } from '@/components/ui/password-input';
 import { useForm } from 'react-hook-form';
 import {
   useCareers,
@@ -358,9 +359,8 @@ export function UsuarioFormDialog({
           {esEdicion ? (
             <div>
               <Label htmlFor="usuario-password">Nueva contraseña (opcional)</Label>
-              <input
+              <PasswordInput
                 id="usuario-password"
-                type="password"
                 autoComplete="new-password"
                 disabled={isPending}
                 placeholder="Dejar en blanco para mantener la actual"
@@ -378,9 +378,8 @@ export function UsuarioFormDialog({
           ) : (
             <div>
               <Label htmlFor="usuario-password">Contraseña inicial</Label>
-              <input
+              <PasswordInput
                 id="usuario-password"
-                type="password"
                 autoComplete="new-password"
                 disabled={isPending}
                 placeholder="Mínimo 8 caracteres"

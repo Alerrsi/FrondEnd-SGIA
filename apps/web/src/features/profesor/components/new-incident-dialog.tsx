@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FilePicker } from '@/components/ui/file-picker';
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -241,18 +242,20 @@ export function NewIncidentDialog({
           <label htmlFor="inc-photo" className={labelClasses}>
             Foto de evidencia (opcional)
           </label>
-          <input
-            id="inc-photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            disabled={pending}
-            onChange={(e) =>
-              setValue("evidence_photo", e.target.files?.[0] ?? null, {
-                shouldValidate: true,
-              })
-            }
-            className="mt-1.5 block w-full text-xs text-zinc-600 dark:text-zinc-300"
-          />
+          <div className="mt-1.5">
+            <FilePicker
+              id="inc-photo"
+              kind="photo"
+              label="Foto de evidencia"
+              hint="jpg, png o webp · máx. 10 MB"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={pending}
+              invalid={Boolean(errors.evidence_photo)}
+              file={watch('evidence_photo') ?? null}
+              onFiles={(files) => setValue('evidence_photo', files[0] ?? null, { shouldValidate: true })}
+              onClear={() => setValue('evidence_photo', null, { shouldValidate: true })}
+            />
+          </div>
           {errors.evidence_photo && (
             <p className={errorClasses}>{errors.evidence_photo.message}</p>
           )}
@@ -262,14 +265,20 @@ export function NewIncidentDialog({
           <label htmlFor="inc-attachment" className={labelClasses}>
             Documento de respaldo (opcional)
           </label>
-          <input
-            id="inc-attachment"
-            type="file"
-            accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp"
-            disabled={pending}
-            onChange={(e) => setValue("attachment", e.target.files?.[0] ?? null, { shouldValidate: true })}
-            className="mt-1.5 block w-full text-xs text-zinc-600 dark:text-zinc-300"
-          />
+          <div className="mt-1.5">
+            <FilePicker
+              id="inc-attachment"
+              kind="file"
+              label="Documento de respaldo"
+              hint="PDF, Word o imagen · máx. 10 MB"
+              accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp"
+              disabled={pending}
+              invalid={Boolean(errors.attachment)}
+              file={watch('attachment') ?? null}
+              onFiles={(files) => setValue('attachment', files[0] ?? null, { shouldValidate: true })}
+              onClear={() => setValue('attachment', null, { shouldValidate: true })}
+            />
+          </div>
           {errors.attachment && <p className={errorClasses}>{errors.attachment.message}</p>}
         </div>
 

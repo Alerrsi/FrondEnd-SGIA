@@ -1192,6 +1192,22 @@
 
 ---
 
+## Selector común para subir fotos y archivos
+
+- **Fecha:** 2026-11-28
+- **Módulo:** `components/ui/file-picker.tsx` en los 9 puntos de subida de la web; `components/ui/photo-picker.tsx` en la app (novedades y factura).
+- **Cambio:** reemplaza el selector gris del navegador por una zona para arrastrar o elegir, con miniatura, tamaño, «Cambiar» y «Quitar». La app usa el mismo lenguaje visual con «Tomar foto» y «Galería» (probado en Expo web, sin probar en teléfono).
+
+---
+
+## Ojo para mostrar u ocultar contraseñas
+
+- **Fecha:** 2026-11-28
+- **Módulo:** web `components/ui/password-input.tsx` (cambiar contraseña y formulario de usuarios; el login ya lo tenía); app `components/ui/password-field.tsx` (login y «Cuenta»).
+- **Verificación:** 710 pruebas web aprobadas y 1 omitida; login móvil probado en Expo web.
+
+---
+
 ## Plantillas Excel para la carga masiva de inventario
 
 - **Fecha:** 2026-12-02

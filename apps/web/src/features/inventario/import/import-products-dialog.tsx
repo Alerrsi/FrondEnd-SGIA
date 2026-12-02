@@ -1,4 +1,5 @@
 import { useImportProducts, usePreviewProductImport } from '@sgia/api-client';
+import { FilePicker } from '@/components/ui/file-picker';
 import type { ImportAction, ImportAssignments, ImportPreview, ImportResult } from '@sgia/types';
 import { useState } from 'react';
 
@@ -141,10 +142,14 @@ export function ImportProductsDialog({ open, onClose }: { open: boolean; onClose
                 </Button>
               </div>
             </div>
-            <label className="flex flex-col gap-1.5">
-              <span className={FIELD_LABEL_CLASS}>Archivo</span>
-              <input type="file" accept=".xlsx,.csv" onChange={(e) => void readFile(e.target.files?.[0])} />
-            </label>
+            <FilePicker
+              label="Archivo"
+              buttonText="Elegir planilla"
+              hint="Excel (.xlsx) o CSV · máx. 5 MB"
+              accept=".xlsx,.csv"
+              file={null}
+              onFiles={(files) => void readFile(files[0])}
+            />
           </>
         )}
 

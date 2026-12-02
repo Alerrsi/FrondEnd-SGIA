@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import { FilePicker } from '@/components/ui/file-picker';
 import {
   useDeleteMaintenanceDocument,
   useDownloadMaintenanceDocument,
@@ -6,7 +7,7 @@ import {
   useUploadMaintenanceDocument,
 } from '@sgia/api-client';
 import type { EquipmentUnit, MaintenanceDocument, MaintenanceDocumentType } from '@sgia/types';
-import { Download, FileUp, Loader2, Trash2 } from 'lucide-react';
+import { Download, Loader2, Trash2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -48,7 +49,6 @@ export function UnitDocumentsDialog({
   const remove = useDeleteMaintenanceDocument();
   const download = useDownloadMaintenanceDocument();
 
-  const fileRef = useRef<HTMLInputElement>(null);
   const [docType, setDocType] = useState<MaintenanceDocumentType>('certificado_calibracion');
   const [title, setTitle] = useState('');
   const [validUntil, setValidUntil] = useState('');
@@ -92,7 +92,6 @@ export function UnitDocumentsDialog({
       setTitle('');
       setValidUntil('');
       setFile(null);
-      if (fileRef.current) fileRef.current.value = '';
     } catch (err) {
       setErrors(apiFieldErrors(err));
       toast.error(apiErrorToMessage(err)); // incluye 429 (10/min)
@@ -225,18 +224,18 @@ export function UnitDocumentsDialog({
             />
             {errors.title && <p className="text-xs text-rose-600">{errors.title}</p>}
             <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={fileRef}
-                type="file"
-                accept="application/pdf,.pdf"
-                aria-label="Archivo PDF"
-                className="hidden"
-                onChange={(e) => pickFile(e.target.files?.[0])}
-              />
-              <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
-                <FileUp aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                <span className="max-w-56 truncate">{file ? file.name : 'Seleccionar PDF (máx. 10 MB)'}</span>
-              </Button>
+              <div className="w-full">
+                <FilePicker
+                  label="Archivo PDF"
+                  buttonText="Elegir PDF"
+                  hint="PDF · máx. 10 MB"
+                  accept="application/pdf,.pdf"
+                  file={file}
+                  invalid={Boolean(errors.file)}
+                  onFiles={(files) => pickFile(files[0])}
+                  onClear={() => setFile(null)}
+                />
+              </div>
               <Button type="submit" size="sm" disabled={upload.isPending} className="ml-auto">
                 {upload.isPending && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
                 Subir documento

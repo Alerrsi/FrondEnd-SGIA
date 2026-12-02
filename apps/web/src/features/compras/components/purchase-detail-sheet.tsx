@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import { FilePicker } from '@/components/ui/file-picker';
 import {
   downloadPurchaseArrivalDocument,
   useBudget,
@@ -7,16 +8,7 @@ import {
   useUpdatePurchaseStatus,
 } from '@sgia/api-client';
 import { PurchaseStatus, type PurchaseOrder } from '@sgia/types';
-import {
-  Ban,
-  Calendar,
-  FileDown,
-  Loader2,
-  PackageCheck,
-  ReceiptText,
-  ScanLine,
-  Truck,
-} from 'lucide-react';
+import { Ban, Calendar, FileDown, Loader2, PackageCheck, ReceiptText, ScanLine, Truck } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { PurchaseStatusBadge } from '@/components/ui/badge';
@@ -57,7 +49,6 @@ export function PurchaseDetailSheet({ open, onClose, purchase }: PurchaseDetailS
   const cancelPurchase = useCancelPurchase();
   const scanArrival = useScanPurchaseArrival();
   const { data: budget } = useBudget(purchase?.annual_budget_id ?? undefined);
-  const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReceive, setConfirmReceive] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [guideNumber, setGuideNumber] = useState('');
@@ -309,13 +300,14 @@ export function PurchaseDetailSheet({ open, onClose, purchase }: PurchaseDetailS
                 <p className="text-[13px] text-zinc-500 dark:text-zinc-400">
                   Al registrarla la orden pasa a completa y se lee la factura por OCR.
                 </p>
-                <input
-                  ref={fileRef}
-                  type="file"
+                <FilePicker
+                  label="Documento de llegada"
+                  buttonText="Elegir guía o factura"
+                  hint="PDF o foto · máx. 10 MB"
                   accept="application/pdf,image/png,image/jpeg,image/webp"
-                  aria-label="Documento de llegada"
-                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                  className="text-[13px] text-zinc-600 dark:text-zinc-300"
+                  file={file}
+                  onFiles={(files) => setFile(files[0] ?? null)}
+                  onClear={() => setFile(null)}
                 />
                 <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
                   <input
