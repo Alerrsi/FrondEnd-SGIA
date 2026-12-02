@@ -9,7 +9,8 @@ import { FILTER_CONTROL_CLASS } from '@/components/ui/form-control';
 import { apiErrorToMessage } from '@/lib/api-error';
 import { toast } from '@/lib/toast';
 
-import { buildRows, guessMapping, MAX_IMPORT_ROWS, missingRequired, type ImportMapping } from './import-mapping';
+import { buildRows, guessMapping, isHelpRow, MAX_IMPORT_ROWS, missingRequired, type ImportMapping } from './import-mapping';
+import { downloadTemplate, INSTRUCTIONS_SHEET } from './import-template';
 import { MappingStep } from './mapping-step';
 import { readSpreadsheet, type SpreadsheetSheet } from './read-spreadsheet';
 import { ReviewStep } from './review-step';
@@ -61,7 +62,7 @@ export function ImportProductsDialog({ open, onClose }: { open: boolean; onClose
     if (!file) return;
     setError(null);
     try {
-      const all = (await readSpreadsheet(file)).filter((s) => s.rows.length > 1);
+      const all = (await readSpreadsheet(file)).filter((s) => s.rows.length > 1 && s.name !== INSTRUCTIONS_SHEET);
       if (!all.length) throw new Error('El archivo no tiene filas bajo el encabezado.');
       setSheets(all);
       chooseSheet(all, 0);
@@ -125,10 +126,26 @@ export function ImportProductsDialog({ open, onClose }: { open: boolean; onClose
     >
       <div className="flex flex-col gap-4">
         {step === 'file' && (
-          <label className="flex flex-col gap-1.5">
-            <span className={FIELD_LABEL_CLASS}>Archivo</span>
-            <input type="file" accept=".xlsx,.csv" onChange={(e) => void readFile(e.target.files?.[0])} />
-          </label>
+          <>
+            <div className="flex flex-col gap-1.5">
+              <span className={FIELD_LABEL_CLASS}>Plantilla</span>
+              <p className="text-[13px] text-zinc-600 dark:text-zinc-400">
+                La mínima trae nombre, tipo, cantidad, categoría y carrera, y sirve para insumos; la completa trae todos los campos y hace falta para equipos y maquetas (sala y cajón). Cada plantilla explica qué va en cada columna.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" size="sm" onClick={() => downloadTemplate('minima')}>
+                  Descargar plantilla mínima
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => downloadTemplate('completa')}>
+                  Descargar plantilla completa
+                </Button>
+              </div>
+            </div>
+            <label className="flex flex-col gap-1.5">
+              <span className={FIELD_LABEL_CLASS}>Archivo</span>
+              <input type="file" accept=".xlsx,.csv" onChange={(e) => void readFile(e.target.files?.[0])} />
+            </label>
+          </>
         )}
 
         {step === 'mapping' && (
@@ -145,7 +162,7 @@ export function ImportProductsDialog({ open, onClose }: { open: boolean; onClose
                 </select>
               </label>
             )}
-            <MappingStep headers={headers} sample={data[0] ?? []} mapping={mapping} onChange={setMapping} />
+            <MappingStep headers={headers} sample={data.find((r) => !isHelpRow(r)) ?? []} mapping={mapping} onChange={setMapping} />
           </>
         )}
 

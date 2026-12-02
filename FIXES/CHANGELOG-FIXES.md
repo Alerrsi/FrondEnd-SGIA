@@ -1189,3 +1189,11 @@
 - **Fecha:** 2026-11-28
 - **Cambios:** alertas para el administrador, aviso de solicitudes al pañol, documento en novedades, pantalla Catálogos y parámetros, baja lógica, foto de producto, menos demandados, factura en borrador del pañol, horario de atención en web y app, correcciones de accesibilidad.
 - **Sin revisar en teléfono** los cambios de la app (horario).
+
+---
+
+## Plantillas Excel para la carga masiva de inventario
+
+- **Fecha:** 2026-12-02
+- **Cambios:** el diálogo «Importar inventario» ofrece dos plantillas `.xlsx`: mínima (nombre, tipo, cantidad, categoría y carrera, para insumos) y completa (todos los campos; necesaria para equipos y maquetas). Cada una trae una fila 2 de ayuda (obligatoriedad, qué va y un ejemplo), que la importación ignora sin correr la numeración, y una hoja «Instrucciones», que tampoco se importa. Los textos viven en `IMPORT_FIELDS` (`help`, `example`). El `.xlsx` se arma en el navegador (`import-template.ts`), sin dependencia nueva.
+- **Sin abrir** en Excel ni LibreOffice; validado con `read-excel-file`, `unzip -t` y subiendo la plantilla al diálogo.
