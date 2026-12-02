@@ -28,6 +28,7 @@ const GENERIC_CODE: Record<ChartType, string> = {
   LINE: 'line',
   DOUGHNUT: 'pie',
   POLAR_AREA: 'pie',
+  GAUGE: 'pie',
 };
 
 export function pickGenericTemplate(

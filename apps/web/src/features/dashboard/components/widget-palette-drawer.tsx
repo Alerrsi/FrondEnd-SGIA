@@ -7,7 +7,7 @@ import {
 } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { BarChart3, PieChart, TrendingUp, Compass, AlertCircle, Plus } from 'lucide-react';
+import { BarChart3, PieChart, TrendingUp, Compass, Gauge, AlertCircle, Plus } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { MAX_CHARTS, type ChartType } from '../types/metrics';
 import { CODE_CHIP_CLASS } from '@/components/ui/typography';
@@ -53,6 +53,14 @@ const WIDGET_SHAPES: WidgetShapeItem[] = [
     description: 'Óptimo para demanda por asignaturas simultáneas, especialidades y ciclos semestrales.',
     badges: ['Multivariable', 'Ciclos', 'Asignaturas'],
     icon: Compass,
+  },
+  {
+    type: 'GAUGE',
+    title: 'Velocímetro (GAUGE)',
+    subtitle: 'Peso de la categoría principal',
+    description: 'La aguja marca qué parte del total se lleva la categoría mayor: equipos disponibles, préstamos pendientes.',
+    badges: ['Porcentaje', 'Indicador', 'Estado'],
+    icon: Gauge,
   },
 ];
 

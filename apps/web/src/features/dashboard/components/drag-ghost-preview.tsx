@@ -1,4 +1,4 @@
-import { BarChart3, PieChart, TrendingUp, Compass } from 'lucide-react';
+import { BarChart3, PieChart, TrendingUp, Compass, Gauge } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import type { ChartType } from '../types/metrics';
 
@@ -113,6 +113,22 @@ const SHAPE_CONFIGS: Record<
             stroke="#ef4444"
             strokeWidth="1.5"
           />
+        </svg>
+      </div>
+    ),
+  },
+  GAUGE: {
+    title: 'Velocímetro',
+    subtitle: 'Peso de la categoría principal',
+    icon: Gauge,
+    badge: 'GAUGE',
+    renderMiniVisual: () => (
+      <div className="h-14 bg-zinc-950/80 rounded-md p-1 border border-zinc-800 flex items-center justify-center">
+        <svg className="h-11 w-16" viewBox="0 0 40 24">
+          <path d="M 4 20 A 16 16 0 0 1 36 20" fill="none" stroke="#27272a" strokeWidth="5" strokeLinecap="round" />
+          <path d="M 4 20 A 16 16 0 0 1 31 9" fill="none" stroke="#ef4444" strokeWidth="5" strokeLinecap="round" />
+          <line x1="20" y1="20" x2="28" y2="12" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
+          <circle cx="20" cy="20" r="2" fill="#ffffff" />
         </svg>
       </div>
     ),

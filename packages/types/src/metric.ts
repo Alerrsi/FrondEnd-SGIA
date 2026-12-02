@@ -13,7 +13,7 @@ export type TimeRange =
 
 export type KpiTimeRange = Exclude<TimeRange, 'CUSTOM'>;
 
-export type ChartType = 'BAR' | 'LINE' | 'DOUGHNUT' | 'POLAR_AREA';
+export type ChartType = 'BAR' | 'LINE' | 'DOUGHNUT' | 'POLAR_AREA' | 'GAUGE';
 
 export interface MetricQueryInput {
   entity: MetricEntity;

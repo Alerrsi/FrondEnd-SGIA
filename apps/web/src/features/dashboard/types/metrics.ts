@@ -115,6 +115,7 @@ export const CHART_TYPE_LABELS: Record<ChartType, string> = {
   LINE: 'Línea',
   DOUGHNUT: 'Dona',
   POLAR_AREA: 'Área polar',
+  GAUGE: 'Velocímetro',
 };
 
 export const TIME_RANGE_LABELS: Record<TimeRange, string> = {
@@ -135,11 +136,11 @@ export const TIME_RANGES: TimeRange[] = [
   'CUSTOM',
 ];
 
-/** Dona y área polar solo tienen sentido con pocas categorías (§6). */
+/** Dona, área polar y velocímetro solo tienen sentido con pocas categorías (§6). */
 export const PIE_LIKE_DEFAULT_LIMIT = 8;
 
 export function isPieLike(chartType: ChartType): boolean {
-  return chartType === 'DOUGHNUT' || chartType === 'POLAR_AREA';
+  return chartType === 'DOUGHNUT' || chartType === 'POLAR_AREA' || chartType === 'GAUGE';
 }
 
 export function generateDefaultChartTitle(

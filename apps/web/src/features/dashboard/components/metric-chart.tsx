@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Chart } from '@tanstack/charts/react';
 
 import { ChartLegend } from '@/components/ui/chart-legend';
+import { GaugeChart } from './gauge-chart';
 import { buildChartRows, buildLegend } from '../lib/chart-format';
 import { barDefinition, doughnutDefinition, lineDefinition, polarAreaDefinition } from '../lib/metric-chart-definition';
 import { CHART_TYPE_LABELS, type ChartType, type MetricResult } from '../types/metrics';
@@ -36,6 +37,14 @@ export function MetricChart({ result, chartType, title, isDark }: MetricChartPro
         return <Chart definition={barDefinition(input)} {...common} />;
     }
   }, [rows, isPercent, isDark, chartType, ariaLabel]);
+
+  if (chartType === 'GAUGE') {
+    return (
+      <div className="h-full w-full" data-chart-type={chartType}>
+        <GaugeChart rows={rows} title={title} isPercent={isPercent} isDark={isDark} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-full w-full flex-col gap-2" data-chart-type={chartType}>

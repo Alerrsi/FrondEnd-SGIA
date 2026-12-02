@@ -59,4 +59,11 @@ describe('MetricChart (TanStack Charts)', () => {
       unmount();
     }
   });
+
+  it('velocímetro: la aguja marca la parte del total de la categoría mayor', () => {
+    renderChart('GAUGE');
+    // Sensor = 5 de 10 → 50%.
+    expect(screen.getByRole('img', { name: 'Insumos: velocímetro, Sensor: 5 de 10 (50%)' })).toBeTruthy();
+    expect(screen.getByText('50%')).toBeTruthy();
+  });
 });
