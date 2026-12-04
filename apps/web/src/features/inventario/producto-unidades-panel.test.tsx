@@ -32,6 +32,7 @@ vi.mock('@sgia/api-client', () => ({
   useDeleteEquipmentUnit: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCreateProductUnits: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateEquipmentUnit: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateHistoricalMaintenanceRecord: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCajones: () => ({ data: { data: [] }, isLoading: false }),
   useEquipmentUnitBarcode: () => ({ data: undefined, isLoading: false }),
   fetchEquipmentUnitTechnicalSheet: vi.fn(),
@@ -82,9 +83,12 @@ describe('ProductoUnidadesPanel', () => {
     const { unmount } = render(<ProductoUnidadesPanel producto={producto} />);
     expect(screen.getByLabelText('Enviar PRO-ISD-000001 a mantención')).toBeTruthy();
     expect(screen.queryByLabelText('Enviar PRO-ISD-000002 a mantención')).toBeNull();
+    // La ficha en papel se puede pasar en cualquier estado.
+    expect(screen.getByLabelText('Registrar mantención realizada de PRO-ISD-000002')).toBeTruthy();
     unmount();
     render(<ProductoUnidadesPanel producto={producto} canMaintain={false} />);
     expect(screen.queryByLabelText('Enviar PRO-ISD-000001 a mantención')).toBeNull();
+    expect(screen.queryByLabelText('Registrar mantención realizada de PRO-ISD-000001')).toBeNull();
     // Los documentos siguen siendo de lectura para todos.
     expect(screen.getByLabelText('Documentos de PRO-ISD-000001')).toBeTruthy();
   });

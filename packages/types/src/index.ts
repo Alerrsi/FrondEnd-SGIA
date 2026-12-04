@@ -237,6 +237,7 @@ export type {
   CreateMaintenanceRecordPayload,
   UpdateMaintenanceRecordPayload,
   FinishMaintenancePayload,
+  HistoricalMaintenancePayload,
   CancelMaintenancePayload,
 } from './mantencion';
 

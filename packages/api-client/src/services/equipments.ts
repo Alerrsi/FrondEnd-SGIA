@@ -61,6 +61,7 @@ interface RawEquipmentProduct {
   barcode: string | null;
   master_code: string | null;
   estado: string;
+  has_photo?: boolean;
   oracle_category_id?: number | null;
   oracle_category?: { id?: number; name: string } | null;
   location?: { sala?: string; nombre?: string } | null;
@@ -98,6 +99,7 @@ function toEquipo(raw: RawEquipmentProduct): Equipo {
     categoriaId: raw.oracle_category_id ?? raw.oracle_category?.id ?? undefined,
     ubicacion: ubicacion || undefined,
     estado: EQUIPMENT_STATUS[raw.estado] ?? 'operativo',
+    has_photo: Boolean(raw.has_photo),
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
   };

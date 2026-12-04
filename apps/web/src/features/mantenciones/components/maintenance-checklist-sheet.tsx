@@ -57,7 +57,22 @@ function toForm(r: MaintenanceRecord) {
     cost: r.repair_cost === null ? '' : String(r.repair_cost),
     parts: r.spare_parts_used ?? '',
     notes: r.technical_notes ?? '',
+    activity: r.activity_description ?? '',
+    purchaseOrder: r.purchase_order_number ?? '',
+    performedAt: todayIso(),
   };
+}
+
+function todayIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** `YYYY-MM-DD` local de una fecha ISO del backend. */
+function isoDay(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  const d = new Date(value);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 /** Checklist técnico (REV-A/B/C, PFG), costos y cierre de la mantención. */
@@ -76,10 +91,12 @@ export function MaintenanceChecklistSheet({
   const [confirm, setConfirm] = useState<'baja' | 'cancel' | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [checklistError, setChecklistError] = useState<string | null>(null);
+  const [activityError, setActivityError] = useState<string | null>(null);
 
   useEffect(() => {
     if (record) setForm(toForm(record));
     setChecklistError(null);
+    setActivityError(null);
   }, [record]);
 
   const editable = record?.status === 'en_curso';
@@ -93,6 +110,8 @@ export function MaintenanceChecklistSheet({
       repair_cost: cost !== null && Number.isFinite(cost) ? cost : null,
       spare_parts_used: form.parts.trim() || null,
       technical_notes: form.notes.trim() || null,
+      activity_description: form.activity.trim() || null,
+      purchase_order_number: form.purchaseOrder.trim() || null,
     };
   };
 
@@ -114,6 +133,12 @@ export function MaintenanceChecklistSheet({
 
   const close = async (result: 'operativo' | 'baja') => {
     if (!record || !form) return;
+    const activity = form.activity.trim();
+    if (!activity) {
+      setActivityError('Describe qué se le hizo al equipo.');
+      setConfirm(null);
+      return;
+    }
     if (result === 'operativo') {
       const missing = checklistMissing({ ...form.checks });
       if (missing.length > 0) {
@@ -123,12 +148,17 @@ export function MaintenanceChecklistSheet({
     }
     if (!(await save())) return;
     try {
-      await finish.mutateAsync({ id: record.id, payload: { result } });
+      await finish.mutateAsync({
+        id: record.id,
+        payload: { result, activity_description: activity, performed_at: form.performedAt || null },
+      });
       toast.success(result === 'operativo' ? 'Unidad operativa y disponible' : 'Unidad dada de baja');
       onClose();
     } catch (error) {
       // 422 en `checklist`: el backend manda el detalle.
-      setChecklistError(apiFieldErrors(error).checklist ?? null);
+      const fields = apiFieldErrors(error);
+      setChecklistError(fields.checklist ?? null);
+      setActivityError(fields.activity_description ?? fields.performed_at ?? null);
       toast.error(apiErrorToMessage(error));
     } finally {
       setConfirm(null);
@@ -229,7 +259,75 @@ export function MaintenanceChecklistSheet({
               )}
             </fieldset>
 
+            <div>
+              <label htmlFor="mt-activity" className={FIELD_LABEL_CLASS}>
+                Actividad realizada
+              </label>
+              <textarea
+                id="mt-activity"
+                rows={3}
+                required
+                maxLength={2000}
+                disabled={!editable || busy}
+                placeholder="Ej.: limpieza de contactos, cambio de fusible y prueba de presión a 10 bar."
+                aria-invalid={activityError ? true : undefined}
+                aria-describedby={activityError ? 'mt-activity-error' : 'mt-activity-hint'}
+                value={form.activity}
+                onChange={(e) => {
+                  setForm({ ...form, activity: e.target.value });
+                  setActivityError(null);
+                }}
+                className={`${inputClasses} mt-1 py-2`}
+              />
+              {activityError ? (
+                <p id="mt-activity-error" role="alert" className="mt-1 text-xs text-danger">
+                  {activityError}
+                </p>
+              ) : (
+                <p id="mt-activity-hint" className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  En palabras, sin siglas: queda en la hoja de vida de la unidad.
+                </p>
+              )}
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
+              {editable ? (
+                <div>
+                  <label htmlFor="mt-performed" className={FIELD_LABEL_CLASS}>
+                    Fecha de realización
+                  </label>
+                  <input
+                    id="mt-performed"
+                    type="date"
+                    disabled={busy}
+                    min={isoDay(record.started_at)}
+                    max={todayIso()}
+                    value={form.performedAt}
+                    onChange={(e) => setForm({ ...form, performedAt: e.target.value })}
+                    className={`${inputClasses} h-8.5 mt-1 font-mono`}
+                  />
+                </div>
+              ) : (
+                <div>
+                  <p className={FIELD_LABEL_CLASS}>Fecha de realización</p>
+                  <p className="mt-1 font-mono text-sm">
+                    {record.finished_at ? new Date(record.finished_at).toLocaleDateString('es-CL') : '—'}
+                  </p>
+                </div>
+              )}
+              <div>
+                <label htmlFor="mt-po" className={FIELD_LABEL_CLASS}>
+                  Orden de compra
+                </label>
+                <input
+                  id="mt-po"
+                  maxLength={50}
+                  disabled={!editable || busy}
+                  value={form.purchaseOrder}
+                  onChange={(e) => setForm({ ...form, purchaseOrder: e.target.value })}
+                  className={`${inputClasses} h-8.5 mt-1 font-mono`}
+                />
+              </div>
               <div>
                 <label htmlFor="mt-cost" className={FIELD_LABEL_CLASS}>
                   Costo de reparación (CLP)
@@ -263,7 +361,7 @@ export function MaintenanceChecklistSheet({
               </label>
               <textarea
                 id="mt-tech-notes"
-                rows={3}
+                rows={2}
                 disabled={!editable || busy}
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}

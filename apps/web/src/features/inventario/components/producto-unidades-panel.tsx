@@ -8,12 +8,13 @@ import {
   useUpdateEquipmentUnitStatus,
 } from '@sgia/api-client';
 import type { EquipmentUnit, EquipmentUnitStatus, Producto } from '@sgia/types';
-import { Barcode, FileText, FolderOpen, Loader2, Plus, Printer, Tag, Trash2, Wrench } from 'lucide-react';
+import { Barcode, FileText, FolderOpen, History, Loader2, Plus, Printer, Tag, Trash2, Wrench } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useOptionalAuth } from '@/features/auth/context/auth-context';
 import { downloadBlob, printBlob } from '@/features/equipos/utils/download';
+import { HistoricalMaintenanceDialog } from '@/features/mantenciones/components/historical-maintenance-dialog';
 import { MaintenanceChecklistSheet } from '@/features/mantenciones/components/maintenance-checklist-sheet';
 import { OpenMaintenanceDialog } from '@/features/mantenciones/components/open-maintenance-dialog';
 import { UnitDocumentsDialog } from '@/features/mantenciones/components/unit-documents-dialog';
@@ -117,6 +118,7 @@ export function ProductoUnidadesPanel({
 }) {
   const [maintenanceUnit, setMaintenanceUnit] = useState<EquipmentUnit | null>(null);
   const [docsUnit, setDocsUnit] = useState<EquipmentUnit | null>(null);
+  const [historyUnit, setHistoryUnit] = useState<EquipmentUnit | null>(null);
   const [recordId, setRecordId] = useState<number | null>(null);
   const [status, setStatus] = useState<EquipmentUnitStatus | ''>('');
   const [search, setSearch] = useState('');
@@ -305,6 +307,18 @@ export function ProductoUnidadesPanel({
                             <Wrench aria-hidden="true" className="h-3.5 w-3.5" />
                           </Button>
                         )}
+                        {canMaintain && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Registrar mantención realizada de ${unit.code}`}
+                            title="Registrar mantención realizada"
+                            onClick={() => setHistoryUnit(unit)}
+                          >
+                            <History aria-hidden="true" className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
                         {canWrite && (
                           <Button
                             type="button"
@@ -424,6 +438,7 @@ export function ProductoUnidadesPanel({
         onOpened={setRecordId}
       />
       <UnitDocumentsDialog unit={docsUnit} canWrite={canMaintain} onClose={() => setDocsUnit(null)} />
+      <HistoricalMaintenanceDialog unit={historyUnit} onClose={() => setHistoryUnit(null)} />
       <MaintenanceChecklistSheet recordId={recordId} onClose={() => setRecordId(null)} />
       <ConfirmDialog
         open={deleteUnit !== null}

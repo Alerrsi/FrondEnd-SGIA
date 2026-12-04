@@ -49,6 +49,8 @@ export interface Equipo {
   categoria?: string;
   /** `oracle_category_id` del producto: filtro del servidor en el Excel de `/equipos`. */
   categoriaId?: number;
+  /** El producto tiene foto (opcional, `GET /products/{id}/photo`). */
+  has_photo?: boolean;
   category?: string;
   ubicacion?: string;
   location?: string;

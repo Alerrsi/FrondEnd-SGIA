@@ -17,12 +17,13 @@ const state = vi.hoisted(() => ({
 
 const SUMMARY = {
   careers: [
-    { career_id: 1, name: 'Analista Programador', code: 'AP', total: 4, by_status: by(1, 3, 0), units: 4 },
-    { career_id: 2, name: 'Ingeniería en Ciberseguridad', code: 'IC', total: 2, by_status: by(0, 1, 1), units: 2 },
-    { career_id: 3, name: 'Ingeniería en Informática', code: 'II', total: 0, by_status: by(0, 0, 0), units: 0 },
-    { career_id: null, name: 'Sin carrera', code: null, total: 1, by_status: by(1, 0, 0), units: 1 },
+    { career_id: 1, name: 'Analista Programador', code: 'AP', total: 4, by_status: by(1, 3, 0), units: 4, due: 0 },
+    { career_id: 2, name: 'Ingeniería en Ciberseguridad', code: 'IC', total: 2, by_status: by(0, 1, 1), units: 2, due: 2 },
+    { career_id: 3, name: 'Ingeniería en Informática', code: 'II', total: 0, by_status: by(0, 0, 0), units: 0, due: 0 },
+    { career_id: 4, name: 'Diseño Digital y Web', code: 'DDW', total: 1, by_status: by(0, 1, 0), units: 1, due: 0 },
+    { career_id: null, name: 'Sin carrera', code: null, total: 1, by_status: by(1, 0, 0), units: 1, due: 0 },
   ],
-  total: { total: 7, by_status: by(2, 4, 1), units: 7 },
+  total: { total: 8, by_status: by(2, 5, 1), units: 8, due: 2 },
 };
 
 const RECORD = {
@@ -94,26 +95,32 @@ describe('MantencionesPage (docs/mantenciones-por-carrera.md)', () => {
     const filas = within(carreras).getAllByRole('button');
     // «Todas», las que tienen mantenciones y al final las que no.
     expect(filas.map((b) => b.title || b.textContent?.slice(0, 20))).toEqual([
-      'Todas las carreras7',
+      'Todas las carreras8',
       'Analista Programador',
       'Ingeniería en Ciberseguridad',
+      'Diseño Digital y Web',
       'Sin carrera',
       'Ingeniería en Informática',
     ]);
     const ap = filas[1]!;
-    expect(ap.textContent).toContain('1 en curso');
-    expect(ap.textContent).toContain('1 en curso, 3 finalizadas, 0 anuladas, 4 unidades');
-    // Barra proporcional a la carrera con más mantenciones (4), en burdeo y grises.
+    expect(ap.textContent).toContain('1 en mantención');
+    expect(ap.textContent).toContain('1 en mantención, 3 completadas, 0 faltantes, 0 anuladas, 4 unidades');
+    // Barra proporcional a la carrera más cargada (4): amarillo en mantención, verde completadas (decisión 12).
     const enCursoBar = ap.querySelector('[data-segment="en_curso"]') as HTMLElement;
     expect(enCursoBar.style.width).toBe('25%');
-    expect(enCursoBar.className).toContain('bg-accent');
+    expect(enCursoBar.className).toContain('bg-warn');
     const finBar = ap.querySelector('[data-segment="finalizada"]') as HTMLElement;
     expect(finBar.style.width).toBe('75%');
-    expect(finBar.className).toContain('bg-zinc-400');
-    expect(carreras.innerHTML).not.toMatch(/bg-(warn|ok)\b/);
-    // Sin mantenciones en curso: «Al día»; sin ninguna: sin barra.
-    expect(filas[2]!.textContent).toContain('Al día');
-    expect(filas[4]!.querySelector('[data-segment]')).toBeNull();
+    expect(finBar.className).toContain('bg-ok');
+    // Faltantes en rojo.
+    const ic = filas[2]!;
+    expect(ic.textContent).toContain('2 faltantes');
+    const dueBar = ic.querySelector('[data-segment="due"]') as HTMLElement;
+    expect(dueBar.style.width).toBe('50%');
+    expect(dueBar.className).toContain('bg-danger');
+    // Sin pendientes: «Al día»; sin ninguna: sin barra.
+    expect(filas[3]!.textContent).toContain('Al día');
+    expect(filas[5]!.querySelector('[data-segment]')).toBeNull();
   });
 
   it('elegir una carrera filtra la bandeja; volver a tocarla o «Todas las carreras» lo quita', async () => {

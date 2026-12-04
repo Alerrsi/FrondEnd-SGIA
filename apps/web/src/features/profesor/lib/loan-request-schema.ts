@@ -33,7 +33,7 @@ export const loanRequestSchema = z
     start_time: timeField("inicio"),
     end_time: timeField("término"),
     storeroom_id: idField("Selecciona el pañol."),
-    location_id: idField("Selecciona el laboratorio."),
+    location_id: idField("Selecciona la sala de la clase."),
     /** Vencimiento opcional; vacío = el mismo día de la actividad (lo asume el backend). */
     due_date: z.string().optional(),
     notes: z.string().max(1000, "Máximo 1000 caracteres.").optional(),

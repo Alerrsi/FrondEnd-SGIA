@@ -9,6 +9,7 @@ import type {
   CancelMaintenancePayload,
   CreateMaintenanceRecordPayload,
   FinishMaintenancePayload,
+  HistoricalMaintenancePayload,
   MaintenanceDocument,
   MaintenanceDocumentQueryParams,
   MaintenanceRecord,
@@ -19,6 +20,7 @@ import type {
 } from '@sgia/types';
 import {
   cancelMaintenanceRecord,
+  createHistoricalMaintenanceRecord,
   createMaintenanceRecord,
   deleteMaintenanceDocument,
   downloadMaintenanceDocumentFile,
@@ -120,6 +122,15 @@ export function useCreateMaintenanceRecord() {
     { unitId: number; payload: CreateMaintenanceRecordPayload }
   >({
     mutationFn: ({ unitId, payload }) => createMaintenanceRecord(unitId, payload),
+    onSuccess: () => invalidateAfterMaintenanceChange(queryClient),
+  });
+}
+
+/** Mantención pasada (ficha en papel); no cambia el estado de la unidad. */
+export function useCreateHistoricalMaintenanceRecord() {
+  const queryClient = useQueryClient();
+  return useMutation<MaintenanceRecord, Error, { unitId: number; payload: HistoricalMaintenancePayload }>({
+    mutationFn: ({ unitId, payload }) => createHistoricalMaintenanceRecord(unitId, payload),
     onSuccess: () => invalidateAfterMaintenanceChange(queryClient),
   });
 }

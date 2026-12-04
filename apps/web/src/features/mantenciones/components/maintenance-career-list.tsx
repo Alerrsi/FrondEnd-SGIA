@@ -6,12 +6,15 @@ import { careerFilterOf, type CareerFilter } from '../lib/career-filter';
 
 const nf = new Intl.NumberFormat('es-CL');
 
-/** Solo neutros y burdeo (docs/mantenciones-por-carrera.md, decisión 8). */
-const SEGMENTS = [
-  { key: 'en_curso', label: 'En curso', className: 'bg-accent' },
-  { key: 'finalizada', label: 'Finalizadas', className: 'bg-zinc-400 dark:bg-zinc-500' },
-  { key: 'anulada', label: 'Anuladas', className: 'bg-zinc-300 dark:bg-zinc-700' },
-] as const;
+/** Amarillo en mantención, verde completadas, rojo faltantes (docs/mantenciones-por-carrera.md, decisión 12). */
+const SEGMENTS: { key: string; label: string; className: string; count: (c: MaintenanceCareerSummary) => number }[] = [
+  { key: 'en_curso', label: 'En mantención', className: 'bg-warn', count: (c) => c.by_status.en_curso },
+  { key: 'finalizada', label: 'Completadas', className: 'bg-ok', count: (c) => c.by_status.finalizada },
+  { key: 'due', label: 'Faltantes', className: 'bg-danger', count: (c) => c.due },
+  { key: 'anulada', label: 'Anuladas', className: 'bg-zinc-300 dark:bg-zinc-700', count: (c) => c.by_status.anulada },
+];
+
+const barTotal = (c: MaintenanceCareerSummary) => c.total + c.due;
 
 const ROW_CLASS =
   'relative flex w-full flex-col gap-1.5 px-3 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent pointer-coarse:py-3';
@@ -27,13 +30,13 @@ export interface MaintenanceCareerListProps {
 }
 
 /**
- * Mantenciones por carrera en filas compactas (docs/mantenciones-por-carrera.md, decisiones 8–10): código, nombre y
- * total; debajo una barra delgada por estado (largo proporcional a la carrera con más mantenciones) y cuántas
- * siguen en curso. Elegir una fila filtra la bandeja; «Todas las carreras» lo quita.
+ * Mantenciones por carrera en filas compactas (docs/mantenciones-por-carrera.md, decisiones 10 y 12): código, nombre y
+ * total; debajo una barra delgada por estado más las faltantes (largo proporcional a la carrera más cargada) y
+ * cuántas siguen en mantención o faltan. Elegir una fila filtra la bandeja; «Todas las carreras» lo quita.
  */
 export function MaintenanceCareerList({ careers, total, selected, onSelect, className }: MaintenanceCareerListProps) {
-  const max = Math.max(1, ...careers.map((c) => c.total));
-  const ordered = [...careers.filter((c) => c.total > 0), ...careers.filter((c) => c.total === 0)];
+  const max = Math.max(1, ...careers.map(barTotal));
+  const ordered = [...careers.filter((c) => barTotal(c) > 0), ...careers.filter((c) => barTotal(c) === 0)];
 
   return (
     <section
@@ -69,8 +72,9 @@ export function MaintenanceCareerList({ careers, total, selected, onSelect, clas
         {ordered.map((career) => {
           const filter = careerFilterOf(career);
           const isSelected = selected === filter;
-          const empty = career.total === 0;
+          const empty = barTotal(career) === 0;
           const enCurso = career.by_status.en_curso;
+          const due = career.due;
           return (
             <li key={career.career_id ?? 'none'}>
               <button
@@ -93,23 +97,26 @@ export function MaintenanceCareerList({ careers, total, selected, onSelect, clas
                   <span className="flex items-center gap-2">
                     <span aria-hidden="true" className="flex h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                       {SEGMENTS.map((s) =>
-                        career.by_status[s.key] > 0 ? (
+                        s.count(career) > 0 ? (
                           <span
                             key={s.key}
                             data-segment={s.key}
                             className={cn('h-full', s.className)}
-                            style={{ width: `${(career.by_status[s.key] / max) * 100}%` }}
+                            style={{ width: `${(s.count(career) / max) * 100}%` }}
                           />
                         ) : null,
                       )}
                     </span>
-                    <span className={cn('shrink-0 text-xs', enCurso > 0 ? 'font-medium text-accent' : 'text-zinc-500 dark:text-zinc-400')}>
-                      {enCurso > 0 ? `${nf.format(enCurso)} en curso` : 'Al día'}
+                    <span className="shrink-0 text-xs">
+                      {due > 0 && <span className="font-medium text-danger">{`${nf.format(due)} ${due === 1 ? 'faltante' : 'faltantes'}`}</span>}
+                      {due > 0 && enCurso > 0 && <span className="text-zinc-400"> · </span>}
+                      {enCurso > 0 && <span className="font-medium text-warn">{`${nf.format(enCurso)} en mantención`}</span>}
+                      {due === 0 && enCurso === 0 && <span className="text-ok">Al día</span>}
                     </span>
                   </span>
                 )}
                 <span className="sr-only">
-                  {`: ${nf.format(career.by_status.en_curso)} en curso, ${nf.format(career.by_status.finalizada)} finalizadas, ${nf.format(career.by_status.anulada)} anuladas, ${nf.format(career.units)} unidades`}
+                  {`: ${nf.format(career.by_status.en_curso)} en mantención, ${nf.format(career.by_status.finalizada)} completadas, ${nf.format(due)} faltantes, ${nf.format(career.by_status.anulada)} anuladas, ${nf.format(career.units)} unidades`}
                 </span>
               </button>
             </li>

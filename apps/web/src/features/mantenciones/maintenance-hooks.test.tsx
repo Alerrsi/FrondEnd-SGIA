@@ -121,12 +121,19 @@ describe('Mantenciones (REQ-18) y documentos (REQ-19): cliente API', () => {
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
 
     const { result } = renderHook(() => useFinishMaintenanceRecord(), { wrapper });
-    const record = await result.current.mutateAsync({ id: 9, payload: { result: 'operativo' } });
+    const record = await result.current.mutateAsync({
+      id: 9,
+      payload: { result: 'operativo', activity_description: 'Limpieza', performed_at: '2026-12-01' },
+    });
 
     const call = mockFetch.mock.calls[0];
     expect(String(call?.[0])).toContain('/maintenance-records/9/finish');
     expect(call?.[1]?.method).toBe('POST');
-    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ result: 'operativo' });
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+      result: 'operativo',
+      activity_description: 'Limpieza',
+      performed_at: '2026-12-01',
+    });
     expect(record.status).toBe('finalizada');
     for (const key of ['maintenance', 'equipment-units', 'products', 'incident-reports']) {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });

@@ -119,6 +119,8 @@ describe('Layouts sidebar y header', () => {
     const menu = screen.getByRole('menu');
     expect(within(menu).getByRole('menuitem', { name: /Informes/ })).toBeDefined();
     expect(within(menu).getByRole('menuitem', { name: /Mantenciones/ })).toBeDefined();
+    // Atajo repetido a las fichas, que también siguen en Inventario
+    expect(within(menu).getByRole('menuitem', { name: /Fichas de equipos/ })).toBeDefined();
   });
 
   it('groupForHeader arma los grupos con lo que ve cada rol', () => {

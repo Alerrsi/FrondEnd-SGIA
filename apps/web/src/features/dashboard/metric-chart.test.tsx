@@ -66,4 +66,20 @@ describe('MetricChart (TanStack Charts)', () => {
     expect(screen.getByRole('img', { name: 'Insumos: velocímetro, Sensor: 5 de 10 (50%)' })).toBeTruthy();
     expect(screen.getByText('50%')).toBeTruthy();
   });
+
+  it('barras horizontales: una barra por punto y medida', () => {
+    renderChart('HORIZONTAL_BAR');
+    const svg = screen.getByRole('img', { name: 'Insumos: gráfico de barras horizontales con 3 puntos' });
+    expect(svg.querySelectorAll('.ts-chart__bar rect')).toHaveLength(6);
+  });
+
+  it('torta y mapa de árbol: una forma por porción con colores distintos', () => {
+    for (const [type, selector] of [['PIE', '.ts-chart__marks path'], ['TREEMAP', '.ts-chart__marks rect']] as const) {
+      const { unmount } = renderChart(type);
+      const svg = screen.getByRole('img', { name: /Insumos: gráfico de/ });
+      const fills = [...svg.querySelectorAll(selector)].map((el) => el.getAttribute('fill'));
+      expect(new Set(fills).size).toBe(3);
+      unmount();
+    }
+  });
 });

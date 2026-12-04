@@ -25,9 +25,12 @@ export interface PanelChart {
 /** Plantilla genérica (consulta nula) que corresponde a cada forma gráfica del catálogo. */
 const GENERIC_CODE: Record<ChartType, string> = {
   BAR: 'bar',
+  HORIZONTAL_BAR: 'bar',
   LINE: 'line',
   DOUGHNUT: 'pie',
+  PIE: 'pie',
   POLAR_AREA: 'pie',
+  TREEMAP: 'pie',
   GAUGE: 'pie',
 };
 

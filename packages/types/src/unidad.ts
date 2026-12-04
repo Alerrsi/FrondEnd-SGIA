@@ -78,6 +78,10 @@ export interface Career {
   code?: string | null;
   level: 'tecnico' | 'profesional';
   level_label?: string;
+  /** Área académica (`Informática, Ciberseguridad y Telecomunicaciones`, …). */
+  area?: string | null;
+  /** Pañol sugerido al pedir préstamos para esta carrera. */
+  storeroom_id?: number | null;
   created_at?: string;
   updated_at?: string;
 }

@@ -8,6 +8,8 @@
  *   ROW_CLASS         fila con línea inferior y fondo al pasar el puntero
  *   STICKY_COL_CLASS  primera columna fija bajo 768px (en `<th>` y `<td>`), para no perder la referencia al
  *                     desplazar la tabla de lado en el teléfono
+ *   STICKY_END_CLASS  última columna (acciones) fija a la derecha en todo ancho: los botones siempre a la vista.
+ *                     Sin fondo: `<th>` lleva el de la cabecera y `<td>` el de la tabla (`cn` no resuelve choques)
  */
 export const TH_CLASS = 'px-4 py-2.5 text-left text-[13px] font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap';
 export const TD_CLASS = 'px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-300';
@@ -16,6 +18,7 @@ export const ROW_CLASS =
   'border-b border-zinc-200 last:border-b-0 dark:border-zinc-800 transition-colors duration-150 hover:bg-zinc-50 dark:hover:bg-zinc-800/40';
 export const STICKY_COL_CLASS =
   'max-md:sticky max-md:left-0 max-md:z-[1] max-md:bg-white max-md:shadow-[1px_0_0_0_var(--line)] max-md:dark:bg-zinc-900';
+export const STICKY_END_CLASS = 'sticky right-0 z-[1] shadow-[-1px_0_0_0_var(--line)]';
 
 /** Botón de icono en una fila (editar, más acciones): 32px, 44px con puntero táctil. Lleva `aria-label`. */
 export const ICON_BUTTON_CLASS =

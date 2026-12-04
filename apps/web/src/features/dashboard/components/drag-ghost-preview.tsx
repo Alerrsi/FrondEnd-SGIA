@@ -8,7 +8,8 @@ interface DragGhostPreviewProps {
   isDragging: boolean;
 }
 
-const SHAPE_CONFIGS: Record<
+// Solo las formas del catálogo de arrastre; las demás se eligen desde las recomendaciones del menú.
+const SHAPE_CONFIGS: Partial<Record<
   ChartType,
   {
     title: string;
@@ -16,7 +17,7 @@ const SHAPE_CONFIGS: Record<
     icon: React.ComponentType<{ className?: string }>;
     badge: string;
     renderMiniVisual: () => React.ReactNode;
-  }
+  }>
 > = {
   BAR: {
     title: 'Gráfico de Barras',

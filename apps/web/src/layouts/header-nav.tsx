@@ -66,7 +66,7 @@ export function HeaderNav({ entries }: { entries: NavEntry[] }) {
             key={entry.label}
             label={entry.label}
             links={entry.children}
-            active={isIn(pathname, entry.to) || entry.children.some((l) => isIn(pathname, l.to))}
+            active={isIn(pathname, entry.to) || entry.children.some((l) => !l.shortcut && isIn(pathname, l.to))}
           />
         ) : (
           <NavLink key={entry.to} to={entry.to} end={entry.end} className={({ isActive }) => itemClass(isActive)}>

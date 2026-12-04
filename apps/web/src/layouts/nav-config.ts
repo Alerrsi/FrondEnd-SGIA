@@ -42,6 +42,8 @@ export interface NavLinkEntry {
   label: string;
   description: string;
   icon: LucideIcon;
+  /** Atajo repetido de una pantalla que ya vive en otro grupo: no marca este grupo como activo. */
+  shortcut?: boolean;
 }
 
 export interface NavEntry extends NavLinkEntry {
@@ -95,10 +97,16 @@ export function navForRole(role: string | undefined): NavEntry[] {
  * con una sola pantalla se muestra como enlace suelto y uno vacío desaparece. El grupo ocupa el lugar de su
  * primera pantalla en `NAV_ENTRIES`, o el de `at` si se indica.
  */
-const HEADER_GROUPS: { label: string; routes: string[]; at?: string }[] = [
+const HEADER_GROUPS: {
+  label: string;
+  routes: string[];
+  at?: string;
+  /** Atajos a pantallas de otro grupo, con otro nombre; solo si el rol ya las ve. */
+  shortcuts?: { to: string; label: string }[];
+}[] = [
   { label: 'Inventario', routes: ['/inventario', '/equipos', '/alertas', '/ubicaciones', '/mapa-salas'] },
   { label: 'Préstamos', routes: ['/prestamos', '/historial', '/estudiantes'] },
-  { label: 'Mantención', routes: ['/novedades', '/mantenciones'] },
+  { label: 'Mantención', routes: ['/novedades', '/mantenciones'], shortcuts: [{ to: '/equipos', label: 'Fichas de equipos' }] },
   { label: 'Administración', routes: ['/usuarios', '/catalogos', '/panoles', '/auditoria', '/monitoreo'] },
   { label: 'Análisis', routes: ['/analitica', '/reportes'], at: '/reportes' },
 ];
@@ -120,15 +128,14 @@ export function groupForHeader(entries: NavEntry[]): NavEntry[] {
     if (group.at && entry.to !== group.at && members.some((m) => m.to === group.at)) continue;
     placed.add(group.label);
     const [first] = members;
-    out.push(
-      members.length === 1
-        ? first!
-        : {
-            ...first!,
-            label: group.label,
-            children: members.map(({ to, label, description, icon }) => ({ to, label, description, icon })),
-          },
+    const shortcuts = (group.shortcuts ?? []).flatMap(({ to, label }) =>
+      entries.filter((e) => e.to === to).map(({ description, icon }) => ({ to, label, description, icon, shortcut: true })),
     );
+    const children = [
+      ...members.map(({ to, label, description, icon }) => ({ to, label, description, icon })),
+      ...shortcuts,
+    ];
+    out.push(children.length === 1 ? first! : { ...first!, label: group.label, children });
   }
   return out;
 }

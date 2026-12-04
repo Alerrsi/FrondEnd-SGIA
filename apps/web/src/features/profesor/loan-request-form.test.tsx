@@ -21,7 +21,12 @@ vi.mock("@sgia/api-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@sgia/api-client")>()),
   useCreatePrestamo: () => ({ mutateAsync, isPending: false }),
   useCareers: () => ({
-    data: { data: [{ id: 3, name: "Informática", code: "ISD" }] },
+    data: {
+      data: [
+        { id: 3, name: "Informática", code: "ISD", storeroom_id: 1 },
+        { id: 4, name: "Diseño Digital y Web", code: "DDW", storeroom_id: 2 },
+      ],
+    },
   }),
   useStorerooms: () => ({
     data: {
@@ -70,6 +75,11 @@ vi.mock("@sgia/api-client", async (importOriginal) => ({
   },
 }));
 
+async function pickRoom(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByLabelText("Sala de la clase"));
+  await user.click(screen.getByRole("option", { name }));
+}
+
 function renderForm() {
   return render(
     <MemoryRouter initialEntries={["/profesor/catalogo"]}>
@@ -100,7 +110,8 @@ describe("LoanRequestForm", () => {
     ).toBe("1");
   });
 
-  it("el catálogo deshabilita lo sin existencias en el pañol y los laboratorios excluyen bodegas", () => {
+  it("el catálogo deshabilita lo sin existencias en el pañol y la sala excluye bodegas", async () => {
+    const user = userEvent.setup();
     renderForm();
     expect(screen.getByText("Cable UTP")).toBeDefined();
     expect(screen.getByText(/Sin existencias en este pañol/)).toBeDefined();
@@ -111,9 +122,21 @@ describe("LoanRequestForm", () => {
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
+    await user.click(screen.getByLabelText("Sala de la clase"));
     expect(screen.getByRole("option", { name: "Laboratorio 3" })).toBeDefined();
     expect(screen.getByRole("option", { name: "Taller 1" })).toBeDefined();
     expect(screen.queryByRole("option", { name: "Bodega central" })).toBeNull();
+  });
+
+  it("busca la sala por lo que se escribe, en toda la sede", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByLabelText("Sala de la clase"), "lab");
+    await waitFor(() =>
+      expect(locationsSpy).toHaveBeenLastCalledWith({ search: "lab", per_page: 20 }),
+    );
+    await user.keyboard("{Enter}");
+    expect((screen.getByLabelText("Sala de la clase") as HTMLInputElement).value).toBe("Laboratorio 3");
   });
 
   it("pide los productos con el pañol elegido y no ofrece existencias sin pañol", async () => {
@@ -142,7 +165,7 @@ describe("LoanRequestForm", () => {
 
     expect(await screen.findByText("Selecciona la carrera.")).toBeDefined();
     expect(screen.getByText("Indica la asignatura.")).toBeDefined();
-    expect(screen.getByText("Selecciona el laboratorio.")).toBeDefined();
+    expect(screen.getByText("Selecciona la sala de la clase.")).toBeDefined();
     expect(screen.getByText("Agrega al menos un insumo.")).toBeDefined();
     expect(mutateAsync).not.toHaveBeenCalled();
   });
@@ -174,7 +197,7 @@ describe("LoanRequestForm", () => {
     await user.type(screen.getByLabelText("Asignatura"), "Redes");
     await user.type(screen.getByLabelText("Hora inicio"), "08:30");
     await user.type(screen.getByLabelText("Hora término"), "10:00");
-    await user.selectOptions(screen.getByLabelText("Laboratorio"), "12");
+    await pickRoom(user, "Laboratorio 3");
     await user.click(screen.getByRole("button", { name: "Agregar Cable UTP" }));
     await user.clear(screen.getByLabelText("Cantidad de Cable UTP"));
     await user.type(screen.getByLabelText("Cantidad de Cable UTP"), "3");
@@ -193,6 +216,39 @@ describe("LoanRequestForm", () => {
       }),
     );
     expect(await screen.findByText("Pantalla solicitudes")).toBeDefined();
+  });
+
+  it("al elegir la carrera rellena el pañol de su área", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const storeroom = screen.getByLabelText("Pañol a solicitar") as HTMLSelectElement;
+    await user.selectOptions(screen.getByLabelText("Carrera"), "4");
+    expect(storeroom.value).toBe("2");
+    expect(screen.getByText("Sugerido para tu carrera.")).toBeDefined();
+    await user.selectOptions(screen.getByLabelText("Carrera"), "3");
+    expect(storeroom.value).toBe("1");
+  });
+
+  it("pide confirmar antes de enviar a un pañol distinto al de la carrera", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.selectOptions(screen.getByLabelText("Carrera"), "3");
+    await user.selectOptions(screen.getByLabelText("Pañol a solicitar"), "2");
+    expect(screen.getByText("Informática se atiende en el Pañol Temuco.")).toBeDefined();
+    await user.type(screen.getByLabelText("Asignatura"), "Redes");
+    await user.type(screen.getByLabelText("Hora inicio"), "08:30");
+    await user.type(screen.getByLabelText("Hora término"), "10:00");
+    await pickRoom(user, "Laboratorio 3");
+    await user.click(screen.getByRole("button", { name: "Agregar Cable UTP" }));
+    await user.click(screen.getByRole("button", { name: /enviar solicitud/i }));
+
+    expect(await screen.findByText("¿Enviar a otro pañol?")).toBeDefined();
+    expect(mutateAsync).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Enviar igual" }));
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ storeroom_id: 2 })),
+    );
   });
 
   it("se puede quitar un insumo agregado", async () => {
@@ -223,7 +279,7 @@ describe("LoanRequestForm", () => {
     await user.type(screen.getByLabelText("Asignatura"), "Redes");
     await user.type(screen.getByLabelText("Hora inicio"), "08:30");
     await user.type(screen.getByLabelText("Hora término"), "10:00");
-    await user.selectOptions(screen.getByLabelText("Laboratorio"), "12");
+    await pickRoom(user, "Laboratorio 3");
     await user.click(screen.getByRole("button", { name: "Agregar Cable UTP" }));
     await user.clear(screen.getByLabelText("Cantidad de Cable UTP"));
     await user.type(screen.getByLabelText("Cantidad de Cable UTP"), "3");

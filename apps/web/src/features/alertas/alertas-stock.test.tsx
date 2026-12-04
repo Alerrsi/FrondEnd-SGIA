@@ -203,11 +203,13 @@ describe('REQ-06: Alertas de stock Crítico y Preventivo', () => {
 
       render(<InventarioTable productos={productosTest} />);
 
-      // Badge crítico (rojo)
-      expect(screen.getByText(/Stock crítico \(2 \/ 5 mín\)/i)).toBeDefined();
+      // Badge crítico (rojo): corto en la tabla, con el nombre en `title` y para lectores de pantalla.
+      expect(screen.getByTitle('Stock crítico').textContent).toBe('2 / mín 5');
+      expect(screen.getByText('(stock crítico)')).toBeDefined();
 
       // Badge advertencia (ámbar)
-      expect(screen.getByText(/Stock bajo \(8 \/ 5 mín\)/i)).toBeDefined();
+      expect(screen.getByTitle('Stock bajo').textContent).toBe('8 / mín 5');
+      expect(screen.getByText('(stock bajo)')).toBeDefined();
 
       // Producto normal muestra existencias sin alerta
       expect(screen.getAllByText('50').length).toBeGreaterThan(0);

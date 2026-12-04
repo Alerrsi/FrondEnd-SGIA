@@ -62,15 +62,17 @@ describe('REQ-14: Dashboards Analíticos y Métricas Dinámicas (DashboardPage)'
     );
   });
 
-  it('reemplaza botón de nuevo gráfico: solo se pueden añadir mediante Abrir catálogo de widgets', async () => {
+  it('Nuevo gráfico abre el menú sin tipo elegido; el catálogo de arrastre sigue disponible', async () => {
     const user = userEvent.setup();
     renderWithClient(<DashboardPage />);
     await screen.findByTestId('chart-card-0');
 
-    // El botón tradicional "Nuevo Gráfico" ya no existe
-    expect(screen.queryByRole('button', { name: /Nuevo Gráfico/i })).toBeNull();
+    // Primero los datos: el tipo se recomienda después
+    await user.click(screen.getByRole('button', { name: /Nuevo gráfico/i }));
+    expect(screen.getByText('Configurar gráfico')).toBeDefined();
+    expect(screen.getByText('¿Cómo mostrarlo?')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: /^Cancelar$/ }));
 
-    // El acceso a agregar gráficos es mediante "Abrir catálogo de widgets"
     const catalogBtn = screen.getByRole('button', { name: /Abrir catálogo de widgets/i });
     expect(catalogBtn).toBeDefined();
 

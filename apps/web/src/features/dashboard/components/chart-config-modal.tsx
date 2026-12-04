@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useApiClientCustomMetric } from '@sgia/api-client';
 import { Plus } from 'lucide-react';
 import { Dialog, DialogCloseButton, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -6,6 +7,8 @@ import { cn } from '@/lib/cn';
 import { toast } from '@/lib/toast';
 import type { ChartTemplate } from '@sgia/types';
 import { isSameChart, templateToInput } from '../lib/chart-config';
+import { recommendChartTypes } from '../lib/chart-recommendation';
+import { ChartTypePicker } from './chart-type-picker';
 import {
   AGGREGATIONS_BY_ENTITY,
   AGGREGATION_LABELS,
@@ -32,15 +35,15 @@ interface ChartConfigModalProps {
   open: boolean;
   onClose: () => void;
   onConfirm: (chart: MetricQueryInput, targetIndex?: number) => void;
-  /** Tipo de gráfico elegido en el catálogo o soltado en el lienzo. */
-  chartType: ChartType;
+  /** Tipo soltado desde el catálogo; sin él, se usa el primero recomendado para los datos elegidos. */
+  chartType?: ChartType;
   /** Posición de inserción; si se omite, se agrega al final. */
   targetIndex?: number;
   /** Consultas ya presentes en el panel (visibles u ocultas), para rechazar repetidos. */
   currentCharts: MetricQueryInput[];
   /** Posiciones ocupadas del panel; por defecto, `currentCharts.length`. */
   usedSlots?: number;
-  /** Plantillas del servidor: las que traen consulta se ofrecen como sugerencias de su tipo. */
+  /** Plantillas del servidor: las que traen consulta se ofrecen como atajos. */
   templates?: ChartTemplate[];
 }
 
@@ -62,7 +65,7 @@ export function ChartConfigModal({
   usedSlots = currentCharts.length,
   templates = [],
 }: ChartConfigModalProps) {
-  const [chartType, setChartType] = useState<ChartType>(initialChartType);
+  const [pickedType, setPickedType] = useState<ChartType | null>(initialChartType ?? null);
   const [entity, setEntity] = useState<MetricEntity>('LOANS');
   const [metric, setMetric] = useState<MetricAggregation>('COUNT');
   const [groupBy, setGroupBy] = useState('');
@@ -84,6 +87,20 @@ export function ChartConfigModal({
     parsedLimit !== undefined &&
     (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 50);
 
+  // Una sola consulta alimenta todas las miniaturas: el tipo de gráfico no cambia los datos del servidor.
+  const previewInput: MetricQueryInput = {
+    entity,
+    metric,
+    chartType: 'BAR',
+    timeRange,
+    ...(groupBy ? { groupBy } : {}),
+    ...(isCustomRange ? { dateFrom, ...(dateTo ? { dateTo } : {}) } : {}),
+    ...(parsedLimit !== undefined && !invalidLimit ? { limit: parsedLimit } : {}),
+  };
+  const preview = useApiClientCustomMetric(previewInput, open && !missingDateFrom && !invalidRange);
+  const recommendation = recommendChartTypes(entity, metric, groupBy, preview.data?.points.length);
+  const chartType = pickedType ?? recommendation.types[0] ?? 'BAR';
+
   const handleEntityChange = (next: MetricEntity) => {
     setEntity(next);
     setGroupBy('');
@@ -91,7 +108,7 @@ export function ChartConfigModal({
   };
 
   const applyPreset = (preset: MetricQueryInput) => {
-    setChartType(preset.chartType);
+    setPickedType(preset.chartType);
     setEntity(preset.entity);
     setMetric(preset.metric);
     setGroupBy(preset.groupBy ?? '');
@@ -134,14 +151,12 @@ export function ChartConfigModal({
     onClose();
   };
 
-  // Sugerencias: plantillas del servidor de este tipo que todavía no están en el panel.
+  // Atajos: plantillas del servidor que todavía no están en el panel.
   const presets = templates
     .map(templateToInput)
     .filter(
       (preset): preset is MetricQueryInput =>
-        preset !== null &&
-        preset.chartType === chartType &&
-        !currentCharts.some((c) => isSameChart(c, preset)),
+        preset !== null && !currentCharts.some((c) => isSameChart(c, preset)),
     );
 
   return (
@@ -149,35 +164,13 @@ export function ChartConfigModal({
       open={open}
       onClose={onClose}
       title="Configurar gráfico"
-      description="Elige qué datos quieres ver y cómo mostrarlos antes de añadirlo al panel."
-      size="lg"
+      description="Elige qué datos quieres ver; según lo que pidas te recomendamos cómo mostrarlos."
+      size="xl"
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-xs">
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className={cn(LABEL_CLASS, 'mb-1')}>Tipo de gráfico</legend>
-          <div className="flex flex-wrap gap-1.5">
-            {(Object.keys(CHART_TYPE_LABELS) as ChartType[]).map((type) => (
-              <button
-                key={type}
-                type="button"
-                aria-pressed={chartType === type}
-                onClick={() => setChartType(type)}
-                className={cn(
-                  'h-7 rounded-md border px-2.5 text-xs transition-colors',
-                  chartType === type
-                    ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
-                    : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900',
-                )}
-              >
-                {CHART_TYPE_LABELS[type]}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
         {presets.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <span className={LABEL_CLASS}>Plantillas de {CHART_TYPE_LABELS[chartType].toLowerCase()}</span>
+            <span className={LABEL_CLASS}>Plantillas listas</span>
             <div className="flex flex-wrap gap-1.5">
               {presets.map((preset) => (
                 <button
@@ -349,6 +342,16 @@ export function ChartConfigModal({
             />
           </div>
         </div>
+
+        <ChartTypePicker
+          value={chartType}
+          onChange={setPickedType}
+          recommendation={recommendation}
+          result={preview.data}
+          isLoading={preview.isLoading}
+          error={preview.error}
+          title={title}
+        />
 
         {isPieLike(chartType) && timeSeries && (
           <p className="text-xs text-zinc-500 dark:text-zinc-400">

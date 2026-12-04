@@ -37,7 +37,7 @@ import { MobileRow } from '@/components/ui/mobile-row';
 import { SkeletonRows } from '@/components/ui/skeleton-rows';
 import { TableFrame } from '@/components/ui/table-frame';
 import { TableSearch } from '@/components/ui/table-search';
-import { ICON_BUTTON_CLASS, ROW_CLASS, STICKY_COL_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/table-styles';
+import { ICON_BUTTON_CLASS, ROW_CLASS, STICKY_COL_CLASS, STICKY_END_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/table-styles';
 import { TableToolbar } from '@/components/ui/table-toolbar';
 
 export const AREAS_INACAP = [
@@ -209,7 +209,7 @@ export function InventarioTable({
         cell: (info) => {
           const prod = info.row.original;
           return (
-            <div className="flex min-w-48 max-w-xs flex-col gap-0.5">
+            <div className="flex min-w-40 max-w-xs flex-col gap-0.5">
               <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100 leading-snug">{prod.nombre}</span>
               {prod.description && (
                 <span className="line-clamp-1 text-[13px] text-zinc-500 dark:text-zinc-400">{prod.description}</span>
@@ -219,7 +219,7 @@ export function InventarioTable({
         },
       }),
       columnHelper.accessor('categoria', {
-        header: 'Área / Especialidad',
+        header: 'Área',
         cell: (info) => {
           const val = info.getValue();
           const display =
@@ -234,7 +234,7 @@ export function InventarioTable({
         },
       }),
       columnHelper.accessor('ubicacion', {
-        header: 'Ubicación Física',
+        header: 'Ubicación',
         cell: (info) => {
           const loc = info.getValue();
           if (!loc) {
@@ -242,7 +242,7 @@ export function InventarioTable({
           }
           if (typeof loc === 'string') {
             return (
-              <div className="flex items-center gap-1.5 whitespace-nowrap font-mono text-[13px] text-zinc-600 dark:text-zinc-400">
+              <div className="flex max-w-56 items-start gap-1.5 font-mono text-[13px] text-zinc-600 dark:text-zinc-400">
                 <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
                 <span>{loc}</span>
               </div>
@@ -251,9 +251,9 @@ export function InventarioTable({
           const salaStr = labelOf(loc.sala, 'nombre', 'sala');
           const cajonStr = labelOf(loc.cajon, 'codigo', 'nombre');
           return (
-            <div className="flex items-center gap-1.5 whitespace-nowrap font-mono text-[13px] text-zinc-600 dark:text-zinc-400">
-              <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
-              <span>
+            <div className="flex max-w-56 items-start gap-1.5 font-mono text-[13px] text-zinc-600 dark:text-zinc-400">
+              <MapPin aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+              <span className="line-clamp-2" title={`${salaStr || 'Sala —'} · ${cajonStr || 'Cajón —'}`}>
                 {salaStr || 'Sala —'} · {cajonStr || 'Cajón —'}
               </span>
             </div>
@@ -271,7 +271,7 @@ export function InventarioTable({
 
           return (
             <div className="flex items-center gap-2">
-              <div className="w-16 h-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden shrink-0">
+              <div className="w-10 h-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden shrink-0">
                 <div
                   className={cn(
                     'h-full',
@@ -283,11 +283,13 @@ export function InventarioTable({
 
               {isCritical ? (
                 <Badge tone="critical" icon={<AlertTriangle aria-hidden="true" className="h-3 w-3" />}>
-                  Stock crítico ({prod.stock} / {prod.stockCritico} mín)
+                  <span title="Stock crítico">{prod.stock} / mín {prod.stockCritico}</span>
+                  <span className="sr-only"> (stock crítico)</span>
                 </Badge>
               ) : isWarning ? (
                 <Badge tone="warning" icon={<AlertTriangle aria-hidden="true" className="h-3 w-3" />}>
-                  Stock bajo ({prod.stock} / {prod.stockCritico} mín)
+                  <span title="Stock bajo">{prod.stock} / mín {prod.stockCritico}</span>
+                  <span className="sr-only"> (stock bajo)</span>
                 </Badge>
               ) : (
                 <span className="whitespace-nowrap font-mono text-[13px] text-zinc-700 dark:text-zinc-300">
@@ -570,7 +572,8 @@ export function InventarioTable({
 
   return (
     <TableFrame toolbar={toolbar} footer={footer} mobile={mobile}>
-      <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
+      {/* Relleno de 12px: con las acciones fijas, la tabla cabe sin barra lateral desde ~1366px. */}
+      <table className="w-full min-w-[880px] border-collapse text-left text-sm [&_td]:px-3 [&_th]:px-3">
         <thead className={TABLE_HEAD_CLASS}>
           {table.getHeaderGroups().map((headerGroup) => (
             <tr key={headerGroup.id}>
@@ -582,7 +585,7 @@ export function InventarioTable({
                     key={header.id}
                     className={cn(
                       TH_CLASS,
-                      header.column.id === 'acciones' && 'text-right',
+                      header.column.id === 'acciones' && `text-right ${STICKY_END_CLASS} bg-zinc-50 dark:bg-zinc-900`,
                       index === 1 && `${STICKY_COL_CLASS} max-md:bg-zinc-50`,
                     )}
                   >
@@ -622,9 +625,12 @@ export function InventarioTable({
           ) : (
             table.getRowModel().rows.map((row) => (
               <Fragment key={row.id}>
-                <tr className={ROW_CLASS}>
+                <tr className={cn(ROW_CLASS, 'group')}>
                   {row.getVisibleCells().map((cell, index) => (
-                    <td key={cell.id} className={cn(TD_CLASS, index === 1 && STICKY_COL_CLASS)}>
+                    <td
+                      key={cell.id}
+                      className={cn(TD_CLASS, index === 1 && STICKY_COL_CLASS, cell.column.id === 'acciones' && `${STICKY_END_CLASS} bg-white transition-colors duration-150 group-hover:bg-zinc-50 dark:bg-zinc-900`)}
+                    >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
                   ))}

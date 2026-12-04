@@ -33,6 +33,7 @@ import { calculateEquipmentLifeCycle } from '../utils/lifecycle';
 import { downloadBlob } from '../utils/download';
 import { SectionLabel } from '@/components/ui/section-label';
 import { CODE_CHIP_CLASS, STATE_TEXT_CLASS } from '@/components/ui/typography';
+import { ProductPhoto } from '@/features/inventario/components/product-photo';
 
 interface EquipmentSpecSheetProps {
   open: boolean;
@@ -153,6 +154,15 @@ export function EquipmentSpecSheet({
             )}
           </SheetDescription>
         </SheetHeader>
+
+        <ProductPhoto
+          key={equipo.id}
+          productId={equipo.id}
+          name={equipo.nombre}
+          hasPhoto={Boolean(equipo.has_photo)}
+          // Solo verla: se sube desde Inventario (alta, edición o detalle del producto).
+          canEdit={false}
+        />
 
         {/* Acciones Rápidas de Descarga y Edición */}
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">

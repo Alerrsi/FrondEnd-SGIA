@@ -112,9 +112,12 @@ export const AGGREGATION_LABELS: Record<MetricAggregation, string> = {
 
 export const CHART_TYPE_LABELS: Record<ChartType, string> = {
   BAR: 'Barras',
+  HORIZONTAL_BAR: 'Barras horizontales',
   LINE: 'Línea',
   DOUGHNUT: 'Dona',
+  PIE: 'Torta',
   POLAR_AREA: 'Área polar',
+  TREEMAP: 'Mapa de árbol',
   GAUGE: 'Velocímetro',
 };
 
@@ -136,11 +139,13 @@ export const TIME_RANGES: TimeRange[] = [
   'CUSTOM',
 ];
 
-/** Dona, área polar y velocímetro solo tienen sentido con pocas categorías (§6). */
+/** Dona, torta, área polar, mapa de árbol y velocímetro solo tienen sentido con pocas categorías (§6). */
 export const PIE_LIKE_DEFAULT_LIMIT = 8;
 
+const PIE_LIKE: ReadonlySet<ChartType> = new Set(['DOUGHNUT', 'PIE', 'POLAR_AREA', 'TREEMAP', 'GAUGE']);
+
 export function isPieLike(chartType: ChartType): boolean {
-  return chartType === 'DOUGHNUT' || chartType === 'POLAR_AREA' || chartType === 'GAUGE';
+  return PIE_LIKE.has(chartType);
 }
 
 export function generateDefaultChartTitle(

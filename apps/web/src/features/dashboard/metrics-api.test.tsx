@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiRequestError, buildMetricInput, fetchCustomMetric, fetchExecutiveKpis } from '@sgia/api-client';
@@ -168,7 +168,27 @@ describe('REQ-14: menú de configuración de gráficos', () => {
     );
   });
 
-  it('sugiere las plantillas del servidor de su tipo que aún no están en el panel', () => {
+  it('primero los datos: recomienda el tipo según la consulta y dibuja las miniaturas con datos reales', async () => {
+    const user = userEvent.setup();
+    mockMetricsApi();
+    const onConfirm = vi.fn();
+    renderWithClient(<ChartConfigModal open onClose={vi.fn()} onConfirm={onConfirm} currentCharts={[]} />);
+
+    // LOANS sin agrupar es una serie en el tiempo: línea recomendada y elegida
+    expect(screen.getByRole('button', { name: 'Línea' }).getAttribute('aria-pressed')).toBe('true');
+
+    // Agrupado por estado son pocas porciones de un total: pasa a dona
+    await user.selectOptions(screen.getByLabelText(/Agrupar por/i), 'status');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Dona' }).getAttribute('aria-pressed')).toBe('true'));
+    await waitFor(() => expect(screen.getByTestId('chart-type-option-doughnut').querySelector('svg')).not.toBeNull());
+
+    // El usuario puede elegir otro tipo, incluidos los nuevos
+    await user.click(screen.getByRole('button', { name: 'Barras horizontales' }));
+    await user.click(screen.getByRole('button', { name: /Añadir al panel/i }));
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ chartType: 'HORIZONTAL_BAR', groupBy: 'status' }), undefined);
+  });
+
+  it('ofrece como atajo las plantillas del servidor que aún no están en el panel', () => {
     const template = (id: number, name: string, query: Partial<ChartTemplate>): ChartTemplate => ({
       id,
       code: `t${id}`,
@@ -200,9 +220,10 @@ describe('REQ-14: menú de configuración de gráficos', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Ranking de docentes' })).toBeDefined();
-    // Genérica (sin consulta), de otro tipo y ya presente en el panel: no se ofrecen
+    // De cualquier tipo: el tipo se elige después de los datos
+    expect(screen.getByRole('button', { name: 'Préstamos por estado' })).toBeDefined();
+    // Genérica (sin consulta) y ya presente en el panel: no se ofrecen
     expect(screen.queryByRole('button', { name: 'Genérica' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Préstamos por estado' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Alertas por criticidad' })).toBeNull();
   });
 

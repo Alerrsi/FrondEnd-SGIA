@@ -2,6 +2,7 @@ import type {
   CancelMaintenancePayload,
   CreateMaintenanceRecordPayload,
   FinishMaintenancePayload,
+  HistoricalMaintenancePayload,
   IncidentReport,
   MaintenanceDocument,
   MaintenanceDocumentQueryParams,
@@ -155,6 +156,8 @@ export interface RawMaintenanceRecord {
   repair_cost?: Amount;
   spare_parts_used?: string | null;
   technical_notes?: string | null;
+  activity_description?: string | null;
+  purchase_order_number?: string | null;
   started_at?: string | null;
   finished_at?: string | null;
   documents?: RawMaintenanceDocument[];
@@ -193,6 +196,8 @@ export function normalizeMaintenanceRecord(raw: RawMaintenanceRecord): Maintenan
     repair_cost: toNullableAmount(raw.repair_cost),
     spare_parts_used: raw.spare_parts_used ?? null,
     technical_notes: raw.technical_notes ?? null,
+    activity_description: raw.activity_description ?? null,
+    purchase_order_number: raw.purchase_order_number ?? null,
     started_at: raw.started_at ?? raw.created_at ?? null,
     finished_at: raw.finished_at ?? null,
     documents: (raw.documents ?? []).map(normalizeMaintenanceDocument),
@@ -249,6 +254,21 @@ export async function createMaintenanceRecord(
     unwrap(
       await post<CreateMaintenanceRecordPayload, RecordResponse>(
         `/equipment-units/${unitId}/maintenance-records`,
+        payload,
+      ),
+    ),
+  );
+}
+
+/** Pasa una mantención ya realizada (ficha en papel); no cambia el estado de la unidad. */
+export async function createHistoricalMaintenanceRecord(
+  unitId: number,
+  payload: HistoricalMaintenancePayload,
+): Promise<MaintenanceRecord> {
+  return normalizeMaintenanceRecord(
+    unwrap(
+      await post<HistoricalMaintenancePayload, RecordResponse>(
+        `/equipment-units/${unitId}/maintenance-records/history`,
         payload,
       ),
     ),

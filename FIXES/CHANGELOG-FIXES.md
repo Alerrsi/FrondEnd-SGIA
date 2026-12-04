@@ -1213,3 +1213,69 @@
 - **Fecha:** 2026-12-02
 - **Cambios:** el diálogo «Importar inventario» ofrece dos plantillas `.xlsx`: mínima (nombre, tipo, cantidad, categoría y carrera, para insumos) y completa (todos los campos; necesaria para equipos y maquetas). Cada una trae una fila 2 de ayuda (obligatoriedad, qué va y un ejemplo), que la importación ignora sin correr la numeración, y una hoja «Instrucciones», que tampoco se importa. Los textos viven en `IMPORT_FIELDS` (`help`, `example`). El `.xlsx` se arma en el navegador (`import-template.ts`), sin dependencia nueva.
 - **Sin abrir** en Excel ni LibreOffice; validado con `read-excel-file`, `unzip -t` y subiendo la plantilla al diálogo.
+
+---
+
+## Analítica: primero los datos, luego el gráfico recomendado
+
+- **Fecha:** 2026-12-03
+- **Módulo:** `apps/web` (`features/dashboard`: `chart-config-modal.tsx`, `chart-type-picker.tsx`, `lib/chart-recommendation.ts`, `lib/metric-chart-definition.ts`, `metric-chart.tsx`, `dashboard-page.tsx`), `packages/types` (`ChartType`) y backend (`MetricsService::CHART_TYPES`).
+- **Cambio:** «Nuevo gráfico» abre el menú sin tipo: el usuario elige entidad, cálculo, agrupación y período, y abajo ve todos los tipos como miniaturas dibujadas con sus datos reales (una sola consulta), con los recomendados primero y el motivo (serie en el tiempo → línea; pocas porciones de un total → dona; muchas categorías o ranking → barras horizontales; promedios → barras). Tipos nuevos: `HORIZONTAL_BAR`, `PIE` y `TREEMAP`. El catálogo de arrastre se mantiene y preselecciona su forma. Las plantillas del servidor se ofrecen como atajos sin filtrar por tipo.
+- **Verificación:** vitest web 723 aprobadas (la de fluidez de `mapa-salas` falló una vez por carga y pasa sola); typecheck web; lint sin errores. Backend `UserChartTest` y `MetricsGraphQLTest` en verde. `@sgia/mobile` typecheck mantiene el error previo de rutas `/cuenta`.
+
+---
+
+## Barra superior: atajo a «Fichas de equipos» en Mantención
+
+- **Fecha:** 2026-12-03
+- **Módulo:** `apps/web` (`layouts/nav-config.ts` `HEADER_GROUPS.shortcuts`, `layouts/header-nav.tsx`).
+- **Cambio:** el grupo Mantención de la barra superior repite `/equipos` como «Fichas de equipos» (director y pañolero; la pantalla sigue en Inventario). Un atajo no marca su grupo como activo.
+- **Verificación:** vitest de `layouts` en verde; typecheck y lint; probado en el navegador como director.
+
+---
+
+## Solicitud del profesor: pañol sugerido por la carrera
+
+- **Fecha:** 2026-12-03
+- **Módulo:** `apps/web` (`features/profesor/components/loan-request-form.tsx`, `components/shared/career-select.tsx`), `apps/mobile` (`src/app/(app)/solicitar.tsx`) y `packages/types` (`Career.area`, `Career.storeroom_id`). Contrato en `BackEnd-SGIA/docs/panol-por-carrera.md`.
+- **Cambio:** al elegir la carrera, el pañol se rellena con el de su área («Sugerido para tu carrera.»). El docente puede cambiarlo: el campo avisa a qué pañol corresponde la carrera y, al enviar, un diálogo pide confirmar («¿Enviar a otro pañol?», «Volver» / «Enviar igual»; en móvil, `Alert`). Los laboratorios siguen filtrados por el pañol elegido hasta que el backend acepte salas de cualquier pañol.
+- **Verificación:** vitest web 726 aprobadas (2 nuevas en `loan-request-form.test.tsx`); typecheck web; lint sin errores; probado en el navegador con `docente@` (ADV → Pañol Diseño con ALM1, ALM2, ATD1 y ATD2; aviso al cambiar a Automatización). `@sgia/mobile` typecheck mantiene el error previo de rutas `/cuenta`; el móvil no se probó en dispositivo.
+
+---
+
+## Solicitud del profesor: sala de la clase con búsqueda en toda la sede
+
+- **Fecha:** 2026-12-03
+- **Módulo:** `apps/web` (`features/profesor/components/room-combobox.tsx` nuevo, `loan-request-form.tsx`; `useDebouncedValue` pasa de `features/reportes/hooks` a `lib/`), `apps/mobile` (`features/prestamos/components/room-search-field.tsx` nuevo, `src/app/(app)/solicitar.tsx`) y backend (`StoreLoanRequest`: la sala puede ser de cualquier pañol).
+- **Cambio:** «Laboratorio» pasa a «Sala de la clase»: es donde se hace la clase, no donde se guarda el material. Se escribe el código, el nombre o el piso («A305», «computación», «plc») y aparecen las salas y talleres de toda la sede (`GET /api/locations?search=`, 20 por búsqueda); en web se elige con clic o flechas y Enter. Cambiar de pañol ya no borra la sala.
+- **Verificación:** vitest web 727 aprobadas (nueva prueba de búsqueda); typecheck web; lint sin errores; backend `--filter=Loan` 143 aprobadas; probado en el navegador («a30» → A301, A302…; «plc» → ALPLC, DLPLC1, DLPLC2). El móvil no se probó en dispositivo; su typecheck mantiene el error previo de rutas `/cuenta`.
+
+---
+
+## Mantenciones: ficha de registro por unidad y barra por carrera en colores de estado
+
+- **Fecha:** 2026-12-04
+- **Módulo:** `apps/web` (`features/mantenciones/components/maintenance-checklist-sheet.tsx`, `historical-maintenance-dialog.tsx` nuevo, `maintenance-career-list.tsx`; `features/inventario/components/producto-unidades-panel.tsx`), `packages/types` y `packages/api-client`. Contrato en `BackEnd-SGIA/docs/mantenciones-por-carrera.md` (decisiones 12–15).
+- **Origen:** la «Ficha de registro de mantenimiento de equipo» en papel: una por unidad, con fecha, actividad en siglas (REV-A, REV-C, PRFG), empresa, OC y costo. Las siglas se olvidan con el tiempo.
+- **Cambio:** cerrar una mantención exige «Actividad realizada» (en palabras) y permite elegir la fecha de realización (hoy por defecto) y la orden de compra. Nuevo botón «Registrar mantención realizada» en cada unidad (`PAN-01`) para pasar las filas de la ficha en papel ya finalizadas, sin cambiar el estado de la unidad. En «Por carrera», en mantención va en amarillo, completadas en verde y faltantes (unidades con mantención vencida, `due`) en rojo; reemplaza la decisión 8 (solo burdeo y grises).
+- **Verificación:** vitest web en verde (nuevo `historical-maintenance-dialog.test.tsx`); typecheck web y paquetes; backend `MaintenanceRecordTest`, `UnitLifeSheetTest` y `ResourceContractTest` en verde.
+
+---
+
+## Foto opcional para reconocer insumos, equipos y maquetas
+
+- **Fecha:** 2026-12-04
+- **Módulo:** `apps/web` (`features/inventario/components/producto-form-dialog.tsx`, `features/equipos/components/equipment-spec-sheet.tsx`), `packages/types` (`Equipo.has_photo`), `packages/api-client` (`toEquipo`) y backend (`EquipmentPdfService`, `pdf/partials/photo.blade.php`).
+- **Cambio:** el alta y la edición de producto tienen el campo «Foto (opcional)» (jpg, png o webp, 5 MB) para cualquier tipo; se sube después de guardar y, si falla, el producto queda guardado y se avisa. La ficha de Equipos muestra la foto (solo lectura). La ficha técnica PDF y la hoja de vida PDF de cada unidad llevan la foto arriba si existe. Nunca es obligatoria.
+- **Verificación:** vitest web en verde (nuevo `producto-form-photo.test.tsx`); typecheck web y paquetes; backend `UnitLifeSheetTest` (foto en ambos PDF, insumo y equipo) en verde; WebP probado con dompdf.
+
+
+---
+
+## Inventario: acciones siempre a la vista y tabla sin barra lateral en notebook
+
+- **Fecha:** 2026-12-04
+- **Módulo:** `apps/web` (`features/inventario/components/inventario-table.tsx`, `components/ui/table-styles.ts`: nuevo `STICKY_END_CLASS`).
+- **Problema:** la tabla medía ~1470 px; en un notebook había que desplazar la barra horizontal para llegar a los botones de cada fila.
+- **Cambio:** la columna «Acciones» queda fija a la derecha (sigue el fondo al pasar el puntero). Ubicación en dos líneas como máximo (completa en `title`), badge de stock corto («2 / mín 5», con «Stock crítico» en `title` y texto para lectores de pantalla), títulos «Área» y «Ubicación» y relleno de 12 px. A 1366 px la tabla cabe entera (1012 px); en pantallas más angostas se desplaza, pero las acciones no se pierden.
+- **Verificación:** vitest web en verde (actualizado `alertas-stock.test.tsx`); lint y typecheck; probado en el navegador a 1024 y 1366 px, claro y oscuro.

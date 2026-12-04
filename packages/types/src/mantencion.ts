@@ -89,6 +89,10 @@ export interface MaintenanceRecord {
   repair_cost: number | null;
   spare_parts_used: string | null;
   technical_notes: string | null;
+  /** Qué se le hizo al equipo, en palabras (ficha de mantenimiento). */
+  activity_description: string | null;
+  /** Orden de compra del servicio. */
+  purchase_order_number: string | null;
 
   started_at?: string | null;
   finished_at?: string | null;
@@ -138,10 +142,30 @@ export interface UpdateMaintenanceRecordPayload {
   repair_cost?: number | null;
   spare_parts_used?: string | null;
   technical_notes?: string | null;
+  activity_description?: string | null;
+  purchase_order_number?: string | null;
 }
 
 export interface FinishMaintenancePayload {
   result: MaintenanceResult;
+  /** Obligatorio: qué se le hizo al equipo. */
+  activity_description: string;
+  /** Fecha de realización `YYYY-MM-DD` (entre el inicio y hoy); por defecto, hoy. */
+  performed_at?: string | null;
+  technical_notes?: string | null;
+}
+
+/** Mantención ya realizada (ficha en papel): queda finalizada sin cambiar el estado de la unidad. */
+export interface HistoricalMaintenancePayload {
+  /** `YYYY-MM-DD`, no futura. */
+  performed_at: string;
+  maintenance_type: MaintenanceType;
+  execution_mode?: MaintenanceExecutionMode;
+  /** Obligatorio si `execution_mode` es `externa`. */
+  external_supplier_id?: number | null;
+  activity_description: string;
+  purchase_order_number?: string | null;
+  repair_cost?: number | null;
   technical_notes?: string | null;
 }
 
@@ -160,6 +184,8 @@ export interface MaintenanceCareerSummary {
   by_status: Record<MaintenanceStatus, number>;
   /** Unidades distintas con mantención. */
   units: number;
+  /** Faltantes: unidades con la mantención vencida, fuera de taller y no dadas de baja (estado actual). */
+  due: number;
 }
 
 export interface MaintenanceSummary {

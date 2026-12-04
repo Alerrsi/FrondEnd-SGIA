@@ -22,6 +22,8 @@ const record: MaintenanceRecord = {
   repair_cost: null,
   spare_parts_used: null,
   technical_notes: null,
+  activity_description: null,
+  purchase_order_number: null,
 };
 
 const mockUpdate = vi.fn();
@@ -55,8 +57,20 @@ describe('MaintenanceChecklistSheet (REQ-18)', () => {
   it('no cierra como operativa si falta el checklist y no llama a finish', async () => {
     const user = userEvent.setup();
     render(<MaintenanceChecklistSheet recordId={9} onClose={vi.fn()} />);
+    await user.type(screen.getByLabelText('Actividad realizada'), 'Limpieza');
     await user.click(screen.getByRole('button', { name: /marcar operativa/i }));
     expect(await screen.findByText(/Falta aprobar: REV-B, PFG/)).toBeDefined();
+    expect(mockFinish).not.toHaveBeenCalled();
+  });
+
+  it('no cierra sin la actividad realizada', async () => {
+    const user = userEvent.setup();
+    render(<MaintenanceChecklistSheet recordId={9} onClose={vi.fn()} />);
+    await user.click(screen.getByLabelText('REV-B aprobada'));
+    await user.click(screen.getByLabelText('PFG aprobada'));
+    await user.click(screen.getByRole('button', { name: /marcar operativa/i }));
+    expect(await screen.findByText('Describe qué se le hizo al equipo.')).toBeDefined();
+    expect(mockUpdate).not.toHaveBeenCalled();
     expect(mockFinish).not.toHaveBeenCalled();
   });
 
@@ -68,13 +82,28 @@ describe('MaintenanceChecklistSheet (REQ-18)', () => {
     render(<MaintenanceChecklistSheet recordId={9} onClose={onClose} />);
     await user.click(screen.getByLabelText('REV-B aprobada'));
     await user.click(screen.getByLabelText('PFG aprobada'));
+    await user.type(screen.getByLabelText('Actividad realizada'), 'Cambio de fusible y prueba');
+    await user.type(screen.getByLabelText('Orden de compra'), '4500123');
+    const date = screen.getByLabelText('Fecha de realización') as HTMLInputElement;
     await user.click(screen.getByRole('button', { name: /marcar operativa/i }));
 
-    await waitFor(() => expect(mockFinish).toHaveBeenCalledWith({ id: 9, payload: { result: 'operativo' } }));
+    await waitFor(() =>
+      expect(mockFinish).toHaveBeenCalledWith({
+        id: 9,
+        payload: { result: 'operativo', activity_description: 'Cambio de fusible y prueba', performed_at: date.value },
+      }),
+    );
+    expect(date.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(mockUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         id: 9,
-        payload: expect.objectContaining({ rev_b_approved: true, pfg_approved: true, rev_c_approved: null }),
+        payload: expect.objectContaining({
+          rev_b_approved: true,
+          pfg_approved: true,
+          rev_c_approved: null,
+          activity_description: 'Cambio de fusible y prueba',
+          purchase_order_number: '4500123',
+        }),
       }),
     );
     expect(onClose).toHaveBeenCalled();

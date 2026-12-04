@@ -1,4 +1,5 @@
 import { useCareers } from '@sgia/api-client';
+import type { Career } from '@sgia/types';
 import type { SelectHTMLAttributes } from 'react';
 
 import { cn } from '@/lib/cn';
@@ -8,7 +9,8 @@ interface CareerSelectProps extends Omit<
   'value' | 'onChange'
 > {
   value: number | undefined;
-  onChange: (careerId: number | undefined) => void;
+  /** Recibe también la carrera elegida (con su pañol sugerido). */
+  onChange: (careerId: number | undefined, career?: Career) => void;
   /** Texto de la opción vacía; por defecto «Selecciona una carrera…». */
   placeholder?: string;
   invalid?: boolean;
@@ -31,7 +33,10 @@ export function CareerSelect({
       {...props}
       value={value ?? ''}
       aria-invalid={invalid || undefined}
-      onChange={(e) => onChange(e.target.value ? Number(e.target.value) : undefined)}
+      onChange={(e) => {
+        const id = e.target.value ? Number(e.target.value) : undefined;
+        onChange(id, careers.find((c) => c.id === id));
+      }}
       className={cn(className, invalid && 'border-danger')}
     >
       <option value="">{isLoading ? 'Cargando carreras…' : placeholder}</option>

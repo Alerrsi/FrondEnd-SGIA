@@ -8,6 +8,7 @@ import {
   useCreateProducto,
   useLocations,
   useUpdateProducto,
+  useUploadProductPhoto,
 } from '@sgia/api-client';
 import type {
   CreateProductoPayload,
@@ -19,6 +20,7 @@ import { Barcode, Loader2, MapPin, Sparkles } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogCloseButton, DialogFooter } from '@/components/ui/dialog';
+import { FilePicker } from '@/components/ui/file-picker';
 import { apiErrorToMessage } from '@/lib/api-error';
 import { cn } from '@/lib/cn';
 import { toast } from '@/lib/toast';
@@ -107,6 +109,10 @@ export function ProductoFormDialog({
   const esEdicion = producto !== null;
   const createProducto = useCreateProducto();
   const updateProducto = useUpdateProducto();
+  const uploadPhoto = useUploadProductPhoto();
+  // Foto opcional (insumos, equipos y maquetas): se sube después de guardar el producto.
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   const [manualLocationMode, setManualLocationMode] = useState(false);
 
@@ -147,6 +153,8 @@ export function ProductoFormDialog({
 
   useEffect(() => {
     if (open) {
+      setPhoto(null);
+      setPhotoError(null);
       if (producto) {
         const locId = extractLocationId(producto);
         const cajId =
@@ -209,7 +217,31 @@ export function ProductoFormDialog({
     }
   };
 
-  const isPending = createProducto.isPending || updateProducto.isPending;
+  const isPending = createProducto.isPending || updateProducto.isPending || uploadPhoto.isPending;
+
+  const pickPhoto = (file: File | undefined) => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setPhotoError('La foto debe ser jpg, png o webp.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError('La foto no puede superar los 5 MB.');
+      return;
+    }
+    setPhotoError(null);
+    setPhoto(file);
+  };
+
+  /** El producto ya quedó guardado: si la foto falla, se avisa sin perder el resto. */
+  const savePhoto = async (id: number) => {
+    if (!photo) return;
+    try {
+      await uploadPhoto.mutateAsync({ id, file: photo });
+    } catch (error) {
+      toast.error(`El producto se guardó, pero la foto no: ${apiErrorToMessage(error)}`);
+    }
+  };
 
   const onSubmit = handleSubmit(
     async (values) => {
@@ -240,6 +272,7 @@ export function ProductoFormDialog({
             cajon: values.cajon?.trim() || undefined,
           };
           await updateProducto.mutateAsync({ id: producto.id, payload });
+          await savePhoto(Number(producto.id));
           toast.success('Producto actualizado correctamente');
         } else {
           const payload: CreateProductoPayload = {
@@ -262,7 +295,8 @@ export function ProductoFormDialog({
             sala: values.sala?.trim() || undefined,
             cajon: values.cajon?.trim() || undefined,
           };
-          await createProducto.mutateAsync(payload);
+          const created = await createProducto.mutateAsync(payload);
+          await savePhoto(Number(created.id));
           toast.success('Producto dado de alta en inventario');
         }
         onClose();
@@ -323,6 +357,23 @@ export function ProductoFormDialog({
               className={`${FORM_CONTROL_BASE_CLASS} py-2`}
               {...register('description')}
             />
+          </div>
+
+          <div>
+            <FilePicker
+              id="prod-photo"
+              kind="photo"
+              label={esEdicion && producto?.has_photo ? 'Reemplazar foto (opcional)' : 'Foto (opcional)'}
+              buttonText={photo ? 'Cambiar foto' : 'Elegir foto'}
+              hint="Para reconocer el elemento · jpg, png o webp · máx. 5 MB"
+              accept="image/jpeg,image/png,image/webp"
+              file={photo}
+              onClear={() => setPhoto(null)}
+              disabled={isPending}
+              invalid={Boolean(photoError)}
+              onFiles={(files) => pickPhoto(files[0])}
+            />
+            <FieldError message={photoError ?? undefined} />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

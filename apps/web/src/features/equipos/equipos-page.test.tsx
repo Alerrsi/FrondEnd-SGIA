@@ -86,6 +86,9 @@ vi.mock('@sgia/api-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@sgia/api-client')>()),
   // Botón «Exportar Excel» (docs/reportes-excel.md).
   useExportReport: () => ({ mutateAsync: mockExportReport, isPending: false }),
+  // Foto del producto en la ficha (solo lectura).
+  useProductPhoto: () => ({ data: undefined }),
+  useUploadProductPhoto: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useEquipos: () => ({
     data: mockEquiposList,
     isLoading: false,

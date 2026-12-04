@@ -5,7 +5,6 @@ import { ActivityIndicator, Alert, Modal, Pressable, StyleSheet, View } from 're
 import {
   createLoanRequest,
   fetchCareers,
-  useLocations,
   useProducts,
   useStorerooms,
 } from '@sgia/api-client';
@@ -20,6 +19,7 @@ import { Row } from '@/components/ui/row';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { AttentionHours } from '@/features/prestamos/components/attention-hours';
+import { RoomSearchField } from '@/features/prestamos/components/room-search-field';
 import { Section } from '@/components/ui/section';
 import { SelectField } from '@/components/ui/select-field';
 import { StateMessage } from '@/components/ui/state-message';
@@ -57,18 +57,12 @@ export default function NuevaSolicitudScreen() {
   const theme = useTheme();
   const { user } = useAuth();
 
-  // Pañol a solicitar: define las existencias del catálogo y los laboratorios
+  // Pañol a solicitar: define las existencias del catálogo
   const [storeroomId, setStoreroomId] = useState<number | null>(
     user?.storeroom_id != null ? Number(user.storeroom_id) : null,
   );
   const storerooms = useStorerooms({ per_page: 100 });
   const storeroomName = storerooms.data?.data.find((s) => Number(s.id) === storeroomId)?.name;
-  const locations = useLocations({ storeroom_id: storeroomId ?? undefined, per_page: 100 });
-  // Solo salas y talleres del pañol elegido; el filtro descarta también la lista del pañol anterior.
-  const laboratorios = (locations.data?.data ?? []).filter(
-    (l) =>
-      Number(l.storeroom_id) === storeroomId && (l.tipo === 'sala' || l.tipo === 'taller'),
-  );
 
   // Estados de catálogo y búsqueda
   // Búsqueda que llega desde Inicio (`/solicitar?q=…&t=…`). La pantalla sigue montada entre pestañas:
@@ -103,6 +97,8 @@ export default function NuevaSolicitudScreen() {
   const [careerId, setCareerId] = useState<number | null>(null);
   const [subject, setSubject] = useState('');
   const [locationId, setLocationId] = useState<number | null>(null);
+  // Cambia tras enviar para vaciar el texto del buscador de sala.
+  const [roomFieldKey, setRoomFieldKey] = useState(0);
   const [loanDate, setLoanDate] = useState(todayIso);
   const [timeBlock, setTimeBlock] = useState(TIME_BLOCKS[0]!.label);
   const [submitting, setSubmitting] = useState(false);
@@ -130,10 +126,15 @@ export default function NuevaSolicitudScreen() {
     };
   }, []);
 
-  const handleStoreroomChange = (id: number) => {
-    setStoreroomId(id);
-    // El laboratorio elegido pertenece al pañol anterior.
-    setLocationId(null);
+  const handleStoreroomChange = (id: number) => setStoreroomId(id);
+
+  // Pañol sugerido por la carrera (el de su área); el docente puede cambiarlo, pero se le pide confirmar.
+  const career = careers.find((c) => c.id === careerId);
+  const suggestedId = career?.storeroom_id ?? null;
+  const handleCareerChange = (id: number) => {
+    setCareerId(id);
+    const suggested = careers.find((c) => c.id === id)?.storeroom_id;
+    if (suggested != null && suggested !== storeroomId) handleStoreroomChange(suggested);
   };
 
   /** Existencias del ítem en el pañol elegido, o `null` si aún no se conocen para ese pañol. */
@@ -209,9 +210,25 @@ export default function NuevaSolicitudScreen() {
       return;
     }
     if (locationId === null) {
-      Alert.alert('Campo obligatorio', 'Por favor selecciona el Laboratorio.');
+      Alert.alert('Campo obligatorio', 'Por favor elige la sala de la clase.');
       return;
     }
+    if (suggestedId !== null && storeroomId !== suggestedId) {
+      const suggestedName = storerooms.data?.data.find((s) => Number(s.id) === suggestedId)?.name;
+      Alert.alert(
+        '¿Enviar a otro pañol?',
+        `${career?.name ?? 'Tu carrera'} se atiende en el ${suggestedName ?? 'pañol de su área'}. ¿Seguro que quieres solicitar al ${storeroomName ?? 'pañol elegido'}?`,
+        [
+          { text: 'Volver', style: 'cancel' },
+          { text: 'Enviar igual', onPress: () => void submitRequest(storeroomId, careerId, locationId) },
+        ],
+      );
+      return;
+    }
+    await submitRequest(storeroomId, careerId, locationId);
+  };
+
+  const submitRequest = async (storeroomId: number, careerId: number, locationId: number) => {
     const bloque = TIME_BLOCKS.find((block) => block.label === timeBlock) ?? TIME_BLOCKS[0]!;
 
     try {
@@ -238,6 +255,7 @@ export default function NuevaSolicitudScreen() {
       setCareerId(null);
       setSubject('');
       setLocationId(null);
+      setRoomFieldKey((k) => k + 1);
     } catch (error) {
       Alert.alert('No se pudo enviar la solicitud', requestErrorMessage(error));
     } finally {
@@ -255,7 +273,7 @@ export default function NuevaSolicitudScreen() {
         <AttentionHours />
 
         {/* 1. Pañol que prepara la solicitud */}
-        <Section title="Pañol" description="Define las existencias del catálogo y los laboratorios.">
+        <Section title="Pañol" description="Define las existencias del catálogo.">
           <Field label="Pañol a solicitar" required>
             {storerooms.isLoading ? (
               <ActivityIndicator style={styles.inlineLoader} color={theme.inkMuted} />
@@ -431,7 +449,7 @@ export default function NuevaSolicitudScreen() {
                 placeholder="Selecciona la carrera"
                 options={careers.map((career) => ({ value: career.id, label: career.name }))}
                 value={careerId}
-                onChange={setCareerId}
+                onChange={handleCareerChange}
               />
             )}
           </Field>
@@ -445,29 +463,8 @@ export default function NuevaSolicitudScreen() {
             />
           </Field>
 
-          <Field label="Laboratorio" required>
-            {storeroomId === null ? (
-              <ThemedText variant="secondary">Elige primero el pañol.</ThemedText>
-            ) : locations.isError ? (
-              <StateMessage
-                kind="error"
-                title="No se pudieron cargar los laboratorios."
-                actionLabel="Reintentar"
-                onAction={() => void locations.refetch()}
-              />
-            ) : locations.isLoading || locations.isPlaceholderData ? (
-              <ActivityIndicator style={styles.inlineLoader} color={theme.inkMuted} />
-            ) : laboratorios.length === 0 ? (
-              <ThemedText variant="secondary">Este pañol no tiene laboratorios registrados.</ThemedText>
-            ) : (
-              <SelectField
-                accessibilityLabel="Laboratorio"
-                placeholder="Selecciona el laboratorio"
-                options={laboratorios.map((lab) => ({ value: lab.id, label: lab.nombre }))}
-                value={locationId}
-                onChange={setLocationId}
-              />
-            )}
+          <Field label="Sala de la clase" required>
+            <RoomSearchField key={roomFieldKey} value={locationId} onChange={setLocationId} />
           </Field>
 
           <Field label="Fecha requerida" required>

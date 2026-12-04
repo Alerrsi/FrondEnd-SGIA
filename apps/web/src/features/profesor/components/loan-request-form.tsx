@@ -3,16 +3,18 @@ import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
 import {
+  useCareers,
   useCreatePrestamo,
-  useLocations,
   useStorerooms,
 } from "@sgia/api-client";
 import { Loader2, Send, Trash2 } from "lucide-react";
 
 import { CareerSelect } from "@/components/shared/career-select";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useAuth } from "@/features/auth/context/auth-context";
 import { CatalogPanel } from "@/features/profesor/components/catalog-panel";
+import { RoomCombobox } from "@/features/profesor/components/room-combobox";
 import {
   initialLoanRequestValues,
   LOAN_REQUEST_SERVER_FIELDS,
@@ -32,7 +34,7 @@ const labelClasses = FIELD_LABEL_CLASS;
 const errorClasses = "mt-1 text-xs text-danger";
 const toId = (v: unknown) => (v === "" || v == null ? Number.NaN : Number(v));
 
-/** Nueva solicitud remota de préstamo: datos de la actividad, pañol, laboratorio e insumos. */
+/** Nueva solicitud remota de préstamo: datos de la actividad, pañol, sala de la clase e insumos. */
 export function LoanRequestForm() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -59,18 +61,13 @@ export function LoanRequestForm() {
   const storeroomId = watch("storeroom_id");
   const storerooms = useStorerooms({ per_page: 100 }).data?.data ?? [];
   const hasStoreroom = Number.isFinite(storeroomId);
-  // Laboratorios = salas y talleres del pañol elegido (el backend rechaza otros tipos).
-  const locations = (
-    useLocations({
-      storeroom_id: hasStoreroom ? storeroomId : undefined,
-      per_page: 100,
-    }).data?.data ?? []
-  ).filter((l) => l.tipo === "sala" || l.tipo === "taller");
-
-  // Al cambiar de pañol el laboratorio elegido deja de ser válido.
-  useEffect(() => {
-    setValue("location_id", Number.NaN);
-  }, [storeroomId, setValue]);
+  // Pañol sugerido por la carrera (el de su área); el docente puede cambiarlo, pero se le pide confirmar.
+  const career = (useCareers({ per_page: 100 }).data?.data ?? []).find((c) => c.id === careerId);
+  const suggestedId = career?.storeroom_id ?? null;
+  const suggestedName = storerooms.find((s) => s.id === suggestedId)?.name;
+  const offSuggestion = suggestedId !== null && hasStoreroom && storeroomId !== suggestedId;
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const locationId = watch("location_id");
 
   const addedIds = new Set(items.fields.map((f) => f.product_id));
 
@@ -99,7 +96,7 @@ export function LoanRequestForm() {
   );
   useEffect(() => setShortages((prev) => (prev.length ? [] : prev)), [storeroomId]);
 
-  const onSubmit = handleSubmit(async (values) => {
+  const send = async (values: LoanRequestValues) => {
     try {
       const loan = await create.mutateAsync(toLoanRequestPayload(values));
       toast.success(
@@ -120,6 +117,12 @@ export function LoanRequestForm() {
       }
       toast.error(apiErrorToMessage(error));
     }
+  };
+  const [pendingValues, setPendingValues] = useState<LoanRequestValues | null>(null);
+  const onSubmit = handleSubmit((values) => {
+    if (!offSuggestion) return send(values);
+    setPendingValues(values);
+    setConfirmOpen(true);
   });
 
   const pending = create.isPending;
@@ -159,11 +162,13 @@ export function LoanRequestForm() {
             <CareerSelect
               id="lr-career"
               value={Number.isFinite(careerId) ? careerId : undefined}
-              onChange={(id) =>
+              onChange={(id, selected) => {
                 setValue("career_id", id ?? Number.NaN, {
                   shouldValidate: true,
-                })
-              }
+                });
+                if (selected?.storeroom_id != null)
+                  setValue("storeroom_id", selected.storeroom_id, { shouldValidate: true });
+              }}
               invalid={Boolean(errors.career_id)}
               disabled={pending}
               className={`${inputClasses} mt-1.5`}
@@ -290,30 +295,34 @@ export function LoanRequestForm() {
                 </option>
               ))}
             </select>
-            {errors.storeroom_id && (
+            {errors.storeroom_id ? (
               <p className={errorClasses}>{errors.storeroom_id.message}</p>
+            ) : offSuggestion ? (
+              <p className="mt-1 text-xs text-warn">
+                {career?.name} se atiende en el {suggestedName ?? "pañol de su área"}.
+              </p>
+            ) : (
+              suggestedId !== null && (
+                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  Sugerido para tu carrera.
+                </p>
+              )
             )}
           </div>
           <div>
             <label htmlFor="lr-location" className={labelClasses}>
-              Laboratorio
+              Sala de la clase
             </label>
-            <select
+            <RoomCombobox
               id="lr-location"
-              {...register("location_id", { setValueAs: toId })}
-              aria-invalid={Boolean(errors.location_id) || undefined}
-              disabled={pending || !hasStoreroom}
-              className={`${inputClasses} mt-1.5`}
-            >
-              <option value="">
-                {hasStoreroom ? "Selecciona…" : "Elige primero el pañol"}
-              </option>
-              {locations.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.nombre}
-                </option>
-              ))}
-            </select>
+              value={Number.isFinite(locationId) ? locationId : undefined}
+              onChange={(id) =>
+                setValue("location_id", id ?? Number.NaN, { shouldValidate: id !== undefined })
+              }
+              invalid={Boolean(errors.location_id)}
+              disabled={pending}
+              className="mt-1.5"
+            />
             {errors.location_id && (
               <p className={errorClasses}>{errors.location_id.message}</p>
             )}
@@ -425,6 +434,20 @@ export function LoanRequestForm() {
           </Button>
         </div>
       </form>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="¿Enviar a otro pañol?"
+        description={`${career?.name ?? "Tu carrera"} se atiende en el ${suggestedName ?? "pañol de su área"}. ¿Seguro que quieres solicitar al ${storerooms.find((s) => s.id === storeroomId)?.name ?? "pañol elegido"}?`}
+        confirmLabel="Enviar igual"
+        cancelLabel="Volver"
+        loading={pending}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={async () => {
+          if (pendingValues) await send(pendingValues);
+          setConfirmOpen(false);
+        }}
+      />
     </div>
   );
 }

@@ -26,7 +26,7 @@ import { ReportCatalog } from '../components/report-catalog';
 import { ReportFilters } from '../components/report-filters';
 import { ReportPreview } from '../components/report-preview';
 import { SubscribeDialog } from '../components/subscribe-dialog';
-import { useDebouncedValue } from '../hooks/use-debounced-value';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { defaultPeriod, type PeriodValue } from '../lib/period';
 import { buildReportRequest, defaultFilterValues, type ReportFilterValues } from '../lib/report-params';
 import { FREQUENCY_LABEL, matchingSubscriptions, subscriptionParams } from '../lib/subscription';

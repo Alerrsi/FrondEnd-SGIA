@@ -1,7 +1,8 @@
-import { barY, defineChart, group, lineY, type ChartPoint, type ChartTooltipContent } from '@tanstack/charts';
+import { barX, barY, defineChart, group, lineY, type ChartPoint, type ChartTooltipContent } from '@tanstack/charts';
 import { areaY } from '@tanstack/charts/area';
 import { d3Curve } from '@tanstack/charts/d3/shape';
 import { dot } from '@tanstack/charts/dot';
+import { treemap } from '@tanstack/charts/hierarchy/treemap';
 import { pie, polar, radialArc, radialBarRadius } from '@tanstack/charts/polar';
 import { scaleBand } from '@tanstack/charts/scales/band';
 import { scaleLinear } from '@tanstack/charts/scales/linear';
@@ -76,6 +77,33 @@ export function barDefinition({ rows, isPercent, isDark }: DefinitionInput) {
   });
 }
 
+/** Barras horizontales: para rankings y nombres largos; la etiqueta completa cabe en el eje vertical. */
+export function horizontalBarDefinition({ rows, isPercent, isDark }: DefinitionInput) {
+  const grouped = rows.some((r) => !r.primary);
+  return defineChart({
+    marks: [
+      barX(rows, {
+        x: 'value',
+        y: 'x',
+        z: 'series',
+        key: 'key',
+        fill: (r) => r.color,
+        radius: 4,
+        maxThickness: 28,
+        ...(grouped ? { layout: group({ padding: 0.12 }) } : {}),
+      }),
+    ],
+    scales: {
+      x: { scale: scaleLinear, nice: true, grid: valueGrid(isDark), axis: valueAxis((v) => formatValue(v, isPercent)) },
+      y: { scale: () => scaleBand<string>().padding(0.24), axis: categoryAxis(xLabelFormatter(rows)) },
+    },
+    theme: chartTheme(isDark),
+    focus: 'group-y',
+    svgAnimation: chartAnimation(),
+    tooltip: { use: tooltip, content: tooltipContent(isPercent) },
+  });
+}
+
 /** Línea con relleno suave en el acento; marcadores del color de su categoría; segunda medida punteada. */
 export function lineDefinition({ rows, isPercent, isDark }: DefinitionInput) {
   const t = chartTokens(isDark);
@@ -109,8 +137,8 @@ export function lineDefinition({ rows, isPercent, isDark }: DefinitionInput) {
   });
 }
 
-/** Dona: porciones en orden, con 2px del color de la superficie entre ellas y hueco del 62%. */
-export function doughnutDefinition({ rows, isPercent, isDark }: DefinitionInput) {
+/** Dona: porciones en orden, con 2px del color de la superficie entre ellas y hueco del 62%; sin hueco es una torta. */
+export function doughnutDefinition({ rows, isPercent, isDark }: DefinitionInput, hole = 0.62) {
   const t = chartTokens(isDark);
   const slices = pie(rows, { value: 'value' });
   return defineChart({
@@ -120,7 +148,7 @@ export function doughnutDefinition({ rows, isPercent, isDark }: DefinitionInput)
         radiusRatio: 0.92,
         marks: [
           radialArc(slices, {
-            innerRadius: ({ radius }) => radius * 0.62,
+            innerRadius: ({ radius }) => radius * hole,
             fill: (r) => r.color,
             stroke: t.surface,
             strokeWidth: 2,
@@ -166,5 +194,38 @@ export function polarAreaDefinition({ rows, isPercent, isDark }: DefinitionInput
     theme: chartTheme(isDark),
     svgAnimation: chartAnimation(),
     tooltip: { use: tooltip, content: tooltipContent(isPercent) },
+  });
+}
+
+/** Mapa de árbol: un rectángulo por porción con área según el valor y su nombre dentro si cabe. */
+export function treemapDefinition({ rows, isPercent, isDark }: DefinitionInput) {
+  const t = chartTokens(isDark);
+  return defineChart({
+    marks: [
+      treemap(rows, {
+        // `x` es único por fila; la etiqueta puede traer «/», que el camino tomaría como un nivel más.
+        path: 'x',
+        value: 'value',
+        fill: (n) => n.data?.color ?? t.secondary,
+        stroke: t.surface,
+        strokeWidth: 2,
+        radius: 4,
+        label: (n) => (n.data ? truncateLabel(n.data.label) : null),
+        labelFill: t.surface,
+      }),
+    ],
+    scales: { x: null, y: null },
+    theme: chartTheme(isDark),
+    svgAnimation: chartAnimation(),
+    tooltip: {
+      use: tooltip,
+      content: (points: readonly ChartPoint<{ data: MetricChartRow | null }>[]): ChartTooltipContent => {
+        const row = points[0]?.datum.data;
+        return {
+          title: row?.label ?? '',
+          rows: row ? [{ label: row.series, value: formatValue(row.value, isPercent), color: row.color }] : [],
+        };
+      },
+    },
   });
 }

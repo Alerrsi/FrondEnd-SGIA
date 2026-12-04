@@ -64,7 +64,8 @@ export default function DashboardPage() {
 
   // Asistente modal tras soltar widget (Post-Drop en DropZone específica)
   const [pendingDrop, setPendingDrop] = useState<{
-    chartType: ChartType;
+    /** Sin tipo, el menú recomienda uno según los datos elegidos. */
+    chartType?: ChartType;
     targetIndex?: number;
   } | null>(null);
 
@@ -307,9 +308,13 @@ export default function DashboardPage() {
       <PageHeader
         icon={BarChart3}
         title="Analítica"
-        description="Métricas del pañol. Arrastra un gráfico desde el catálogo o pulsa Añadir, y elige qué datos mostrar."
+        description="Métricas del pañol. Pulsa Nuevo gráfico, elige qué datos ver y te recomendamos cómo mostrarlos."
         actions={
           <>
+            <Button type="button" size="sm" onClick={() => setPendingDrop({})} disabled={!panel.canAdd}>
+              <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>Nuevo gráfico</span>
+            </Button>
             <Button type="button" variant="outline" size="sm" onClick={handleOpenWidgetCatalog} disabled={!panel.canAdd}>
               <Palette aria-hidden="true" className="h-3.5 w-3.5" />
               <span>Abrir catálogo de widgets ({panel.total}/{MAX_CHARTS})</span>
@@ -341,7 +346,7 @@ export default function DashboardPage() {
             <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>
               <strong>Modo edición activo:</strong> Añade gráficos desde el Catálogo de Widgets (arrastrando o pulsando Añadir).
-              Al elegir un tipo se abre un menú para definir qué datos mostrar. Máximo {MAX_CHARTS} gráficos simultáneos.
+              Con «Nuevo gráfico» eliges primero los datos y luego uno de los gráficos recomendados. Máximo {MAX_CHARTS} gráficos simultáneos.
             </span>
           </div>
 
