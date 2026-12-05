@@ -3,7 +3,7 @@ import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useCajones, useConfirmInvoiceIntake, usePurchase, usePurchases } from '@sgia/api-client';
 import type { AnnualBudget, InvoiceIntake, Producto } from '@sgia/types';
-import { AlertTriangle, Check, ClipboardCheck, Loader2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, Check, ChevronRight, ClipboardCheck, Loader2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -147,6 +147,7 @@ export function InvoiceReviewForm({
   const { fields, append, remove } = useFieldArray({ control, name: 'items' });
   const items = useWatch({ control, name: 'items' });
   const historical = Boolean(useWatch({ control, name: 'historical' }));
+  const documentNumber = useWatch({ control, name: 'document_number' });
 
   const total = reviewTotal(items ?? []);
   const keptBudget = budgetId === (intake.annual_budget_id ?? undefined) ? budget : undefined;
@@ -169,6 +170,17 @@ export function InvoiceReviewForm({
       )
     : undefined;
   const orderLabel = order ? (order.order_number ?? order.code ?? `#${order.id}`) : '';
+  const purchaseSummary = historical
+    ? 'Compra anterior, sin orden de compra'
+    : direct
+      ? 'Sin orden de compra (factura directa)'
+      : linkedPurchaseId
+        ? `${orderLabel || `#${linkedPurchaseId}`}${order?.supplier?.name ? ` · ${order.supplier.name}` : ''}`
+        : 'Sin elegir';
+  // Lo normal es que el OCR venga bien: la edición parte plegada salvo que falte algo, y se abre ante cualquier error.
+  const [editing, setEditing] = useState(
+    () => !purchaseId || fields.length === 0 || autoMatched < fields.length,
+  );
   // Con diferencias, confirmar pide un sí antes de enviar.
   const [diffValues, setDiffValues] = useState<InvoiceReviewValues | null>(null);
 
@@ -177,10 +189,12 @@ export function InvoiceReviewForm({
     setBudgetError(null);
     if (!values.historical && !purchaseId) {
       setPurchaseError('Elige la orden de compra o «Sin orden de compra (factura directa)».');
+      setEditing(true);
       return;
     }
     if (!values.historical && showBudgetSelect && (budgetRequired || direct) && !budgetId) {
       setBudgetError('Selecciona el presupuesto al que se imputa la factura.');
+      setEditing(true);
       return;
     }
     try {
@@ -214,6 +228,7 @@ export function InvoiceReviewForm({
       }
       setOverBudget(null);
       const fieldErrors = apiFieldErrors(error);
+      if (Object.keys(fieldErrors).length > 0) setEditing(true);
       for (const [field, message] of Object.entries(fieldErrors)) {
         const match = /^items\.(\d+)\.(product_id|quantity|unit_price|cajon_id)$/.exec(field);
         if (match) {
@@ -235,10 +250,12 @@ export function InvoiceReviewForm({
       toast.error(apiErrorToMessage(error));
     }
   };
-  const onSubmit = handleSubmit((values) =>
-    comparison && comparison.differences > 0 && !values.historical
-      ? setDiffValues(values)
-      : submitConfirm(values),
+  const onSubmit = handleSubmit(
+    (values) =>
+      comparison && comparison.differences > 0 && !values.historical
+        ? setDiffValues(values)
+        : submitConfirm(values),
+    () => setEditing(true),
   );
 
   const pending = confirmIntake.isPending;
@@ -267,6 +284,23 @@ export function InvoiceReviewForm({
           </p>
         )}
 
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-[13px]">
+          <dt className="text-zinc-500 dark:text-zinc-400">N° de factura</dt>
+          <dd className="font-code text-zinc-900 dark:text-zinc-100">{documentNumber || '—'}</dd>
+          <dt className="text-zinc-500 dark:text-zinc-400">Orden de compra</dt>
+          <dd className="text-zinc-900 dark:text-zinc-100">{purchaseSummary}</dd>
+        </dl>
+
+        <details
+          open={editing}
+          onToggle={(e) => setEditing(e.currentTarget.open)}
+          className="group rounded-lg border border-zinc-200 dark:border-zinc-800"
+        >
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-[13px] font-medium text-zinc-700 select-none hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100 pointer-coarse:py-3">
+            <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
+            Editar datos de la factura
+          </summary>
+          <div className="flex flex-col gap-3 border-t border-zinc-200 p-3 dark:border-zinc-800">
         <div className="flex flex-col gap-1">
           <label
             htmlFor="ii-document"
@@ -661,11 +695,11 @@ export function InvoiceReviewForm({
         </div>
         {errors.items?.message && <p className={errorClasses}>{errors.items.message}</p>}
 
-        <div className="flex flex-wrap items-center gap-3">
           <Button
             type="button"
             size="sm"
             variant="secondary"
+            className="self-start"
             disabled={pending}
             onClick={() =>
               append({
@@ -680,6 +714,9 @@ export function InvoiceReviewForm({
             <Plus aria-hidden="true" className="h-3.5 w-3.5" />
             Agregar ítem
           </Button>
+          </div>
+        </details>
+
           <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
             <span className="text-zinc-500 dark:text-zinc-400">
               Libre
@@ -697,7 +734,6 @@ export function InvoiceReviewForm({
               Total {formatCLP(total)}
             </span>
           </div>
-        </div>
         {exceeds && (
           <p
             role="alert"

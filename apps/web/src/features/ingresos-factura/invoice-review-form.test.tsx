@@ -204,6 +204,21 @@ describe('InvoiceReviewForm (REQ-17)', () => {
     expect(mockConfirm.mock.calls[0]?.[0].payload.purchase_id).toBeUndefined();
   });
 
+  it('con todo asociado la edición parte plegada y se abre sola si la validación falla', async () => {
+    const user = userEvent.setup();
+    render(<InvoiceReviewForm intake={intake} catalog={catalog} budget={budget} purchaseReserved={0} />);
+
+    const details = screen.getByText('Editar datos de la factura').closest('details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(screen.getByText('F-881')).toBeDefined();
+    expect(screen.getByText('Sin orden de compra (factura directa)', { selector: 'dd' })).toBeDefined();
+
+    // El osciloscopio (equipo) no tiene cajón: el error queda a la vista.
+    await user.click(screen.getByRole('button', { name: /confirmar e ingresar stock/i }));
+    await waitFor(() => expect(details.open).toBe(true));
+    expect(mockConfirm).not.toHaveBeenCalled();
+  });
+
   it('precarga los ítems del OCR, exige cajón al equipo y confirma con el payload correcto', async () => {
     mockConfirm.mockResolvedValueOnce({
       ...intake,
