@@ -25,8 +25,10 @@ interface BudgetCardProps {
 /** Tarjeta de un presupuesto anual: disponible destacado, ejecución y desglose. Clic → detalle. */
 export function BudgetCard({ budget, canManage, onOpen, onEdit, onDelete }: BudgetCardProps) {
   const label = careerLabel(budget);
-  const code = budget.career?.code;
-  const name = budget.career?.name ?? label;
+  // El presupuesto es del área: con área, se muestra el área sin el código de la carrera que lo representa.
+  const area = budget.career?.area;
+  const code = area ? undefined : budget.career?.code;
+  const name = area ?? budget.career?.name ?? label;
 
   return (
     <article

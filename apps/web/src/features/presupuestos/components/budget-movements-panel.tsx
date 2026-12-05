@@ -91,7 +91,7 @@ export function BudgetMovementsPanel({ budgetId }: { budgetId: number }) {
           if (m.invoice_intake_id) {
             return (
               <Link
-                to={`/compras/facturas?ingreso=${m.invoice_intake_id}`}
+                to={`/compras/facturas/${m.invoice_intake_id}`}
                 className="whitespace-nowrap text-accent underline-offset-2 hover:underline"
               >
                 Ingreso #{m.invoice_intake_id}

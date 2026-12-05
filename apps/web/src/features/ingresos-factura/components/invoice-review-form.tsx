@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCajones, useConfirmInvoiceIntake, usePurchases } from '@sgia/api-client';
+import { useCajones, useConfirmInvoiceIntake, usePurchase, usePurchases } from '@sgia/api-client';
 import type { AnnualBudget, InvoiceIntake, Producto } from '@sgia/types';
-import { AlertTriangle, Check, Loader2, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, Check, ClipboardCheck, Loader2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -22,11 +22,14 @@ import {
   toConfirmPayload,
   type InvoiceReviewValues,
 } from '@/features/ingresos-factura/lib/invoice-review-schema';
+import { OrderComparisonPanel } from '@/features/ingresos-factura/components/order-comparison-panel';
+import { compareWithOrder } from '@/features/ingresos-factura/lib/compare-with-order';
 import { parseOverBudget, type OverBudgetInfo } from '@/features/ingresos-factura/lib/over-budget';
 import { apiErrorToMessage, apiFieldErrors } from '@/lib/api-error';
 import { ICON_BUTTON_CLASS } from '@/components/ui/table-styles';
 import { cn } from '@/lib/cn';
 import { toast } from '@/lib/toast';
+import { SectionTitle } from '@/components/ui/section-title';
 import { STATE_TEXT_CLASS, TABLE_HEAD_CLASS } from '@/components/ui/typography';
 import { FIELD_LABEL_CLASS } from '@/components/ui/typography';
 import { FORM_CONTROL_CLASS } from '@/components/ui/form-control';
@@ -44,6 +47,8 @@ const toNumber = (v: unknown) =>
 const optionalId = (v: unknown) =>
   v === '' || v === null || v === undefined ? undefined : Number(v);
 const productName = (p: Producto) => p.nombre ?? p.name ?? `Producto #${p.id}`;
+/** Valor del selector de OC para la factura que llega directo. */
+const DIRECT = 'directa';
 
 interface InvoiceReviewFormProps {
   intake: InvoiceIntake;
@@ -53,6 +58,8 @@ interface InvoiceReviewFormProps {
   /** Reserva vigente de la compra ligada: se libera al confirmar y cuenta como disponible. */
   purchaseReserved: number;
   onConfirmed?: (intake: InvoiceIntake) => void;
+  /** OC elegida en el selector (para mostrar su archivo junto a la factura); `undefined` sin OC. */
+  onPurchaseChange?: (purchaseId: number | undefined) => void;
 }
 
 /** Revisión del borrador: asociar productos, corregir cantidades/precios, elegir cajón y confirmar. */
@@ -62,6 +69,7 @@ export function InvoiceReviewForm({
   budget,
   purchaseReserved,
   onConfirmed,
+  onPurchaseChange,
 }: InvoiceReviewFormProps) {
   const confirmIntake = useConfirmInvoiceIntake();
   const canAuthorize = canDo(useOptionalAuth()?.user?.rol, 'authorizeOverBudget');
@@ -71,7 +79,20 @@ export function InvoiceReviewForm({
     stage: 'alert' | 'final' | 'blocked';
     values: InvoiceReviewValues;
   } | null>(null);
-  const [purchaseId, setPurchaseId] = useState(intake.purchase_id ? String(intake.purchase_id) : '');
+  // '' = detectar automáticamente; DIRECT = factura directa, sin OC; si no, el id de la OC.
+  const [purchaseId, setPurchaseId] = useState(
+    intake.without_purchase ? DIRECT : intake.purchase_id ? String(intake.purchase_id) : '',
+  );
+  const direct = purchaseId === DIRECT;
+  // OC puesta al subir (detectada o desde la solicitud): queda fija hasta que el usuario pida elegir otra.
+  const presetPurchase = intake.purchase_id && !intake.without_purchase ? String(intake.purchase_id) : '';
+  const [choosingPurchase, setChoosingPurchase] = useState(!presetPurchase);
+  const pickPurchase = (value: string) => {
+    setPurchaseId(value);
+    setPurchaseError(null);
+    onPurchaseChange?.(value && value !== DIRECT ? Number(value) : undefined);
+  };
+  const linkedPurchaseId = purchaseId && !direct ? Number(purchaseId) : undefined;
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
   // Sin OC el selector está siempre visible, con el presupuesto de la carrera detectada ya elegido.
   const [budgetId, setBudgetId] = useState<number | undefined>(intake.annual_budget_id ?? undefined);
@@ -79,7 +100,7 @@ export function InvoiceReviewForm({
   const [budgetError, setBudgetError] = useState<string | null>(null);
   // El backend lo exige (422) solo si tampoco puede asociar una OC por sí mismo.
   const [budgetRequired, setBudgetRequired] = useState(false);
-  const showBudgetSelect = !purchaseId;
+  const showBudgetSelect = !linkedPurchaseId;
   const { data: linkable } = usePurchases({ linkable: true, per_page: 100 });
   const openPurchases = linkable?.data ?? [];
   const { data: cajonesPage } = useCajones({ per_page: 100 });
@@ -136,11 +157,29 @@ export function InvoiceReviewForm({
   const available = (activeBudget?.free_amount ?? 0) + purchaseReserved;
   const exceeds = activeBudget !== undefined && total > available;
   const autoMatched = (items ?? []).filter((it) => Number.isFinite(it.product_id)).length;
+  // Comparación con la OC elegida; una compra anterior no tiene OC.
+  const { data: order } = usePurchase(historical ? undefined : linkedPurchaseId);
+  const comparison = order
+    ? compareWithOrder(
+        (items ?? []).map((it) => {
+          const product = products.find((p) => p.id === it.product_id);
+          return { ...it, name: product ? productName(product) : (it.detected_name ?? 'Sin asociar') };
+        }),
+        order.items,
+      )
+    : undefined;
+  const orderLabel = order ? (order.order_number ?? order.code ?? `#${order.id}`) : '';
+  // Con diferencias, confirmar pide un sí antes de enviar.
+  const [diffValues, setDiffValues] = useState<InvoiceReviewValues | null>(null);
 
   const submitConfirm = async (values: InvoiceReviewValues, allowOverBudget = false) => {
     setPurchaseError(null);
     setBudgetError(null);
-    if (!values.historical && showBudgetSelect && budgetRequired && !budgetId) {
+    if (!values.historical && !purchaseId) {
+      setPurchaseError('Elige la orden de compra o «Sin orden de compra (factura directa)».');
+      return;
+    }
+    if (!values.historical && showBudgetSelect && (budgetRequired || direct) && !budgetId) {
       setBudgetError('Selecciona el presupuesto al que se imputa la factura.');
       return;
     }
@@ -149,7 +188,9 @@ export function InvoiceReviewForm({
         id: intake.id,
         payload: {
           ...toConfirmPayload(values, productTypes),
-          ...(!values.historical && purchaseId ? { purchase_id: Number(purchaseId) } : {}),
+          ...(!values.historical && linkedPurchaseId ? { purchase_id: linkedPurchaseId } : {}),
+          // Siempre explícito: así un borrador subido como directo puede pasar a una OC, o al revés.
+          ...(!values.historical ? { without_purchase: direct } : {}),
           ...(!values.historical && showBudgetSelect && changedBudget ? { annual_budget_id: changedBudget } : {}),
           ...(allowOverBudget ? { allow_over_budget: true } : {}),
         },
@@ -158,7 +199,9 @@ export function InvoiceReviewForm({
         values.historical ? 'Guardada como compra anterior, sin descontar presupuesto.' : `Stock ingresado. ${
           confirmed.purchase_id
             ? `Orden ${confirmed.purchase?.code ?? `#${confirmed.purchase_id}`} asociada; se descontaron ${formatCLP(confirmed.total_deducted)} del presupuesto.`
-            : 'Sin orden de compra asociada (no se pudo asociar automáticamente).'
+            : direct
+              ? `Factura directa, sin orden de compra; se descontaron ${formatCLP(confirmed.total_deducted)} del presupuesto.`
+              : 'Sin orden de compra asociada (no se pudo asociar automáticamente).'
         }`,
       );
       onConfirmed?.(confirmed);
@@ -192,13 +235,22 @@ export function InvoiceReviewForm({
       toast.error(apiErrorToMessage(error));
     }
   };
-  const onSubmit = handleSubmit((values) => submitConfirm(values));
+  const onSubmit = handleSubmit((values) =>
+    comparison && comparison.differences > 0 && !values.historical
+      ? setDiffValues(values)
+      : submitConfirm(values),
+  );
 
   const pending = confirmIntake.isPending;
 
   return (
     <>
-      <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+      {comparison && <OrderComparisonPanel comparison={comparison} orderLabel={orderLabel} />}
+      <section className="min-w-0 rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+      <header className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+        <SectionTitle icon={ClipboardCheck}>Revisión e ingreso de stock</SectionTitle>
+      </header>
+      <form onSubmit={onSubmit} className="flex flex-col gap-3 p-4" noValidate>
         {!intake.raw_ocr_payload.ocr_available && (
           <p className="flex items-center gap-2 rounded-md bg-warn-bg p-2.5 text-[13px] text-warn">
             <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -260,35 +312,70 @@ export function InvoiceReviewForm({
         )}
 
         {!historical && (
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor="ii-purchase"
-            className={FIELD_LABEL_CLASS}
-          >
-            Orden de compra (opcional)
-          </label>
+        <div className="flex flex-col gap-1 sm:max-w-sm">
+          <div className="flex items-center justify-between">
+            <label htmlFor="ii-purchase" className={FIELD_LABEL_CLASS}>
+              Orden de compra
+            </label>
+            {presetPurchase && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (choosingPurchase) pickPurchase(presetPurchase);
+                  setChoosingPurchase(!choosingPurchase);
+                }}
+                disabled={pending}
+                className="mb-1 flex items-center gap-1 text-xs font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              >
+                {choosingPurchase ? (
+                  <Sparkles aria-hidden="true" className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
+                ) : (
+                  <Pencil aria-hidden="true" className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
+                )}
+                <span>
+                  {choosingPurchase
+                    ? intake.raw_ocr_payload.purchase_detected
+                      ? 'Usar la detectada'
+                      : 'Usar la ligada'
+                    : 'Elegir otra'}
+                </span>
+              </button>
+            )}
+          </div>
           <select
             id="ii-purchase"
             value={purchaseId}
-            onChange={(e) => setPurchaseId(e.target.value)}
-            disabled={pending}
-            className={cn(inputClasses, 'sm:max-w-xs')}
+            onChange={(e) => pickPurchase(e.target.value)}
+            disabled={pending || !choosingPurchase}
+            aria-invalid={Boolean(purchaseError) || undefined}
+            className={cn(inputClasses, !choosingPurchase && 'opacity-60')}
           >
-            <option value="">Detectar automáticamente</option>
+            <option value="">Elige una orden de compra…</option>
+            <option value={DIRECT}>Sin orden de compra (factura directa)</option>
             {/* La OC ya ligada al borrador no viene en `linkable` (su propio ingreso la excluye). */}
             {intake.purchase_id && !openPurchases.some((p) => p.id === intake.purchase_id) && (
-              <option value={intake.purchase_id}>{intake.purchase?.code ?? `#${intake.purchase_id}`}</option>
+              <option value={intake.purchase_id}>
+                {order?.id === intake.purchase_id
+                  ? `${order.order_number ?? order.code ?? `#${order.id}`}${order.supplier?.name ? ` · ${order.supplier.name}` : ''}`
+                  : (intake.purchase?.code ?? `#${intake.purchase_id}`)}
+              </option>
             )}
             {openPurchases.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.code ?? `#${p.id}`}
+                {p.order_number ?? p.code ?? `#${p.id}`}
+                {p.supplier?.name ? ` · ${p.supplier.name}` : ''}
               </option>
             ))}
           </select>
           {purchaseError && <p className={errorClasses}>{purchaseError}</p>}
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Si la factura se asocia a una orden de compra, la orden quedará completa y se descontará
-            del presupuesto el total de la factura.
+            {!choosingPurchase
+              ? intake.raw_ocr_payload.purchase_detected
+                ? 'Detectada al leer la factura: es la orden de compra pendiente de este proveedor.'
+                : 'Ligada al subir la factura.'
+              : direct
+                ? 'La factura llegó sin orden de compra: se descuenta del presupuesto que elijas, sin tocar las OC pendientes.'
+                : 'Al confirmar, la orden queda completa y se descuenta del presupuesto el total de la factura.'}
           </p>
         </div>
         )}
@@ -327,8 +414,9 @@ export function InvoiceReviewForm({
               </p>
             )}
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              La factura no tiene orden de compra asociada: elige la carrera y el año a los que se
-              consume el monto.
+              {direct
+                ? 'Presupuesto que paga la factura directa.'
+                : 'Sin orden de compra elegida: el presupuesto al que se descuenta si no se asocia ninguna.'}
             </p>
           </div>
         )}
@@ -638,6 +726,21 @@ export function InvoiceReviewForm({
           </Button>
         </div>
       </form>
+      </section>
+      <ConfirmDialog
+        open={diffValues !== null}
+        title="¿Confirmar con diferencias?"
+        description={`La factura tiene ${comparison?.differences ?? 0} diferencia(s) con la OC ${orderLabel}: total factura ${formatCLP(total)}, total OC ${formatCLP(comparison?.orderTotal)}. Revisa la comparación o confirma igual.`}
+        confirmLabel="Confirmar igual"
+        cancelLabel="Volver"
+        loading={pending}
+        onConfirm={() => {
+          const values = diffValues;
+          setDiffValues(null);
+          if (values) void submitConfirm(values);
+        }}
+        onCancel={() => setDiffValues(null)}
+      />
       <ConfirmDialog
         open={overBudget?.stage === 'alert'}
         title="La factura supera el presupuesto"
@@ -672,3 +775,4 @@ export function InvoiceReviewForm({
     </>
   );
 }
+

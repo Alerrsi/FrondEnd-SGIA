@@ -23,6 +23,8 @@ export interface InvoiceIntakeOcrPayload {
   supplier_id: number | null;
   items: InvoiceIntakeOcrItem[];
   ocr_available: boolean;
+  /** La OC del borrador la puso el sistema (única OC abierta del proveedor leído), no el usuario. */
+  purchase_detected?: boolean;
 }
 
 export interface InvoiceIntakeItem {
@@ -42,6 +44,8 @@ export interface InvoiceIntake {
   user_id: number | null;
   annual_budget_id: number;
   purchase_id: number | null;
+  /** Factura directa: llegó sin orden de compra y descuenta del presupuesto elegido. */
+  without_purchase?: boolean;
   /** Borrador sin OC ni carrera detectada: el usuario elige presupuesto al confirmar. */
   needs_budget?: boolean;
   detected_career_id?: number | null;
@@ -81,6 +85,8 @@ export interface UploadInvoiceIntakePayload {
   purchase_id?: number;
   /** Atajo del flujo nuevo: liga la factura a la OC de esa solicitud (`SC-AAAA-NNNN`). */
   purchase_request_code?: string;
+  /** Factura directa, sin OC: prohíbe `purchase_id` y `purchase_request_code`. */
+  without_purchase?: boolean;
 }
 
 export interface ConfirmInvoiceIntakeItem {
@@ -100,6 +106,8 @@ export interface ConfirmInvoiceIntakePayload {
   purchase_id?: number | null;
   /** Flujo nuevo: liga la factura a la OC de esa solicitud (`SC-AAAA-NNNN`, debe estar `con_oc`). */
   purchase_request_code?: string;
+  /** Factura directa: descuenta del presupuesto sin OC aunque haya OC pendientes. Si se omite, la del borrador. */
+  without_purchase?: boolean;
   /** Solo DIR-01: autoriza facturar por sobre lo libre del presupuesto (tras el 422 `over_budget`). */
   allow_over_budget?: boolean;
   /** Compra anterior: documento de auditoría sin presupuesto; requiere motivo. */

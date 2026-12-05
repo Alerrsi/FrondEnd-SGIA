@@ -81,7 +81,7 @@ export default function PresupuestosPage() {
       <PageHeader
         icon={Wallet}
         title="Presupuestos anuales"
-        description="Ejecución por carrera: las compras reservan y las facturas confirmadas consumen."
+        description="Ejecución por área: las compras reservan y las facturas confirmadas consumen."
         actions={
           <>
             <ExportExcelButton path="/budgets/export" params={{ year }} filenamePrefix="presupuestos" />
@@ -100,7 +100,7 @@ export default function PresupuestosPage() {
           <Metric
             label="Inicial"
             value={formatCLP(totals.initial)}
-            hint={`${rows?.length ?? 0} carreras`}
+            hint={`${rows?.length ?? 0} presupuestos`}
           />
         </Cell>
         <Cell>
@@ -127,7 +127,7 @@ export default function PresupuestosPage() {
         </Cell>
       </CellGrid>
 
-      <section className="flex flex-col gap-3" aria-label="Presupuestos por carrera">
+      <section className="flex flex-col gap-3" aria-label="Presupuestos por área">
         <SegmentedFilter
           label="Año del presupuesto"
           options={yearOptions}

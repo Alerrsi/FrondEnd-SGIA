@@ -41,7 +41,7 @@ export function BudgetIntakesPanel({ budgetId }: { budgetId: number }) {
             <tr key={intake.id}>
               <td className="px-3 py-2">
                 <Link
-                  to={`/compras/facturas?ingreso=${intake.id}`}
+                  to={`/compras/facturas/${intake.id}`}
                   className="font-code text-xs text-accent underline-offset-2 hover:underline"
                 >
                   {intake.document_number ?? `#${intake.id}`}

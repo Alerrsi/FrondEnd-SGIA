@@ -35,6 +35,7 @@ interface RawOcrPayload {
   supplier_id?: number | null;
   items?: RawOcrItem[] | null;
   ocr_available?: boolean;
+  purchase_detected?: boolean;
 }
 
 interface RawIntakeItem {
@@ -53,6 +54,7 @@ interface RawIntake {
   user_id?: number | null;
   annual_budget_id: number;
   purchase_id?: number | null;
+  without_purchase?: boolean;
   needs_budget?: boolean;
   detected_career_id?: number | null;
   is_historical?: boolean;
@@ -82,6 +84,7 @@ function normalizeOcr(raw: RawOcrPayload | null | undefined): InvoiceIntakeOcrPa
       area: it.area ?? null,
     })),
     ocr_available: raw?.ocr_available ?? true,
+    purchase_detected: Boolean(raw?.purchase_detected),
   };
 }
 
@@ -91,6 +94,7 @@ export function normalizeInvoiceIntake(raw: RawIntake): InvoiceIntake {
     user_id: raw.user_id ?? null,
     annual_budget_id: raw.annual_budget_id,
     purchase_id: raw.purchase_id ?? null,
+    without_purchase: Boolean(raw.without_purchase),
     needs_budget: Boolean(raw.needs_budget),
     detected_career_id: raw.detected_career_id ?? null,
     is_historical: Boolean(raw.is_historical),
@@ -143,6 +147,7 @@ export async function uploadInvoiceIntake(
   if (payload.purchase_id) form.append('purchase_id', String(payload.purchase_id));
   const code = payload.purchase_request_code?.trim();
   if (code) form.append('purchase_request_code', code.toUpperCase());
+  if (payload.without_purchase) form.append('without_purchase', '1');
   return unwrapIntake(await post<FormData, { data?: RawIntake }>('/invoice-intakes', form));
 }
 

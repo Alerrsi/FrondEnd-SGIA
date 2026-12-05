@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import {
   useCajon,
@@ -20,7 +20,6 @@ import {
   InventarioTable,
   type EstadoFilter,
 } from '../components/inventario-table';
-import { InvoiceIntakeReviewSheet } from '@/features/ingresos-factura/components/invoice-intake-review-sheet';
 import { UploadInvoiceIntakeDialog } from '@/features/ingresos-factura/components/upload-invoice-intake-dialog';
 import { InvoiceDraftDialog } from '../components/invoice-draft-dialog';
 import { ImportProductsDialog } from '../import/import-products-dialog';
@@ -64,7 +63,7 @@ export default function ProductosListPage() {
 
   // Modales
   const [invoiceUploadOpen, setInvoiceUploadOpen] = useState(false);
-  const [invoiceIntakeId, setInvoiceIntakeId] = useState<number | null>(null);
+  const navigate = useNavigate();
   const [formOpen, setFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Producto | null>(null);
   const [detailProduct, setDetailProduct] = useState<Producto | null>(null);
@@ -335,13 +334,8 @@ export default function ProductosListPage() {
         onClose={() => setInvoiceUploadOpen(false)}
         onUploaded={(intake) => {
           setInvoiceUploadOpen(false);
-          setInvoiceIntakeId(intake.id);
+          navigate(`/compras/facturas/${intake.id}`);
         }}
-      />
-
-      <InvoiceIntakeReviewSheet
-        intakeId={invoiceIntakeId}
-        onClose={() => setInvoiceIntakeId(null)}
       />
 
       <ProductoFormDialog

@@ -5,11 +5,7 @@ import type { InvoiceIntake } from '@sgia/types';
 import { Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { PurchaseRequestCodeField } from '@/features/ingresos-factura/components/purchase-request-code-field';
-import {
-  isPurchaseRequestCode,
-  normalizePurchaseRequestCode,
-} from '@/features/solicitudes-compra/lib/purchase-request-code';
+import { normalizePurchaseRequestCode } from '@/features/solicitudes-compra/lib/purchase-request-code';
 import { Dialog, DialogCloseButton, DialogFooter } from '@/components/ui/dialog';
 import { apiErrorToMessage, apiFieldErrors } from '@/lib/api-error';
 import { toast } from '@/lib/toast';
@@ -32,8 +28,8 @@ interface UploadInvoiceIntakeDialogProps {
 }
 
 /**
- * Paso 1: el archivo y, opcionalmente, el código de la solicitud (`purchase_request_code`) o la OC
- * de origen (`purchase_id` + `annual_budget_id`, desde `?compra=`) para ligar la factura.
+ * Paso 1: solo el archivo. La OC (o que llegó directo) se elige después, en la página de la factura.
+ * Desde una solicitud (`?solicitud=`) o una OC (`?compra=`) se liga sola, sin preguntar.
  * El backend corre el OCR y crea el borrador.
  */
 export function UploadInvoiceIntakeDialog({
@@ -47,14 +43,12 @@ export function UploadInvoiceIntakeDialog({
   const upload = useUploadInvoiceIntake();
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [requestCode, setRequestCode] = useState(initialRequestCode);
 
   useEffect(() => {
     if (!open) return;
     setFile(null);
     setErrors({});
-    setRequestCode(initialRequestCode);
-  }, [open, initialRequestCode]);
+  }, [open]);
 
   const pickFile = (f: File | undefined) => {
     if (!f) return;
@@ -75,14 +69,11 @@ export function UploadInvoiceIntakeDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const code = normalizePurchaseRequestCode(requestCode);
-    const nextErrors: Record<string, string> = {};
-    if (!file) nextErrors.file = 'Selecciona el archivo de la factura.';
-    if (code && !isPurchaseRequestCode(code)) {
-      nextErrors.purchase_request_code = 'El código debe tener el formato SC-AAAA-NNNN.';
+    if (!file) {
+      setErrors({ file: 'Selecciona el archivo de la factura.' });
+      return;
     }
-    setErrors(nextErrors);
-    if (!file || Object.keys(nextErrors).length > 0) return;
+    const code = normalizePurchaseRequestCode(initialRequestCode);
 
     try {
       const intake = await upload.mutateAsync({
@@ -103,7 +94,9 @@ export function UploadInvoiceIntakeDialog({
         toast.error('Demasiadas facturas en poco tiempo. Espera un minuto e inténtalo de nuevo.');
         return;
       }
-      setErrors(apiFieldErrors(error));
+      // Un error del código o la OC de origen se muestra junto al archivo: es lo único en pantalla.
+      const fieldErrors = apiFieldErrors(error);
+      setErrors({ file: fieldErrors.file ?? fieldErrors.purchase_request_code ?? fieldErrors.purchase_id ?? '' });
       toast.error(apiErrorToMessage(error));
     }
   };
@@ -114,7 +107,7 @@ export function UploadInvoiceIntakeDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      hasUnsavedChanges={(Boolean(file) || requestCode !== initialRequestCode) && !pending}
+      hasUnsavedChanges={Boolean(file) && !pending}
       title="Subir factura"
       description="Se guarda el archivo, se lee con OCR y se crea un borrador. Nada se descuenta hasta que lo confirmes."
     >
@@ -131,16 +124,11 @@ export function UploadInvoiceIntakeDialog({
           onClear={() => setFile(null)}
         />
         {errors.file && <p className={errorClasses}>{errors.file}</p>}
-
-        <PurchaseRequestCodeField
-          value={requestCode}
-          onChange={(v) => {
-            setRequestCode(v);
-            setErrors(({ purchase_request_code: _omit, ...rest }) => rest);
-          }}
-          disabled={pending}
-          error={errors.purchase_request_code}
-        />
+        {initialRequestCode && (
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Se ligará a la orden de compra de la solicitud <span className="font-code">{initialRequestCode}</span>.
+          </p>
+        )}
 
         <DialogFooter>
           <DialogCloseButton disabled={pending}>Cancelar</DialogCloseButton>

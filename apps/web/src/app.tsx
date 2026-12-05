@@ -34,6 +34,7 @@ const MantencionesPage = lazy(() => import('@/features/mantenciones/pages/manten
 const EstudiantesPage = lazy(() => import('@/features/estudiantes/pages/estudiantes-page'));
 const EquiposPage = lazy(() => import('@/features/equipos/pages/equipos-page'));
 const IngresosFacturaPage = lazy(() => import('@/features/ingresos-factura/pages/ingresos-factura-page'));
+const IngresoFacturaDetailPage = lazy(() => import('@/features/ingresos-factura/pages/ingreso-factura-detail-page'));
 const PresupuestosPage = lazy(() => import('@/features/presupuestos/pages/presupuestos-page'));
 const ProductosListPage = lazy(() => import('@/features/inventario/pages/productos-list-page'));
 const PrestamosMenuPage = lazy(() => import('@/features/prestamos/pages/prestamos-menu-page'));
@@ -307,6 +308,14 @@ function AppContent() {
               element={
                 <RequireRole allowedRoles={rolesForRoute('/compras/facturas') ?? []}>
                   <IngresosFacturaPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/compras/facturas/:id"
+              element={
+                <RequireRole allowedRoles={rolesForRoute('/compras/facturas') ?? []}>
+                  <IngresoFacturaDetailPage />
                 </RequireRole>
               }
             />

@@ -16,6 +16,7 @@ import {
   cancelPurchaseRequest,
   createPurchaseRequest,
   deletePurchaseRequestQuotation,
+  downloadPurchaseRequestOrderFile,
   fetchPurchaseRequest,
   fetchPurchaseRequestAreas,
   fetchPurchaseRequests,
@@ -62,6 +63,16 @@ export function usePurchaseRequest(id: number | undefined) {
     queryKey: purchaseRequestKeys.detail(id ?? 0),
     queryFn: () => fetchPurchaseRequest(id as number),
     enabled: id !== undefined,
+  });
+}
+
+/** Archivo de la OC de la solicitud (descarga autenticada como Blob); solo si la compra tiene archivo. */
+export function usePurchaseRequestOrderFile(id: number | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: [...purchaseRequestKeys.detail(id ?? 0), 'order-file'] as const,
+    queryFn: () => downloadPurchaseRequestOrderFile(id as number),
+    enabled: id != null && enabled,
+    staleTime: Infinity,
   });
 }
 

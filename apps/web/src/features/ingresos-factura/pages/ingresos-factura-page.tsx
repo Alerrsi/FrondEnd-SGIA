@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { useInvoiceIntakes } from '@sgia/api-client';
 import { InvoiceIntakeStatus } from '@sgia/types';
 import { ChevronLeft, ChevronRight, ReceiptText, Upload } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { ExportExcelButton } from '@/components/shared/export-excel-button';
 import { Button } from '@/components/ui/button';
-import { InvoiceIntakeReviewSheet } from '@/features/ingresos-factura/components/invoice-intake-review-sheet';
 import { InvoiceIntakesTable } from '@/features/ingresos-factura/components/invoice-intakes-table';
 import { UploadInvoiceIntakeDialog } from '@/features/ingresos-factura/components/upload-invoice-intake-dialog';
 import { BudgetSelect } from '@/features/presupuestos/components/budget-select';
@@ -39,7 +38,7 @@ const positiveParam = (value: string | null) => {
 
 export default function IngresosFacturaPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  // Desde una compra: /compras/facturas?compra=12&presupuesto=3. Desde el ledger: ?ingreso=5.
+  // Desde una compra: /compras/facturas?compra=12&presupuesto=3. `?ingreso=5` redirige al detalle.
   const purchaseParam = positiveParam(searchParams.get('compra'));
   const budgetParam = positiveParam(searchParams.get('presupuesto'));
   const intakeParam = positiveParam(searchParams.get('ingreso'));
@@ -57,7 +56,8 @@ export default function IngresosFacturaPage() {
   const [uploadOpen, setUploadOpen] = useState(
     purchaseParam !== undefined || requestParam !== undefined,
   );
-  const [selectedId, setSelectedId] = useState<number | null>(intakeParam ?? null);
+  const navigate = useNavigate();
+  const openIntake = (intakeId: number) => navigate(`/compras/facturas/${intakeId}`);
 
   const { data, isLoading, isError } = useInvoiceIntakes({
     status: status || undefined,
@@ -69,13 +69,16 @@ export default function IngresosFacturaPage() {
   });
 
   const clearParams = () => {
-    if (purchaseParam || budgetParam || intakeParam || requestParam)
+    if (purchaseParam || budgetParam || requestParam)
       setSearchParams({}, { replace: true });
   };
 
   const meta = data?.meta;
 
   const rows = data?.data ?? [];
+
+  // Enlace antiguo `?ingreso=5`: el detalle ahora es su propia página.
+  if (intakeParam) return <Navigate to={`/compras/facturas/${intakeParam}`} replace />;
 
   const toolbar = (
     <TableToolbar>
@@ -151,7 +154,7 @@ export default function IngresosFacturaPage() {
 
   const mobile =
     !isLoading && !isError && rows.length > 0 ? (
-      <InvoiceIntakeMobileList rows={rows} onOpen={(intake) => setSelectedId(intake.id)} />
+      <InvoiceIntakeMobileList rows={rows} onOpen={(intake) => openIntake(intake.id)} />
     ) : undefined;
 
   return (
@@ -188,7 +191,7 @@ export default function IngresosFacturaPage() {
             <ErrorState>No se pudieron cargar los ingresos de factura desde el servidor.</ErrorState>
           </div>
         ) : (
-          <InvoiceIntakesTable rows={rows} onOpen={(intake) => setSelectedId(intake.id)} />
+          <InvoiceIntakesTable rows={rows} onOpen={(intake) => openIntake(intake.id)} />
         )}
       </TableFrame>
 
@@ -204,17 +207,10 @@ export default function IngresosFacturaPage() {
         onUploaded={(intake) => {
           setUploadOpen(false);
           clearParams();
-          setSelectedId(intake.id);
+          openIntake(intake.id);
         }}
       />
 
-      <InvoiceIntakeReviewSheet
-        intakeId={selectedId}
-        onClose={() => {
-          setSelectedId(null);
-          clearParams();
-        }}
-      />
     </div>
   );
 }

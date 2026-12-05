@@ -2,12 +2,17 @@ import type { AnnualBudget, BudgetSummaryRow } from '@sgia/types';
 
 import { formatCLP } from '@/features/compras/lib/format';
 
-/** Nombre de la carrera con su código cuando existe: `ISD · Ingeniería en Informática`. */
+/**
+ * Nombre del presupuesto. El presupuesto se asigna por área: si la carrera tiene área se muestra el área
+ * (`Informática, Ciberseguridad y Telecomunicaciones`); si no, la carrera con su código (`ISD · …`).
+ * shortcut: el modelo sigue ligado a una carrera; dos presupuestos del mismo área y año se verían iguales.
+ */
 export function careerLabel(
   budget: Pick<AnnualBudget | BudgetSummaryRow, 'career' | 'career_id'>,
 ): string {
   const career = budget.career;
   if (!career) return `Carrera #${budget.career_id}`;
+  if (career.area) return career.area;
   return career.code ? `${career.code} · ${career.name}` : career.name;
 }
 

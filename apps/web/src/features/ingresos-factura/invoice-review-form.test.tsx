@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiRequestError } from '@sgia/api-client';
-import type { AnnualBudget, InvoiceIntake, Producto } from '@sgia/types';
+import type { AnnualBudget, InvoiceIntake, Producto, PurchaseOrder } from '@sgia/types';
 
 import { InvoiceReviewForm } from './components/invoice-review-form';
 
 const mockConfirm = vi.fn();
 let mockRole = 'DIR-01';
+let mockOrder: PurchaseOrder | undefined;
 
 vi.mock('@/features/auth/context/auth-context', () => ({
   useOptionalAuth: () => ({ user: { rol: mockRole } }),
@@ -25,6 +26,7 @@ vi.mock('@sgia/api-client', async (importOriginal) => ({
     isPending: false,
   }),
   usePurchases: () => ({ data: { data: [] } }),
+  usePurchase: (id?: number) => ({ data: id ? mockOrder : undefined }),
   useCategories: () => ({ data: { data: [] } }),
   useCareers: () => ({ data: { data: [{ id: 2, name: 'Ingeniería en Informática' }] } }),
   useBudgets: () => ({
@@ -51,6 +53,8 @@ const intake = {
   id: 5,
   annual_budget_id: 3,
   purchase_id: null,
+  // Sin OC: la revisión exige elegir; estos casos son facturas directas.
+  without_purchase: true,
   document_number: null,
   status: 'borrador',
   total_deducted: 0,
@@ -85,6 +89,119 @@ describe('InvoiceReviewForm (REQ-17)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRole = 'DIR-01';
+    mockOrder = undefined;
+  });
+
+  it('compara con la OC producto por producto y pide confirmar si hay diferencias', async () => {
+    mockOrder = {
+      id: 8,
+      code: 'OC-0008',
+      order_number: '4500123',
+      supplier_id: 1,
+      status: 'pendiente',
+      items: [
+        { product_id: 1, name: 'Cable UTP Cat6', quantity: 10, unit_price: 990 },
+        { product_id: 2, name: 'Osciloscopio Rigol', quantity: 2, unit_price: 300000 },
+        { product_id: 3, name: 'Multímetro', quantity: 1, unit_price: 20000 },
+      ],
+      created_at: '',
+      updated_at: '',
+    } as PurchaseOrder;
+    mockConfirm.mockResolvedValueOnce({ ...intake, purchase_id: 8, status: 'confirmado' });
+    const user = userEvent.setup();
+    render(
+      <InvoiceReviewForm
+        intake={{ ...intake, purchase_id: 8, without_purchase: false }}
+        catalog={catalog}
+        budget={budget}
+        purchaseReserved={0}
+      />,
+    );
+
+    expect(screen.getByText('Factura vs orden de compra 4500123')).toBeDefined();
+    expect(screen.getByText('2 diferencia(s) con la OC.')).toBeDefined();
+    const panel = screen.getByText('Factura vs orden de compra 4500123').closest('section') as HTMLElement;
+    const row = (name: string) => within(panel).getByRole('row', { name: new RegExp(name) });
+    expect(within(row('Cable UTP Cat6')).getByText('Coincide')).toBeDefined();
+    expect(within(row('Osciloscopio Rigol')).getByText('Distinto')).toBeDefined();
+    expect(within(row('Multímetro')).getByText('Falta en la factura')).toBeDefined();
+
+    await user.selectOptions(screen.getByLabelText('Cajón del ítem 2'), '7');
+    await user.click(screen.getByRole('button', { name: /confirmar e ingresar stock/i }));
+    expect(await screen.findByText('¿Confirmar con diferencias?')).toBeDefined();
+    expect(mockConfirm).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Confirmar igual' }));
+    await waitFor(() =>
+      expect(mockConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ payload: expect.objectContaining({ purchase_id: 8, without_purchase: false }) }),
+      ),
+    );
+  });
+
+  it('la OC detectada viene fija; «Elegir otra» la libera y sin elegir no confirma', async () => {
+    mockOrder = { id: 8, order_number: '4500123', supplier_id: 1, status: 'pendiente', items: [], created_at: '', updated_at: '' } as PurchaseOrder;
+    const user = userEvent.setup();
+    render(
+      <InvoiceReviewForm
+        intake={{
+          ...intake,
+          purchase_id: 8,
+          without_purchase: false,
+          raw_ocr_payload: { ...intake.raw_ocr_payload, purchase_detected: true },
+        }}
+        catalog={catalog}
+        budget={budget}
+        purchaseReserved={0}
+      />,
+    );
+
+    const select = screen.getByLabelText('Orden de compra') as HTMLSelectElement;
+    expect(select.value).toBe('8');
+    expect(select.disabled).toBe(true);
+    expect(screen.getByText(/Detectada al leer la factura/)).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: 'Elegir otra' }));
+    expect(select.disabled).toBe(false);
+    await user.selectOptions(select, '');
+    await user.selectOptions(screen.getByLabelText('Cajón del ítem 2'), '7');
+    await user.click(screen.getByRole('button', { name: /confirmar e ingresar stock/i }));
+    expect(await screen.findByText(/Elige la orden de compra o/)).toBeDefined();
+    expect(mockConfirm).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Usar la detectada' }));
+    expect(select.value).toBe('8');
+    expect(select.disabled).toBe(true);
+  });
+
+  it('factura directa: exige presupuesto y confirma sin OC', async () => {
+    mockConfirm.mockResolvedValueOnce({ ...intake, status: 'confirmado', without_purchase: true });
+    const user = userEvent.setup();
+    render(
+      <InvoiceReviewForm
+        intake={{ ...intake, annual_budget_id: null as unknown as number, without_purchase: true }}
+        catalog={catalog}
+        budget={undefined}
+        purchaseReserved={0}
+      />,
+    );
+
+    expect((screen.getByLabelText('Orden de compra') as HTMLSelectElement).value).toBe('directa');
+    await user.selectOptions(screen.getByLabelText('Cajón del ítem 2'), '7');
+    await user.click(screen.getByRole('button', { name: /confirmar e ingresar stock/i }));
+    expect(await screen.findByText('Selecciona el presupuesto al que se imputa la factura.')).toBeDefined();
+    expect(mockConfirm).not.toHaveBeenCalled();
+
+    await user.selectOptions(screen.getByLabelText('Presupuesto'), '3');
+    await user.click(screen.getByRole('button', { name: /confirmar e ingresar stock/i }));
+    await waitFor(() =>
+      expect(mockConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payload: expect.objectContaining({ without_purchase: true, annual_budget_id: 3 }),
+        }),
+      ),
+    );
+    expect(mockConfirm.mock.calls[0]?.[0].payload.purchase_id).toBeUndefined();
   });
 
   it('precarga los ítems del OCR, exige cajón al equipo y confirma con el payload correcto', async () => {
@@ -117,6 +234,7 @@ describe('InvoiceReviewForm (REQ-17)', () => {
       expect(mockConfirm).toHaveBeenCalledWith({
         id: 5,
         payload: {
+          without_purchase: true,
           document_number: 'F-881',
           items: [
             {
