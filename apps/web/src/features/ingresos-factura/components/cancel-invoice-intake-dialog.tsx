@@ -5,6 +5,8 @@ import { AlertTriangle, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogCloseButton, DialogFooter } from '@/components/ui/dialog';
+import { FORM_CONTROL_BASE_CLASS } from '@/components/ui/form-control';
+import { FIELD_LABEL_CLASS } from '@/components/ui/typography';
 import { formatCLP } from '@/features/compras/lib/format';
 import { apiErrorToMessage, apiFieldErrors } from '@/lib/api-error';
 import { toast } from '@/lib/toast';
@@ -26,9 +28,13 @@ export function CancelInvoiceIntakeDialog({
 }: CancelInvoiceIntakeDialogProps) {
   const cancelIntake = useCancelInvoiceIntake();
   const [blockedReason, setBlockedReason] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | null>(null);
 
   useEffect(() => {
     setBlockedReason(null);
+    setReason('');
+    setReasonError(null);
   }, [intake?.id]);
 
   if (!intake) return null;
@@ -36,8 +42,14 @@ export function CancelInvoiceIntakeDialog({
   const label = intake.document_number ?? `#${intake.id}`;
 
   const handleCancel = async () => {
+    const trimmed = reason.trim();
+    if (trimmed.length < 5) {
+      setReasonError('Indica la razón de la anulación (mínimo 5 caracteres).');
+      return;
+    }
+    setReasonError(null);
     try {
-      const result = await cancelIntake.mutateAsync(intake.id);
+      const result = await cancelIntake.mutateAsync({ id: intake.id, reason: trimmed });
       toast.success(
         confirmed
           ? `Factura ${label} anulada: se revirtió el stock y se repusieron ${formatCLP(intake.total_deducted)}.`
@@ -47,9 +59,13 @@ export function CancelInvoiceIntakeDialog({
       onClose();
     } catch (error) {
       const fields = apiFieldErrors(error);
-      const reason = fields.items ?? fields.status ?? apiErrorToMessage(error);
-      setBlockedReason(reason);
-      toast.error(reason);
+      if (fields.reason) {
+        setReasonError(fields.reason);
+        return;
+      }
+      const message = fields.items ?? fields.status ?? apiErrorToMessage(error);
+      setBlockedReason(message);
+      toast.error(message);
     }
   };
 
@@ -77,6 +93,28 @@ export function CancelInvoiceIntakeDialog({
         ) : (
           <p>El borrador quedará anulado. No se modifica stock ni presupuesto.</p>
         )}
+
+        <div>
+          <label htmlFor="cancel-intake-reason" className={FIELD_LABEL_CLASS}>
+            Razón de la anulación
+          </label>
+          <textarea
+            id="cancel-intake-reason"
+            rows={3}
+            maxLength={500}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            disabled={cancelIntake.isPending}
+            aria-invalid={reasonError ? true : undefined}
+            aria-describedby={reasonError ? 'cancel-intake-reason-error' : undefined}
+            className={`${FORM_CONTROL_BASE_CLASS} py-2`}
+          />
+          {reasonError && (
+            <p id="cancel-intake-reason-error" className="mt-0.5 text-xs text-danger">
+              {reasonError}
+            </p>
+          )}
+        </div>
 
         {blockedReason && (
           <p

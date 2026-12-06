@@ -59,6 +59,7 @@ interface RawIntake {
   detected_career_id?: number | null;
   is_historical?: boolean;
   historical_reason?: string | null;
+  cancellation_reason?: string | null;
   purchase?: { code: string | null; status: string } | null;
   annual_budget?: RawAnnualBudget | null;
   document_number?: string | null;
@@ -99,6 +100,7 @@ export function normalizeInvoiceIntake(raw: RawIntake): InvoiceIntake {
     detected_career_id: raw.detected_career_id ?? null,
     is_historical: Boolean(raw.is_historical),
     historical_reason: raw.historical_reason ?? null,
+    cancellation_reason: raw.cancellation_reason ?? null,
     purchase: raw.purchase ?? null,
     annual_budget: raw.annual_budget ? normalizeBudget(raw.annual_budget) : undefined,
     document_number: raw.document_number ?? null,
@@ -163,8 +165,10 @@ export async function confirmInvoiceIntake(
   );
 }
 
-export async function cancelInvoiceIntake(id: number): Promise<InvoiceIntake> {
-  return unwrapIntake(await post<undefined, { data?: RawIntake }>(`/invoice-intakes/${id}/cancel`));
+export async function cancelInvoiceIntake(id: number, reason: string): Promise<InvoiceIntake> {
+  return unwrapIntake(
+    await post<{ reason: string }, { data?: RawIntake }>(`/invoice-intakes/${id}/cancel`, { reason }),
+  );
 }
 
 /** Descarga autenticada del archivo (disco privado): nunca usar una URL directa. */

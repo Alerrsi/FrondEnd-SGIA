@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { Equipo } from '@sgia/types';
@@ -18,6 +18,8 @@ const mockEquiposList: Equipo[] = [
     categoria: 'Networking',
     ubicacion: 'Rack R-01 · U12',
     estado: 'operativo',
+    careerId: 1,
+    unidades: { disponibles: 3, enMantencion: 1, baja: 0 },
     purchase_date: '2023-03-15',
     lifespan_years: 5,
     user_manual_url: 'https://s3.amazonaws.com/sgia-manuals/cisco-2960x.pdf',
@@ -57,6 +59,8 @@ const mockEquiposList: Equipo[] = [
     categoriaId: 7,
     ubicacion: 'Laboratorio L2 · Estante 3',
     estado: 'en_mantencion',
+    careerId: 2,
+    unidades: { disponibles: 0, enMantencion: 3, baja: 1 },
     purchase_date: '2020-01-10',
     lifespan_years: 5, // Expirado (> 5 años al 2026)
     user_manual_url: null,
@@ -76,35 +80,46 @@ const mockEquiposList: Equipo[] = [
 ];
 
 const mockMutateDownloadSheet = vi.fn();
-const mockMutateDownloadReports = vi.fn();
-const mockMutateUpdateSpecs = vi.fn();
 const mockRefetch = vi.fn();
 const mockExportReport = vi.fn();
+const mockUnitSheet = vi.fn();
+const UNIT = {
+  id: 80,
+  product_id: 1,
+  code: 'EQP-ISD-000008-01',
+  serial_number: 'CAT-6244A',
+  codigo_activo: '08-000000445359',
+  status: 'disponible',
+  last_maintenance_at: '2026-10-09',
+};
 
 vi.mock('@sgia/api-client', async (importOriginal) => ({
   // `hasReportFilters` y `productEstadoForEquipmentStatus` reales.
   ...(await importOriginal<typeof import('@sgia/api-client')>()),
   // Botón «Exportar Excel» (docs/reportes-excel.md).
   useExportReport: () => ({ mutateAsync: mockExportReport, isPending: false }),
-  // Foto del producto en la ficha (solo lectura).
-  useProductPhoto: () => ({ data: undefined }),
-  useUploadProductPhoto: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useEquipos: () => ({
     data: mockEquiposList,
     isLoading: false,
     isError: false,
     refetch: mockRefetch,
   }),
+  useCareers: () => ({
+    data: {
+      data: [
+        { id: 1, name: 'Ingeniería en Telecomunicaciones', code: 'ISD', level: 'profesional' },
+        { id: 2, name: 'Ingeniería en Automatización', code: 'IAR', level: 'profesional' },
+      ],
+    },
+  }),
+  useEquipmentUnits: () => ({ data: { data: [], meta: { total: 5 } } }),
+  useProductUnits: () => ({ data: { data: [UNIT], meta: { total: 1 } }, isLoading: false, isError: false }),
+  useEquipmentUnitSheet: (id: number | undefined) => {
+    mockUnitSheet(id);
+    return { data: id ? new Blob(['%PDF'], { type: 'application/pdf' }) : undefined, isLoading: false, isError: false };
+  },
   useDownloadTechnicalSheet: () => ({
     mutateAsync: mockMutateDownloadSheet,
-    isPending: false,
-  }),
-  useDownloadEquipmentReports: () => ({
-    mutateAsync: mockMutateDownloadReports,
-    isPending: false,
-  }),
-  useUpdateEquipmentSpecs: () => ({
-    mutateAsync: mockMutateUpdateSpecs,
     isPending: false,
   }),
 }));
@@ -145,16 +160,37 @@ describe('Integration Test: Módulo de Fichas técnicas de Equipos (/equipos)', 
     expect(screen.getByText('Fichas técnicas de equipos')).toBeDefined();
 
     // Cinta métrica compacta
-    expect(screen.getByText('Total equipos')).toBeDefined();
-    expect(screen.getByText('En operación')).toBeDefined();
-    expect(screen.getByText('En mantención / taller')).toBeDefined();
-    expect(screen.getByText('Obsolescencia próxima')).toBeDefined();
+    // Cifras por unidad, como en Mantenciones (la vencida viene de `maintenance_due`).
+    const metrics = within(screen.getByLabelText('Resumen de equipos'));
+    expect(metrics.getByText('Unidades disponibles')).toBeDefined();
+    expect(metrics.getByText('3')).toBeDefined();
+    expect(metrics.getByText('Unidades en mantención')).toBeDefined();
+    expect(metrics.getByText('4')).toBeDefined();
+    expect(metrics.getByText('Mantención vencida')).toBeDefined();
+    expect(metrics.getByText('5')).toBeDefined();
 
     // Filas de la tabla
     expect(screen.getByText('EQ-CISCO-01')).toBeDefined();
     expect(screen.getByText('Switch Cisco Catalyst 2960-X')).toBeDefined();
     expect(screen.getByText('EQ-TEK-02')).toBeDefined();
     expect(screen.getByText('Osciloscopio Digital Tektronix')).toBeDefined();
+  });
+
+  it('filtra la tabla por carrera desde la lista «Por carrera»', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter initialEntries={['/equipos']}>
+        <EquiposPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Ingeniería en Automatización/ }));
+    expect(screen.getByText('Osciloscopio Digital Tektronix')).toBeDefined();
+    expect(screen.queryByText('Switch Cisco Catalyst 2960-X')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /Todas las carreras/ }));
+    expect(screen.getByText('Switch Cisco Catalyst 2960-X')).toBeDefined();
   });
 
   it('filtra los equipos en tiempo real según el término de búsqueda', async () => {
@@ -197,7 +233,29 @@ describe('Integration Test: Módulo de Fichas técnicas de Equipos (/equipos)', 
     });
   });
 
-  it('abre el drawer lateral (Sheet) para inspeccionar especificaciones, ciclo de vida y manual S3', async () => {
+  it('despliega los equipos de un tipo y abre la ficha técnica de cada uno', async () => {
+    const user = userEvent.setup();
+    // El visor carga el PDF en un iframe: happy-dom no abre URLs `blob:`.
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('about:blank');
+
+    render(
+      <MemoryRouter initialEntries={['/equipos']}>
+        <EquiposPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Ver equipos de Switch Cisco Catalyst 2960-X' }));
+    const units = within(screen.getByRole('table', { name: 'Equipos de Switch Cisco Catalyst 2960-X' }));
+    expect(units.getByText('EQP-ISD-000008-01')).toBeDefined();
+    expect(units.getByText('Serie CAT-6244A')).toBeDefined();
+
+    await user.click(units.getByRole('button', { name: 'Ver ficha técnica de EQP-ISD-000008-01' }));
+    expect(await screen.findByText('Ficha técnica EQP-ISD-000008-01')).toBeDefined();
+    expect(mockUnitSheet).toHaveBeenCalledWith(80);
+    expect(screen.getByTitle('Ficha técnica en PDF')).toBeDefined();
+  });
+
+  it('despliega el tipo de equipo al hacer clic en su fila, pero no al abrir su menú', async () => {
     const user = userEvent.setup();
 
     render(
@@ -206,30 +264,18 @@ describe('Integration Test: Módulo de Fichas técnicas de Equipos (/equipos)', 
       </MemoryRouter>,
     );
 
-    const verFichaButtons = screen.getAllByRole('button', { name: /ver ficha/i });
-    await user.click(verFichaButtons[0]!); // Click en Switch Cisco
+    await user.click(screen.getByRole('button', { name: 'Opciones para Osciloscopio Digital Tektronix' }));
+    expect(screen.queryByRole('table', { name: 'Equipos de Osciloscopio Digital Tektronix' })).toBeNull();
+    await user.keyboard('{Escape}');
 
-    // Drawer visible
-    await waitFor(() => {
-      expect(screen.getByText('Ciclo de vida y vida útil estimada')).toBeDefined();
-    });
-
-    expect(screen.getByText('Manual oficial de usuario (S3 / Cloud)')).toBeDefined();
-    expect(screen.getByText(/cisco-2960x\.pdf/)).toBeDefined();
-
-    // Especificaciones del hardware
-    expect(screen.getByText('Puertos')).toBeDefined();
-    expect(screen.getByText('48x Gigabit PoE+')).toBeDefined();
-    expect(screen.getByText('FlexStack-Plus hasta 8 switches')).toBeDefined();
-
-    // Historial de mantenciones
-    expect(screen.getByText(/Actualización de firmware IOS/)).toBeDefined();
+    await user.click(screen.getByText('Osciloscopio Digital Tektronix'));
+    expect(screen.getByRole('table', { name: 'Equipos de Osciloscopio Digital Tektronix' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Ocultar equipos de Osciloscopio Digital Tektronix' })).toBeDefined();
   });
 
-  it('descarga ficha técnica institucional en PDF como blob con nombre de archivo dinámico', async () => {
+  it('descarga en un PDF las fichas de todos los equipos del tipo', async () => {
     const user = userEvent.setup();
     const downloadBlobSpy = vi.spyOn(downloadModule, 'downloadBlob').mockImplementation(() => {});
-
     const mockPdfBlob = new Blob(['%PDF-1.4 sample content'], { type: 'application/pdf' });
     mockMutateDownloadSheet.mockResolvedValueOnce(mockPdfBlob);
 
@@ -239,105 +285,10 @@ describe('Integration Test: Módulo de Fichas técnicas de Equipos (/equipos)', 
       </MemoryRouter>,
     );
 
-    // Abrir ficha técnica del Switch Cisco
-    const verFichaButtons = screen.getAllByRole('button', { name: /ver ficha/i });
-    await user.click(verFichaButtons[0]!);
+    await user.click(screen.getByRole('button', { name: 'Opciones para Switch Cisco Catalyst 2960-X' }));
+    await user.click(await screen.findByRole('menuitem', { name: /descargar todas sus fichas/i }));
 
-    // Clic en "Ficha técnica (PDF)"
-    const downloadSheetBtn = await screen.findByRole('button', { name: /descargar ficha técnica pdf/i });
-    await user.click(downloadSheetBtn);
-
-    await waitFor(() => {
-      expect(mockMutateDownloadSheet).toHaveBeenCalledWith(1);
-    });
-
-    expect(downloadBlobSpy).toHaveBeenCalledWith(
-      mockPdfBlob,
-      'ficha-tecnica-EQ-CISCO-01.pdf',
-    );
-  });
-
-  it('descarga hoja de vida y reporte de mantenciones en PDF como blob con nombre de archivo dinámico', async () => {
-    const user = userEvent.setup();
-    const downloadBlobSpy = vi.spyOn(downloadModule, 'downloadBlob').mockImplementation(() => {});
-
-    const mockReportBlob = new Blob(['%PDF-1.4 maintenance log'], { type: 'application/pdf' });
-    mockMutateDownloadReports.mockResolvedValueOnce(mockReportBlob);
-
-    render(
-      <MemoryRouter initialEntries={['/equipos']}>
-        <EquiposPage />
-      </MemoryRouter>,
-    );
-
-    // Abrir ficha técnica del Switch Cisco
-    const verFichaButtons = screen.getAllByRole('button', { name: /ver ficha/i });
-    await user.click(verFichaButtons[0]!);
-
-    // Clic en "Hoja de vida (PDF)"
-    const downloadReportsBtn = await screen.findByRole('button', { name: /descargar hoja de vida mantenciones pdf/i });
-    await user.click(downloadReportsBtn);
-
-    await waitFor(() => {
-      expect(mockMutateDownloadReports).toHaveBeenCalledWith(1);
-    });
-
-    expect(downloadBlobSpy).toHaveBeenCalledWith(
-      mockReportBlob,
-      'hoja-vida-mantenciones-EQ-CISCO-01.pdf',
-    );
-  });
-
-  // Edición oculta hasta que exista PUT /api/equipment/{id}/specs (SPECS_API_READY en la página).
-  it.skip('permite a un usuario con rol DIR-01 editar especificaciones técnicas dinámicas y guardar vía PUT', async () => {
-    const user = userEvent.setup();
-    mockMutateUpdateSpecs.mockResolvedValueOnce({
-      id: 1,
-      equipment_id: 1,
-      specifications: {},
-    });
-
-    render(
-      <MemoryRouter initialEntries={['/equipos']}>
-        <EquiposPage />
-      </MemoryRouter>,
-    );
-
-    // Abrir ficha técnica del Switch Cisco
-    const verFichaButtons = screen.getAllByRole('button', { name: /ver ficha/i });
-    await user.click(verFichaButtons[0]!);
-
-    // Clic en el botón "Editar" del drawer
-    const editBtn = await screen.findByRole('button', { name: /editar especificaciones/i });
-    await user.click(editBtn);
-
-    // Modal de edición visible
-    await waitFor(() => {
-      expect(screen.getByText('Editar ficha técnica y especificaciones')).toBeDefined();
-    });
-
-    // Modificar vida útil proyectada
-    const lifespanInput = screen.getByLabelText(/vida útil proyectada/i);
-    await user.clear(lifespanInput);
-    await user.type(lifespanInput, '8');
-
-    // Agregar un nuevo parámetro dinámico
-    const addParamBtn = screen.getByRole('button', { name: /agregar parámetro/i });
-    await user.click(addParamBtn);
-
-    // Guardar
-    const saveBtn = screen.getByRole('button', { name: /guardar ficha técnica/i });
-    await user.click(saveBtn);
-
-    await waitFor(() => {
-      expect(mockMutateUpdateSpecs).toHaveBeenCalledWith(
-        expect.objectContaining({
-          id: 1,
-          payload: expect.objectContaining({
-            lifespan_years: 8,
-          }),
-        }),
-      );
-    });
+    await waitFor(() => expect(mockMutateDownloadSheet).toHaveBeenCalledWith(1));
+    expect(downloadBlobSpy).toHaveBeenCalledWith(mockPdfBlob, 'fichas-tecnicas-EQ-CISCO-01.pdf');
   });
 });

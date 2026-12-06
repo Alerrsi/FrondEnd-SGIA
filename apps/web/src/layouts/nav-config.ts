@@ -119,7 +119,9 @@ export function groupForHeader(entries: NavEntry[]): NavEntry[] {
   for (const entry of entries) {
     const group = groupOf.get(entry.to);
     if (!group) {
-      out.push(entry);
+      // Compras tiene página propia (etapas del flujo): en el lateral se entra por el título, aquí es la primera opción.
+      const hub = { to: entry.to, label: `Resumen de ${entry.label.toLowerCase()}`, description: 'Etapas del flujo y lo pendiente', icon: entry.icon };
+      out.push(entry.children ? { ...entry, children: [hub, ...entry.children] } : entry);
       continue;
     }
     if (placed.has(group.label)) continue;

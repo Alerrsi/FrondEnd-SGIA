@@ -60,8 +60,13 @@ describe('CancelInvoiceIntakeDialog (REQ-17)', () => {
     render(<CancelInvoiceIntakeDialog intake={confirmed} onClose={onClose} />);
 
     await user.click(screen.getByRole('button', { name: 'Anular y revertir' }));
+    expect(screen.getByText(/indica la razón/i)).toBeDefined();
+    expect(mockCancel).not.toHaveBeenCalled();
 
-    expect(mockCancel).toHaveBeenCalledWith(5);
+    await user.type(screen.getByLabelText(/razón de la anulación/i), '  Factura duplicada ');
+    await user.click(screen.getByRole('button', { name: 'Anular y revertir' }));
+
+    expect(mockCancel).toHaveBeenCalledWith({ id: 5, reason: 'Factura duplicada' });
     expect((await screen.findByRole('alert')).textContent).toContain('PRO-ISD-000004');
     expect(onClose).not.toHaveBeenCalled();
   });

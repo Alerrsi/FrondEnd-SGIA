@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCreateIncidentReport, useLocations } from '@sgia/api-client';
+import { useCreateIncidentReport, useLocations, useMyLoanedUnits } from '@sgia/api-client';
 import {
   INCIDENT_LOCATION_TYPES,
   INCIDENT_PROBLEM_LABELS,
@@ -47,6 +47,8 @@ export function NewIncidentForm({ onClose }: NewIncidentFormProps) {
   const theme = useTheme();
   const create = useCreateIncidentReport();
   const locations = useLocations({ per_page: 100 });
+  // Equipos que el docente tiene prestados: elegir uno llena el código (o se escribe a mano).
+  const loanedUnits = useMyLoanedUnits().data ?? [];
   const [drawing, setDrawing] = useState(false);
 
   const {
@@ -151,6 +153,27 @@ export function NewIncidentForm({ onClose }: NewIncidentFormProps) {
                 />
               )}
             </Field>
+
+            {loanedUnits.length > 0 && (
+              <Field label="Equipo que pediste">
+                <Controller
+                  control={control}
+                  name="equipment_code"
+                  render={({ field }) => (
+                    <SelectField
+                      accessibilityLabel="Equipo que pediste"
+                      placeholder="Otro equipo (escribe el código abajo)"
+                      options={loanedUnits.map((unit) => ({
+                        value: unit.code,
+                        label: `${unit.name} · ${unit.code}`,
+                      }))}
+                      value={loanedUnits.some((unit) => unit.code === field.value) ? (field.value ?? null) : null}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
+              </Field>
+            )}
 
             <Field label="Código del equipo (opcional)" error={errors.equipment_code?.message}>
               <Controller

@@ -8,6 +8,7 @@ import type {
   LoanExportParams,
   LoanRequestQueryParams,
   PendingLoanParams,
+  LoanedUnit,
   Prestamo,
   PrestamoParams,
   RechazarPrestamoPayload,
@@ -57,6 +58,32 @@ export function useMyLoanRequests(params?: LoanRequestQueryParams) {
   return useQuery({
     queryKey: loanKeys.myRequests(params),
     queryFn: () => fetchMyLoanRequests(params),
+  });
+}
+
+/** Unidades de los préstamos que aún no se devuelven, para elegir el equipo del informe de novedades. */
+export function loanedUnitsOf(loans: Prestamo[]): LoanedUnit[] {
+  return loans.flatMap((loan) =>
+    loan.items.flatMap((item) =>
+      (item.units ?? [])
+        .filter((unit) => !unit.returned_at)
+        .map((unit) => ({
+          code: unit.code,
+          name: item.nombre || item.productoNombre || 'Equipo',
+          loanCode: loan.codigo ?? null,
+        })),
+    ),
+  );
+}
+
+/** Unidades entregadas al docente y aún sin devolver (`GET /loans/requests?status=procesado`). */
+export function useMyLoanedUnits(enabled = true) {
+  const params = { status: 'procesado' };
+  return useQuery({
+    queryKey: loanKeys.myRequests(params),
+    queryFn: () => fetchMyLoanRequests(params),
+    enabled,
+    select: loanedUnitsOf,
   });
 }
 
@@ -165,6 +192,10 @@ export function useCheckinLoan() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: loanKeys.all });
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      // `send_to_maintenance` abre mantenciones y mueve unidades e informes de novedades.
+      queryClient.invalidateQueries({ queryKey: ['maintenance'] });
+      queryClient.invalidateQueries({ queryKey: ['equipment-units'] });
+      queryClient.invalidateQueries({ queryKey: ['incident-reports'] });
     },
   });
 }

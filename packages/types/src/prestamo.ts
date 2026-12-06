@@ -49,6 +49,8 @@ export interface LoanItemUnit {
   cajon?: LoanPlaceCajon | null;
   /** Sala o taller del cajón. */
   location?: LoanPlaceLocation | null;
+  /** Informe de novedades sin cerrar más reciente (`GET /loans`, `/loans/{id}`). */
+  open_incident_report?: { id: number; code: string } | null;
 }
 
 export interface LoanPlaceCajon {
@@ -296,6 +298,8 @@ export type LoanReturnCondition = 'bueno' | 'regular' | 'dañado' | 'danado' | '
 export interface LoanCheckinUnit {
   id: number;
   cajon_id?: number;
+  /** Detalle del daño: nota técnica de la mantención (con `send_to_maintenance`). */
+  notes?: string;
 }
 
 /**
@@ -307,6 +311,8 @@ export interface LoanCheckinItem {
   product_id?: number;
   condition: LoanReturnCondition;
   damaged?: boolean;
+  /** Equipo/maqueta: devuelve sin cajón, `en_reparacion`, y abre una mantención correctiva. */
+  send_to_maintenance?: boolean;
   units?: LoanCheckinUnit[];
   cajon_id?: number;
 }
@@ -378,6 +384,13 @@ export interface PendingLoanParams {
   storeroom_id?: number;
   per_page?: number;
   page?: number;
+}
+
+/** Unidad que el docente tiene en préstamo (entregada y sin devolver): selector del informe de novedades. */
+export interface LoanedUnit {
+  code: string;
+  name: string;
+  loanCode: string | null;
 }
 
 export interface LoanRequestQueryParams {

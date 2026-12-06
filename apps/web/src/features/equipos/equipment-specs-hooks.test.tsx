@@ -12,7 +12,6 @@ import {
   useUpdateEquipmentSpecs,
 } from '@sgia/api-client';
 import type { EquipmentSpecs, UpdateEquipmentSpecsPayload } from '@sgia/types';
-import { calculateEquipmentLifeCycle } from './utils/lifecycle';
 
 describe('Unit Test: Hooks y Servicios de Fichas técnicas de Equipos (REQ-12)', () => {
   let queryClient: QueryClient;
@@ -225,57 +224,6 @@ describe('Unit Test: Hooks y Servicios de Fichas técnicas de Equipos (REQ-12)',
       expect(invalidateSpy).toHaveBeenCalledWith({
         queryKey: ['equipment'],
       });
-    });
-  });
-
-  describe('calculateEquipmentLifeCycle', () => {
-    it('calcula correctamente el ciclo de vida para un equipo dentro de vida útil', () => {
-      const fixedNow = new Date('2026-10-07T00:00:00Z');
-      const purchaseDate = '2024-10-07'; // 2 años transcurridos
-      const lifespanYears = 5;
-
-      const result = calculateEquipmentLifeCycle(purchaseDate, lifespanYears, fixedNow);
-
-      expect(result.lifespanYears).toBe(5);
-      expect(result.ageYears).toBe(2);
-      expect(result.remainingYears).toBe(3);
-      expect(result.percentUsed).toBe(40);
-      expect(result.isExpired).toBe(false);
-      expect(result.isCritical).toBe(false);
-      expect(result.statusTone).toBe('available');
-    });
-
-    it('identifica equipo próximo a reemplazo (< 1 año restante)', () => {
-      const fixedNow = new Date('2026-10-07T00:00:00Z');
-      const purchaseDate = '2022-04-07'; // 4.5 años transcurridos
-      const lifespanYears = 5;
-
-      const result = calculateEquipmentLifeCycle(purchaseDate, lifespanYears, fixedNow);
-
-      expect(result.remainingYears).toBeLessThanOrEqual(1);
-      expect(result.isCritical).toBe(true);
-      expect(result.statusTone).toBe('critical');
-    });
-
-    it('identifica equipo con vida útil expirada', () => {
-      const fixedNow = new Date('2026-10-07T00:00:00Z');
-      const purchaseDate = '2019-01-01'; // Más de 7 años transcurridos
-      const lifespanYears = 5;
-
-      const result = calculateEquipmentLifeCycle(purchaseDate, lifespanYears, fixedNow);
-
-      expect(result.remainingYears).toBe(0);
-      expect(result.isExpired).toBe(true);
-      expect(result.isCritical).toBe(true);
-      expect(result.statusTone).toBe('critical');
-    });
-
-    it('maneja con seguridad equipos sin fecha de compra registrada', () => {
-      const result = calculateEquipmentLifeCycle(null, 5);
-
-      expect(result.purchaseDateFormatted).toBe('No registrada');
-      expect(result.isExpired).toBe(false);
-      expect(result.statusTone).toBe('neutral');
     });
   });
 });

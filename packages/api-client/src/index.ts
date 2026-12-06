@@ -203,6 +203,8 @@ export {
   useLoans,
   usePendingLoans,
   useMyLoanRequests,
+  useMyLoanedUnits,
+  loanedUnitsOf,
   useLoan,
   useLoanReview,
   useCreatePrestamo,

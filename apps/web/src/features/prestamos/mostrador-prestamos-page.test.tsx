@@ -21,6 +21,19 @@ const mockProducts: Producto[] = [
     updatedAt: '2026-10-01T00:00:00Z',
   },
   {
+    id: 103,
+    nombre: 'Proyector Epson PowerLite X49',
+    codigoBarras: 'EQP-II-000006',
+    stock: 1,
+    stockCritico: 1,
+    categoria: 'Audiovisual',
+    area: 'Informática',
+    activo: true,
+    ubicacion: { id: 1, sala: 'Pañol Central', cajon: 'Estante-E1', descripcion: 'Proyectores' },
+    createdAt: '2026-10-01T00:00:00Z',
+    updatedAt: '2026-10-01T00:00:00Z',
+  },
+  {
     id: 102,
     nombre: 'Cautín Weller 40W',
     codigoBarras: 'WELLER-40W-02',
@@ -70,6 +83,12 @@ const mockRefetchLoans = vi.fn();
 
 const mockUseLoansParams = vi.fn();
 
+// Unidades del proyector EQP-II-000006: la -01 disponible, la -02 de baja.
+const mockUnits: Record<string, { id: number; code: string; status: string; product_id: number }> = {
+  'EQP-II-000006-01': { id: 61, code: 'EQP-II-000006-01', status: 'disponible', product_id: 103 },
+  'EQP-II-000006-02': { id: 62, code: 'EQP-II-000006-02', status: 'dado_de_baja', product_id: 103 },
+};
+
 vi.mock('@sgia/api-client', () => ({
   useProducts: () => ({
     data: { data: mockProducts },
@@ -91,6 +110,11 @@ vi.mock('@sgia/api-client', () => ({
     mutateAsync: mockCheckinMutateAsync,
     isPending: false,
   }),
+  fetchEquipmentUnitByCode: async (code: string) => {
+    const unit = mockUnits[code];
+    if (!unit) throw new Error('404');
+    return unit;
+  },
   fetchCajonByCode: async (code: string) => ({
     id: 7,
     codigo: 'Rack-R2',
@@ -112,6 +136,51 @@ vi.mock('@/lib/toast', () => ({
 describe('REQ-10: Operación de Mostrador de Pañol (MostradorPrestamosPage)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('presta la unidad escaneada por su código y rechaza la que no está disponible o el código general mezclado', async () => {
+    const { toast } = await import('@/lib/toast');
+    mockCheckoutMutateAsync.mockResolvedValueOnce({ id: 99, estado: 'ACTIVO' });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <MostradorPrestamosPage />
+      </MemoryRouter>
+    );
+    await user.type(screen.getByPlaceholderText('12.345.678-9 o escanear credencial'), '14.567.890-1');
+    await user.selectOptions(screen.getByLabelText(/Carrera/), '5');
+    const scan = screen.getByPlaceholderText('Dispara con pistola o escribe SKU + Enter…');
+
+    await user.type(scan, 'EQP-II-000006-01{Enter}');
+    // La línea muestra el código general; las unidades elegidas se ven al desplegarla.
+    const toggle = await screen.findByRole('button', { name: 'Ver unidades de Proyector Epson PowerLite X49' });
+    expect(screen.queryByText('EQP-II-000006-01')).toBeNull();
+    await user.click(toggle);
+    expect(screen.getByRole('list', { name: 'Unidades de Proyector Epson PowerLite X49' }).textContent).toBe('EQP-II-000006-01');
+
+    // Quitar la única unidad elegida quita la línea; se vuelve a escanear.
+    await user.click(screen.getByRole('button', { name: 'Quitar la unidad EQP-II-000006-01' }));
+    expect(screen.queryByText('Proyector Epson PowerLite X49')).toBeNull();
+    await user.type(scan, 'EQP-II-000006-01{Enter}');
+    await screen.findByRole('button', { name: 'Quitar la unidad EQP-II-000006-01' });
+
+    await user.type(scan, 'EQP-II-000006-02{Enter}');
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('La unidad EQP-II-000006-02 no se puede prestar: está de baja.'),
+    );
+    await user.type(scan, 'EQP-II-000006{Enter}');
+    expect(toast.error).toHaveBeenLastCalledWith(
+      'Proyector Epson PowerLite X49 ya tiene unidades elegidas: escanea el código de la unidad (con sufijo -01, -02…).',
+    );
+
+    await user.click(screen.getByRole('button', { name: /Registrar entrega de préstamo/i }));
+    await waitFor(() =>
+      expect(mockCheckoutMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          items: [{ barcode: 'EQP-II-000006', product_id: 103, quantity: 1, unit_ids: [61] }],
+        }),
+      ),
+    );
   });
 
   it('permite escanear código de barras de ítem, ajustar cantidad y procesar checkout presencial', async () => {

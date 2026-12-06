@@ -71,6 +71,8 @@ export const incidentFormSchema = z.object({
     }),
   suggestion: z.string().max(2000, "Máximo 2000 caracteres.").optional(),
   equipment_code: z.string().optional(),
+  /** Solo el pañol: nombre del alumno (o docente) por quien informa. */
+  reported_for: z.string().max(150, "Máximo 150 caracteres.").optional(),
   signature: z.string().min(1, "Falta la firma."),
   evidence_photo: z
     .custom<File | null>()
@@ -125,5 +127,6 @@ export function toIncidentPayload(
     evidence_photo: values.evidence_photo ?? undefined,
     ...(values.attachment ? { attachment: values.attachment } : {}),
     equipment_code: values.equipment_code?.trim() || undefined,
+    reported_for: values.reported_for?.trim() || undefined,
   };
 }

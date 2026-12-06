@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchCajonByCode, useCheckinLoan } from '@sgia/api-client';
 import type { Prestamo } from '@sgia/types';
-import { CheckCircle2, Loader2, PackageX, ScanLine, Undo2, Wrench } from 'lucide-react';
+import { CheckCircle2, FilePlus2, FileWarning, Loader2, PackageX, ScanLine, Undo2, Wrench } from 'lucide-react';
 
 import { Badge, LoanStatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FORM_CONTROL_BASE_CLASS, FORM_CONTROL_CLASS } from '@/components/ui/form-control';
 import { FIELD_LABEL_CLASS, STATE_TEXT_CLASS } from '@/components/ui/typography';
+import { NewIncidentDialog, type IncidentPrefill } from '@/features/profesor/components/new-incident-dialog';
 import { apiErrorToMessage } from '@/lib/api-error';
 import { playScannerBeep } from '@/lib/audio';
 import { cn } from '@/lib/cn';
@@ -16,6 +17,7 @@ import {
   cajonProblem,
   matchProductScan,
   missingCajon,
+  needsNoCajon,
   pendingTargets,
   type ReturnEntry,
   type ReturnTarget,
@@ -32,8 +34,10 @@ type Feedback = { tone: 'ok' | 'error'; text: string } | null;
 
 /**
  * Devolución con escaneo (`BackEnd-SGIA/docs/codigos-ubicacion.md`): por cada cosa que vuelve se
- * escanea el producto (unidad o insumo) y luego el cajón donde se guarda. Lo extraviado se marca
- * a mano. Solo se envía lo escaneado o marcado: el resto queda pendiente (devolución parcial).
+ * escanea el producto (unidad o insumo) y luego el cajón donde se guarda. Lo extraviado y lo que
+ * va a mantención se marcan a mano, sin cajón. Solo se envía lo escaneado o marcado: el resto queda
+ * pendiente (devolución parcial). Si la unidad tiene un informe de novedades abierto se avisa; si no,
+ * el pañol puede registrarlo aquí a nombre de quien pidió (p. ej. un alumno, que no tiene cuenta).
  */
 export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanCheckinPanelProps) {
   const checkin = useCheckinLoan();
@@ -43,6 +47,9 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [generalNotes, setGeneralNotes] = useState('');
+  const [reportPrefill, setReportPrefill] = useState<IncidentPrefill | null>(null);
+  // Informes creados aquí, por código de unidad: el préstamo no se recarga hasta registrar la devolución.
+  const [createdReports, setCreatedReports] = useState<Record<string, string>>({});
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Al cambiar de préstamo se parte de cero.
@@ -50,6 +57,7 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
     setEntries([]);
     setFeedback(null);
     setGeneralNotes('');
+    setCreatedReports({});
     inputRef.current?.focus();
   }, [loan.id]);
 
@@ -109,6 +117,22 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
     setEntries((prev) => [...prev.filter((e) => e.target.key !== target.key), { target, cajon: null, condition: 'extraviado', notes: '' }]);
     setFeedback(null);
   };
+
+  const sendToMaintenance = (target: ReturnTarget) => {
+    setEntries((prev) => [
+      ...prev.filter((e) => e.target.key !== target.key),
+      { target, cajon: null, condition: 'mantencion', notes: entryFor(target)?.notes ?? '' },
+    ]);
+    setFeedback(null);
+  };
+
+  const openReportForm = (target: ReturnTarget) =>
+    setReportPrefill({
+      equipment_code: target.code,
+      subject: loan.asignatura ?? loan.subject ?? '',
+      location_id: loan.location_id ?? undefined,
+      reported_for: loan.solicitanteNombre ?? '',
+    });
 
   const pendingCajon = missingCajon(entries);
   const canSubmit = entries.length > 0 && pendingCajon.length === 0 && !checkin.isPending && !busy;
@@ -200,7 +224,9 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
           <ul className="flex flex-col divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
             {targets.map((target) => {
               const entry = entryFor(target);
-              const isWaiting = entry && entry.condition !== 'extraviado' && entry.cajon === null;
+              const isWaiting = entry && !needsNoCajon(entry.condition) && entry.cajon === null;
+              const reportCode =
+                target.kind === 'unit' ? (target.openReport?.code ?? createdReports[target.code] ?? null) : null;
               return (
                 <li key={target.key} data-testid={`checkin-row-${target.code}`} className="flex flex-col gap-2 p-3 text-[13px]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -216,12 +242,24 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
                       {!entry && <Badge tone="neutral">Pendiente</Badge>}
                       {isWaiting && <Badge tone="warning">Esperando cajón</Badge>}
                       {entry?.condition === 'extraviado' && <Badge tone="danger">Extraviado</Badge>}
+                      {entry?.condition === 'mantencion' && <Badge tone="maintenance">A mantención</Badge>}
                       {entry?.cajon && (
                         <Badge tone={entry.condition === 'dañado' ? 'maintenance' : 'available'}>
                           <span className="font-code">{entry.cajon.code}</span>
                         </Badge>
                       )}
-                      {entry && entry.condition !== 'extraviado' && (
+                      {target.kind === 'unit' && entry?.condition !== 'mantencion' && entry?.condition !== 'extraviado' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => sendToMaintenance(target)}
+                          aria-label={`Enviar ${target.code} a mantención`}
+                        >
+                          <Wrench aria-hidden="true" className="h-3.5 w-3.5" />
+                          Enviar a mantención
+                        </Button>
+                      )}
+                      {target.kind === 'supply' && entry && entry.condition !== 'extraviado' && (
                         <Button
                           size="sm"
                           variant={entry.condition === 'dañado' ? 'danger' : 'outline'}
@@ -256,7 +294,30 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
                       )}
                     </div>
                   </div>
-                  {entry?.condition === 'dañado' && (
+                  {target.kind === 'unit' && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      {reportCode ? (
+                        <span role="note" className="flex items-center gap-1.5 text-warn">
+                          <FileWarning aria-hidden="true" className="h-3.5 w-3.5" />
+                          Tiene el informe de novedades <span className="font-code">{reportCode}</span> abierto.
+                        </span>
+                      ) : (
+                        <>
+                          <span className="text-zinc-500 dark:text-zinc-400">Sin informe de novedades.</span>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => openReportForm(target)}
+                            aria-label={`Registrar informe de novedades de ${target.code}`}
+                          >
+                            <FilePlus2 aria-hidden="true" className="h-3.5 w-3.5" />
+                            Registrar informe
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {(entry?.condition === 'dañado' || entry?.condition === 'mantencion') && (
                     <input
                       type="text"
                       value={entry.notes}
@@ -305,6 +366,19 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
           </Button>
         </div>
       </div>
+
+      {/* Montado solo al abrir: sus consultas no corren mientras no se usa. */}
+      {reportPrefill && (
+        <NewIncidentDialog
+          open
+          prefill={reportPrefill}
+          onClose={() => setReportPrefill(null)}
+          onCreated={(code) => {
+            const unitCode = reportPrefill.equipment_code;
+            if (code && unitCode) setCreatedReports((prev) => ({ ...prev, [unitCode]: code }));
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -111,6 +111,10 @@ export async function fetchEquipmentUnitTechnicalSheet(id: number): Promise<Blob
   return getBlob(`/equipment-units/${id}/technical-sheet`);
 }
 
+export async function fetchEquipmentUnitMaintenanceSheet(id: number): Promise<Blob> {
+  return getBlob(`/equipment-units/${id}/maintenance-sheet`);
+}
+
 export async function fetchEquipmentUnitLabel(id: number): Promise<Blob> {
   return getBlob(`/equipment-units/${id}/label${labelQuery()}`);
 }

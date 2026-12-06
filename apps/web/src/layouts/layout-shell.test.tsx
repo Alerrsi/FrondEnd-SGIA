@@ -121,6 +121,13 @@ describe('Layouts sidebar y header', () => {
     expect(within(menu).getByRole('menuitem', { name: /Mantenciones/ })).toBeDefined();
     // Atajo repetido a las fichas, que también siguen en Inventario
     expect(within(menu).getByRole('menuitem', { name: /Fichas de equipos/ })).toBeDefined();
+    await user.keyboard('{Escape}');
+
+    // Compras tiene página propia (etapas del flujo): el panel la ofrece primero.
+    await user.click(within(nav).getByRole('button', { name: /Compras/ }));
+    const [first] = within(screen.getByRole('menu')).getAllByRole('menuitem');
+    expect(first!.textContent).toMatch(/Resumen de compras/);
+    expect(first!.getAttribute('href')).toBe('/compras');
   });
 
   it('groupForHeader arma los grupos con lo que ve cada rol', () => {

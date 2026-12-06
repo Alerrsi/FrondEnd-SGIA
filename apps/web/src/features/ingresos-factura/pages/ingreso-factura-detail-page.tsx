@@ -126,6 +126,7 @@ export default function IngresoFacturaDetailPage() {
                 ? ` · Compra anterior, sin presupuesto. Motivo: ${intake.historical_reason}`
                 : ''}
             {intake.without_purchase && !purchase && ' · Factura directa, sin orden de compra'}
+            {intake.cancellation_reason && ` · Anulada. Razón: ${intake.cancellation_reason}`}
             {purchase?.purchase_request && (
               <>
                 {' · '}

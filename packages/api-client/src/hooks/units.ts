@@ -18,6 +18,7 @@ import {
   fetchEquipmentUnit,
   fetchEquipmentUnitBarcode,
   fetchEquipmentUnitByCode,
+  fetchEquipmentUnitMaintenanceSheet,
   fetchEquipmentUnits,
   fetchProductUnits,
   updateCareer,
@@ -33,6 +34,7 @@ export const unitKeys = {
   detail: (id: number) => ['equipment-units', 'detail', id] as const,
   byCode: (code: string) => ['equipment-units', 'code', code] as const,
   barcode: (id: number) => ['equipment-units', 'barcode', id] as const,
+  sheet: (id: number) => ['equipment-units', 'sheet', id] as const,
 };
 
 export const careerKeys = {
@@ -40,6 +42,15 @@ export const careerKeys = {
   list: (params?: CareerQueryParams) => ['careers', 'list', params] as const,
   detail: (id: number) => ['careers', 'detail', id] as const,
 };
+
+/** Ficha técnica de la unidad (PDF del formulario INACAP) para verla en la página; `undefined` no consulta. */
+export function useEquipmentUnitSheet(id: number | undefined) {
+  return useQuery({
+    queryKey: unitKeys.sheet(id ?? 0),
+    queryFn: () => fetchEquipmentUnitMaintenanceSheet(id as number),
+    enabled: id !== undefined,
+  });
+}
 
 export function useProductUnits(
   productId: number | undefined,

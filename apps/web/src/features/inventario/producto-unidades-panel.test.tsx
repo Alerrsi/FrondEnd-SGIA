@@ -16,6 +16,8 @@ const units: EquipmentUnit[] = [
   },
   { id: 3, code: 'PRO-ISD-000003', status: 'dado_de_baja', product_id: 7 },
   { id: 4, code: 'PRO-ISD-000004', status: 'en_reparacion', product_id: 7 },
+  // Devuelta dañada de un préstamo: en reparación sin mantención abierta.
+  { id: 5, code: 'PRO-ISD-000005', status: 'en_reparacion', product_id: 7 },
 ];
 
 vi.mock('@/features/auth/context/auth-context', () => ({
@@ -24,7 +26,7 @@ vi.mock('@/features/auth/context/auth-context', () => ({
 
 vi.mock('@sgia/api-client', () => ({
   useProductUnits: () => ({
-    data: { data: units, meta: { currentPage: 1, lastPage: 1, perPage: 10, total: 4 } },
+    data: { data: units, meta: { currentPage: 1, lastPage: 1, perPage: 10, total: 5 } },
     isLoading: false,
     isError: false,
   }),
@@ -79,10 +81,14 @@ describe('ProductoUnidadesPanel', () => {
     expect(screen.getByRole('button', { name: /en mantención/i })).toBeTruthy();
   });
 
-  it('ofrece enviar a mantención solo las unidades disponibles y solo con permiso', () => {
+  it('ofrece enviar a mantención las unidades disponibles o en reparación sin mantención, solo con permiso', () => {
     const { unmount } = render(<ProductoUnidadesPanel producto={producto} />);
     expect(screen.getByLabelText('Enviar PRO-ISD-000001 a mantención')).toBeTruthy();
     expect(screen.queryByLabelText('Enviar PRO-ISD-000002 a mantención')).toBeNull();
+    expect(screen.queryByLabelText('Enviar PRO-ISD-000003 a mantención')).toBeNull();
+    // Con mantención en curso se entra por «En mantención», no se abre otra.
+    expect(screen.queryByLabelText('Enviar PRO-ISD-000004 a mantención')).toBeNull();
+    expect(screen.getByLabelText('Enviar PRO-ISD-000005 a mantención')).toBeTruthy();
     // La ficha en papel se puede pasar en cualquier estado.
     expect(screen.getByLabelText('Registrar mantención realizada de PRO-ISD-000002')).toBeTruthy();
     unmount();

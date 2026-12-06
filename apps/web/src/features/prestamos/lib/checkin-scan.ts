@@ -15,6 +15,8 @@ export type ReturnTarget =
       unitId: number;
       code: string;
       name: string;
+      /** Informe de novedades sin cerrar de la unidad (aviso en la devolución). */
+      openReport: { id: number; code: string } | null;
     }
   | {
       kind: 'supply';
@@ -29,7 +31,8 @@ export type ReturnTarget =
       registeredCajonCode: string | null;
     };
 
-export type ReturnCondition = 'bueno' | 'dañado' | 'extraviado';
+/** `mantencion`: solo unidades; vuelve sin cajón y el backend abre una mantención correctiva. */
+export type ReturnCondition = 'bueno' | 'dañado' | 'extraviado' | 'mantencion';
 
 export interface ScannedCajon {
   id: number;
@@ -39,7 +42,7 @@ export interface ScannedCajon {
 
 export interface ReturnEntry {
   target: ReturnTarget;
-  /** `null` mientras espera el cajón, o si está extraviado. */
+  /** `null` mientras espera el cajón, o si está extraviado o va a mantención. */
   cajon: ScannedCajon | null;
   condition: ReturnCondition;
   notes: string;
@@ -59,7 +62,16 @@ export function pendingTargets(loan: Prestamo): ReturnTarget[] {
     if (units.length > 0) {
       for (const unit of units) {
         if (unit.returned_at) continue;
-        targets.push({ kind: 'unit', key: `u${unit.id}`, itemId, productId, unitId: unit.id, code: unit.code, name });
+        targets.push({
+          kind: 'unit',
+          key: `u${unit.id}`,
+          itemId,
+          productId,
+          unitId: unit.id,
+          code: unit.code,
+          name,
+          openReport: unit.open_incident_report ?? null,
+        });
       }
       continue;
     }
@@ -111,14 +123,18 @@ export function cajonProblem(target: ReturnTarget, cajon: ScannedCajon, loanStor
   return null;
 }
 
-/** Entradas que aún no se pueden enviar: devueltas (no extraviadas) sin cajón escaneado. */
+/** Condiciones que no llevan cajón: lo extraviado y lo que va a mantención. */
+export const needsNoCajon = (condition: ReturnCondition) => condition === 'extraviado' || condition === 'mantencion';
+
+/** Entradas que aún no se pueden enviar: devueltas sin cajón escaneado (salvo las que no lo llevan). */
 export function missingCajon(entries: ReturnEntry[]): ReturnEntry[] {
-  return entries.filter((e) => e.condition !== 'extraviado' && e.cajon === null);
+  return entries.filter((e) => !needsNoCajon(e.condition) && e.cajon === null);
 }
 
 /**
  * Arma el cuerpo de `POST /api/loans/checkin`: una fila por ítem y condición. El detalle de los
- * daños va en `general_notes` (el backend no guarda notas por ítem).
+ * daños va en `general_notes` (el backend no guarda notas por ítem) y, en lo que va a mantención,
+ * también en `units[].notes` (nota técnica de la mantención).
  */
 export function buildCheckinPayload(loanId: number, entries: ReturnEntry[], generalNotes: string): LoanCheckinPayload {
   const rows = new Map<string, LoanCheckinItem>();
@@ -126,14 +142,20 @@ export function buildCheckinPayload(loanId: number, entries: ReturnEntry[], gene
   for (const entry of entries) {
     const { target, condition, cajon } = entry;
     const key = `${target.itemId}:${condition}`;
+    const toMaintenance = condition === 'mantencion';
     const base: LoanCheckinItem = rows.get(key) ?? {
       item_id: target.itemId,
-      condition,
+      condition: toMaintenance ? 'dañado' : condition,
       ...(condition === 'dañado' ? { damaged: true } : {}),
+      ...(toMaintenance ? { send_to_maintenance: true } : {}),
     };
 
     if (target.kind === 'unit') {
-      base.units = [...(base.units ?? []), { id: target.unitId, ...(cajon ? { cajon_id: cajon.id } : {}) }];
+      const notes = toMaintenance ? entry.notes.trim() : '';
+      base.units = [
+        ...(base.units ?? []),
+        { id: target.unitId, ...(cajon ? { cajon_id: cajon.id } : {}), ...(notes ? { notes } : {}) },
+      ];
     } else if (cajon) {
       base.cajon_id = cajon.id;
     }
@@ -141,8 +163,11 @@ export function buildCheckinPayload(loanId: number, entries: ReturnEntry[], gene
   }
 
   const damageNotes = entries
-    .filter((e) => e.condition === 'dañado' && e.notes.trim())
-    .map((e) => `Dañado ${e.target.name}${e.target.kind === 'unit' ? ` (${e.target.code})` : ''}: ${e.notes.trim()}`);
+    .filter((e) => (e.condition === 'dañado' || e.condition === 'mantencion') && e.notes.trim())
+    .map((e) => {
+      const label = e.condition === 'mantencion' ? 'A mantención' : 'Dañado';
+      return `${label} ${e.target.name}${e.target.kind === 'unit' ? ` (${e.target.code})` : ''}: ${e.notes.trim()}`;
+    });
   const notes = [generalNotes.trim(), ...damageNotes].filter(Boolean).join('\n');
 
   return {

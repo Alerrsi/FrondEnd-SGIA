@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowDownLeft,
   ArrowUpRight,
   Barcode,
   CheckCircle2,
+  ChevronRight,
   Clock,
   History,
   Layers,
@@ -13,8 +14,10 @@ import {
   Trash2,
   User,
   Volume2,
+  X,
 } from 'lucide-react';
 import {
+  fetchEquipmentUnitByCode,
   useCheckoutLoan,
   useLoans,
   useProducts,
@@ -30,6 +33,7 @@ import {
 } from '@/features/estudiantes/lib/student-borrower';
 import { CareerSelect } from '@/components/shared/career-select';
 import { LoanCheckinPanel } from '@/features/prestamos/components/loan-checkin-panel';
+import { UNIT_STATUS_LABELS } from '@/features/inventario/components/unidad-status-badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { apiErrorToMessage } from '@/lib/api-error';
@@ -49,6 +53,11 @@ interface ScannedCheckoutItem {
   producto: Producto;
   barcode: string;
   cantidad: number;
+  /**
+   * Unidades elegidas al escanear su código (`EQP-II-000006-01`): la cantidad es cuántas son. Vacío si se
+   * escaneó el código general: el backend asigna cualquier unidad disponible. Una línea no mezcla ambos.
+   */
+  units: Array<{ id: number; code: string }>;
 }
 
 export default function MostradorPrestamosPage() {
@@ -66,6 +75,14 @@ export default function MostradorPrestamosPage() {
   const [room, setRoom] = useState('');
   const [barcodeInput, setBarcodeInput] = useState('');
   const [scannedItems, setScannedItems] = useState<ScannedCheckoutItem[]>([]);
+  // Líneas con unidades elegidas desplegadas (como en Inventario): con muchas unidades la tabla no se llena de códigos.
+  const [expandedLines, setExpandedLines] = useState<Set<number>>(() => new Set());
+  const toggleLine = (productId: number) =>
+    setExpandedLines((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(productId)) next.add(productId);
+      return next;
+    });
   const [soundEnabled, setSoundEnabled] = useState(true);
 
   const barcodeInputRef = useRef<HTMLInputElement>(null);
@@ -105,6 +122,42 @@ export default function MostradorPrestamosPage() {
     }
   };
 
+  const scanFailed = (message: string) => {
+    if (soundEnabled) playScannerBeep('error');
+    toast.error(message);
+    setBarcodeInput('');
+  };
+
+  /** Código de una unidad (`EQP-II-000006-01`): se presta esa unidad en particular. */
+  const addScannedUnit = async (rawCode: string) => {
+    let unit;
+    try {
+      unit = await fetchEquipmentUnitByCode(rawCode);
+    } catch {
+      return scanFailed(`Código no identificado en inventario: ${rawCode}`);
+    }
+    const producto = products.find((p) => p.id === unit.product_id);
+    if (!producto) return scanFailed(`El producto de la unidad ${unit.code} no está en el inventario del pañol.`);
+    if (unit.status !== 'disponible') {
+      return scanFailed(`La unidad ${unit.code} no se puede prestar: está ${UNIT_STATUS_LABELS[unit.status].toLowerCase()}.`);
+    }
+    const line = scannedItems.find((it) => it.producto.id === producto.id);
+    if (line && line.units.length === 0) {
+      return scanFailed(`${producto.nombre} ya está por cantidad (código general): quita esa línea para elegir unidades.`);
+    }
+    if (line?.units.some((u) => u.id === unit.id)) return scanFailed(`La unidad ${unit.code} ya está en la lista.`);
+
+    const picked = { id: unit.id, code: unit.code };
+    setScannedItems((prev) =>
+      line
+        ? prev.map((it) => (it.producto.id === producto.id ? { ...it, units: [...it.units, picked], cantidad: it.units.length + 1 } : it))
+        : [...prev, { producto, barcode: producto.codigoBarras || unit.code, cantidad: 1, units: [picked] }],
+    );
+    if (soundEnabled) playScannerBeep('success');
+    toast.success(`Unidad agregada: ${producto.nombre} (${unit.code})`);
+    setBarcodeInput('');
+  };
+
   const processBarcodeScanned = (rawCode: string) => {
     if (!rawCode) return;
 
@@ -116,9 +169,12 @@ export default function MostradorPrestamosPage() {
     );
 
     if (!foundProduct) {
-      if (soundEnabled) playScannerBeep('error');
-      toast.error(`Código no identificado en inventario: ${rawCode}`);
-      setBarcodeInput('');
+      void addScannedUnit(rawCode);
+      return;
+    }
+
+    if (scannedItems.some((it) => it.producto.id === foundProduct.id && it.units.length > 0)) {
+      scanFailed(`${foundProduct.nombre} ya tiene unidades elegidas: escanea el código de la unidad (con sufijo -01, -02…).`);
       return;
     }
 
@@ -141,6 +197,7 @@ export default function MostradorPrestamosPage() {
           producto: foundProduct,
           barcode: rawCode,
           cantidad: 1,
+          units: [],
         },
       ];
     });
@@ -161,6 +218,17 @@ export default function MostradorPrestamosPage() {
           return it;
         })
         .filter(Boolean) as ScannedCheckoutItem[],
+    );
+  };
+
+  /** Quita una unidad elegida; si era la última, la línea completa. */
+  const handleRemoveUnit = (productId: number, unitId: number) => {
+    setScannedItems((prev) =>
+      prev.flatMap((it) => {
+        if (it.producto.id !== productId) return [it];
+        const units = it.units.filter((u) => u.id !== unitId);
+        return units.length > 0 ? [{ ...it, units, cantidad: units.length }] : [];
+      }),
     );
   };
 
@@ -200,6 +268,7 @@ export default function MostradorPrestamosPage() {
           barcode: it.barcode,
           product_id: it.producto.id,
           quantity: it.cantidad,
+          ...(it.units.length > 0 ? { unit_ids: it.units.map((u) => u.id) } : {}),
         })),
         notes:
           borrowerMode === 'docente' && docenteName.trim()
@@ -518,10 +587,29 @@ export default function MostradorPrestamosPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {scannedItems.map((item) => (
-                      <tr key={item.producto.id} className={ROW_CLASS}>
+                    {scannedItems.map((item) => {
+                      const expanded = expandedLines.has(item.producto.id);
+                      return (
+                      <Fragment key={item.producto.id}>
+                      <tr className={ROW_CLASS}>
                         <td className={`${TD_CLASS} ${STICKY_COL_CLASS}`}>
-                          <span className={CODE_CHIP_CLASS}>{item.barcode}</span>
+                          {item.units.length > 0 ? (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => toggleLine(item.producto.id)}
+                                aria-expanded={expanded}
+                                aria-label={`${expanded ? 'Ocultar' : 'Ver'} unidades de ${item.producto.nombre}`}
+                                title={expanded ? 'Ocultar unidades' : 'Ver unidades'}
+                                className={ICON_BUTTON_CLASS}
+                              >
+                                <ChevronRight aria-hidden="true" className={cn('h-4 w-4', expanded && 'rotate-90')} />
+                              </button>
+                              <span className={CODE_CHIP_CLASS}>{item.barcode}</span>
+                            </div>
+                          ) : (
+                            <span className={CODE_CHIP_CLASS}>{item.barcode}</span>
+                          )}
                         </td>
                         <td className={`${TD_CLASS} font-medium text-zinc-900 dark:text-zinc-100`}>
                           {item.producto.nombre}
@@ -532,6 +620,11 @@ export default function MostradorPrestamosPage() {
                             : 'Pañol'}
                         </td>
                         <td className={`${TD_CLASS} text-center`}>
+                          {item.units.length > 0 ? (
+                            <span className="font-mono font-medium" title="Unidades elegidas: escanea otra para sumarla">
+                              {item.cantidad}
+                            </span>
+                          ) : (
                           <div className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-zinc-50 p-0.5 dark:border-zinc-800 dark:bg-zinc-950">
                             <button
                               type="button"
@@ -551,6 +644,7 @@ export default function MostradorPrestamosPage() {
                               <Plus aria-hidden="true" className="h-3 w-3" />
                             </button>
                           </div>
+                          )}
                         </td>
                         <td className={`${TD_CLASS} text-right`}>
                           <button
@@ -564,7 +658,31 @@ export default function MostradorPrestamosPage() {
                           </button>
                         </td>
                       </tr>
-                    ))}
+                      {expanded && (
+                        <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950/40">
+                          <td colSpan={5} className="px-4 py-2 pl-12">
+                            <ul aria-label={`Unidades de ${item.producto.nombre}`} className="flex flex-wrap gap-1.5">
+                              {item.units.map((u) => (
+                                <li key={u.id} className={cn(CODE_CHIP_CLASS, 'inline-flex items-center gap-1')}>
+                                  {u.code}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveUnit(item.producto.id, u.id)}
+                                    aria-label={`Quitar la unidad ${u.code}`}
+                                    title="Quitar unidad"
+                                    className="-mr-0.5 flex h-4 w-4 cursor-pointer items-center justify-center rounded-sm text-zinc-500 hover:bg-zinc-200 hover:text-danger pointer-coarse:h-8 pointer-coarse:w-8 dark:hover:bg-zinc-800"
+                                  >
+                                    <X aria-hidden="true" className="h-3 w-3" />
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               )}

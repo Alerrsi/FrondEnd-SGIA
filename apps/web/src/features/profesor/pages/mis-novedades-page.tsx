@@ -145,6 +145,7 @@ export default function MisNovedadesPage() {
 
       <NewIncidentDialog
         open={formOpen}
+        showMyLoans
         onClose={() => setFormOpen(false)}
         onCreated={(code) =>
           toast.success(

@@ -26,7 +26,7 @@ export function OpenMaintenanceDialog({
   onClose,
   onOpened,
 }: {
-  unit: EquipmentUnit | null;
+  unit: Pick<EquipmentUnit, 'id' | 'code'> | null;
   /** Informe de novedades de origen, si el flujo parte desde uno. */
   incidentReportId?: number;
   onClose: () => void;

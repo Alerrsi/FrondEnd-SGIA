@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FilePicker } from '@/components/ui/file-picker';
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,6 +12,7 @@ import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogCloseButton, DialogFooter } from "@/components/ui/dialog";
+import { MyLoanedUnitsSelect } from "@/features/profesor/components/my-loaned-units-select";
 import { SignaturePad } from "@/features/profesor/components/signature-pad";
 import {
   incidentFormSchema,
@@ -30,11 +31,22 @@ const inputClasses =
 const labelClasses = FIELD_LABEL_CLASS;
 const errorClasses = "mt-1 text-xs text-danger";
 
+/**
+ * Datos que llegan ya puestos (devolución del pañol). Con `reported_for` se muestra «A nombre de»:
+ * el pañol informa por quien pidió, p. ej. un alumno, que no tiene cuenta.
+ */
+export type IncidentPrefill = Partial<
+  Pick<IncidentFormValues, "equipment_code" | "subject" | "location_id" | "reported_for">
+>;
+
 interface NewIncidentDialogProps {
   open: boolean;
   onClose: () => void;
   onCreated: (code: string | null | undefined) => void;
   subjectLabel?: string;
+  prefill?: IncidentPrefill;
+  /** Docente: lista sus equipos prestados para elegir el del informe. */
+  showMyLoans?: boolean;
 }
 
 /** Informe de novedades de docentes y pañoleros (réplica del formulario en papel). */
@@ -43,8 +55,18 @@ export function NewIncidentDialog({
   onClose,
   onCreated,
   subjectLabel = "Asignatura",
+  prefill,
+  showMyLoans = false,
 }: NewIncidentDialogProps) {
   const create = useCreateIncidentReport();
+  const startValues = useMemo(
+    () => ({
+      ...initialIncidentValues(),
+      ...Object.fromEntries(Object.entries(prefill ?? {}).filter(([, v]) => v !== undefined)),
+    }),
+    [prefill],
+  );
+  const onBehalf = prefill?.reported_for !== undefined;
   const locations = (useLocations({ per_page: 100 }).data?.data ?? []).filter((l) =>
     INCIDENT_LOCATION_TYPES.includes(l.tipo),
   );
@@ -58,17 +80,19 @@ export function NewIncidentDialog({
     formState: { errors, isDirty },
   } = useForm<IncidentFormValues>({
     resolver: zodResolver(incidentFormSchema),
-    defaultValues: initialIncidentValues(),
+    // Con lo precargado desde el inicio: el `<select>` de sala no toma un valor puesto después por `reset`.
+    defaultValues: startValues,
   });
 
   useEffect(() => {
     if (open) {
-      reset(initialIncidentValues());
-      setLookupCode(undefined);
+      reset(startValues);
+      setLookupCode(prefill?.equipment_code || undefined);
     }
-  }, [open, reset]);
+  }, [open, reset, startValues, prefill]);
 
   const problems = watch("problems");
+  const locationId = watch("location_id");
   // Vista previa del equipo al salir del campo; si es un insumo (404) se envía igual.
   const [lookupCode, setLookupCode] = useState<string | undefined>();
   const unit = useEquipmentUnitByCode(lookupCode);
@@ -131,6 +155,28 @@ export function NewIncidentDialog({
           </div>
         </div>
 
+        {onBehalf && (
+          <div>
+            <label htmlFor="inc-reported-for" className={labelClasses}>
+              A nombre de (alumno o docente que pidió el equipo)
+            </label>
+            <input
+              id="inc-reported-for"
+              {...register("reported_for")}
+              aria-invalid={Boolean(errors.reported_for) || undefined}
+              disabled={pending}
+              className={`${inputClasses} mt-1.5`}
+            />
+            {errors.reported_for ? (
+              <p className={errorClasses}>{errors.reported_for.message}</p>
+            ) : (
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                Quien pidió firma abajo; queda registrado que lo ingresaste tú.
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="inc-location" className={labelClasses}>
@@ -138,6 +184,8 @@ export function NewIncidentDialog({
             </label>
             <select
               id="inc-location"
+              // Controlado: las salas llegan después de abrir y la precargada debe quedar elegida.
+              value={Number.isFinite(locationId) ? String(locationId) : ""}
               {...register("location_id", {
                 setValueAs: (v) =>
                   v === "" || v == null ? Number.NaN : Number(v),
@@ -158,6 +206,18 @@ export function NewIncidentDialog({
             )}
           </div>
           <div>
+            {showMyLoans && (
+              <div className="mb-3">
+                <MyLoanedUnitsSelect
+                  value={watch("equipment_code") ?? ""}
+                  disabled={pending}
+                  onSelect={(code) => {
+                    setValue("equipment_code", code, { shouldDirty: true });
+                    setLookupCode(code || undefined);
+                  }}
+                />
+              </div>
+            )}
             <label htmlFor="inc-code" className={labelClasses}>
               Código del equipo (opcional)
             </label>

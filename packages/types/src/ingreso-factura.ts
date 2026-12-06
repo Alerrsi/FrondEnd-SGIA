@@ -52,6 +52,8 @@ export interface InvoiceIntake {
   /** Compra anterior: no descontó presupuesto (docs/facturas-anteriores.md). */
   is_historical?: boolean;
   historical_reason?: string | null;
+  /** Por qué se anuló (obligatoria al anular); también queda en auditoría. */
+  cancellation_reason?: string | null;
   annual_budget?: AnnualBudget;
   /** Respuesta de confirm/GET (contrato): OC asociada y si hubo vínculo. */
   purchase?: { code: string | null; status: string } | null;

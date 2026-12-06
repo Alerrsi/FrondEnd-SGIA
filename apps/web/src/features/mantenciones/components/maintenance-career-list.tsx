@@ -16,9 +16,9 @@ const SEGMENTS: { key: string; label: string; className: string; count: (c: Main
 
 const barTotal = (c: MaintenanceCareerSummary) => c.total + c.due;
 
-const ROW_CLASS =
+export const ROW_CLASS =
   'relative flex w-full flex-col gap-1.5 px-3 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent pointer-coarse:py-3';
-const SELECTED_CLASS = 'bg-accent-soft before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-accent';
+export const SELECTED_CLASS = 'bg-accent-soft before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-accent';
 
 export interface MaintenanceCareerListProps {
   careers: MaintenanceCareerSummary[];

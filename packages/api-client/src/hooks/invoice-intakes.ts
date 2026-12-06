@@ -84,8 +84,8 @@ export function useConfirmInvoiceIntake() {
 
 export function useCancelInvoiceIntake() {
   const queryClient = useQueryClient();
-  return useMutation<InvoiceIntake, Error, number>({
-    mutationFn: cancelInvoiceIntake,
+  return useMutation<InvoiceIntake, Error, { id: number; reason: string }>({
+    mutationFn: ({ id, reason }) => cancelInvoiceIntake(id, reason),
     onSuccess: () => invalidateAfterStockChange(queryClient),
   });
 }

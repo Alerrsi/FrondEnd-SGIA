@@ -8,6 +8,7 @@ import { ExportExcelButton } from '@/components/shared/export-excel-button';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/context/auth-context';
 import { canDo } from '@/features/auth/types/roles';
+import { flowStepFor } from '@/features/compras/lib/purchase-flow';
 import { PurchaseRequestFormDialog } from '@/features/solicitudes-compra/components/purchase-request-form-dialog';
 import { PurchaseRequestsTable } from '@/features/solicitudes-compra/components/purchase-requests-table';
 import { PURCHASE_REQUEST_STATUS_LABEL } from '@/features/solicitudes-compra/lib/purchase-request-status';
@@ -71,6 +72,9 @@ export default function SolicitudesCompraPage() {
       r.status === PurchaseRequestStatus.APROBADA ||
       r.status === PurchaseRequestStatus.COTIZADA,
   ).length;
+
+  // Filtrada por una etapa del flujo, la página se titula con esa etapa (así se llega desde el hub).
+  const stage = flowStepFor(status);
 
   const openRequest = (r: { id: number }) => navigate(`/compras/solicitudes/${r.id}`);
 
@@ -162,8 +166,12 @@ export default function SolicitudesCompraPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         icon={ClipboardCheck}
-        title="Solicitudes de compra"
-        description="Solicitud → aprobación → envío por áreas → cotizaciones (mín. 3) → OC → factura."
+        title={stage ? `Etapa ${stage.number} · ${stage.title}` : 'Solicitudes de compra'}
+        description={
+          stage
+            ? `Solicitudes ${stage.pendingLabel}. ${stage.description}`
+            : 'Solicitud → aprobación → envío por áreas → cotizaciones (mín. 3) → OC → factura.'
+        }
         actions={
           <>
             <ExportExcelButton

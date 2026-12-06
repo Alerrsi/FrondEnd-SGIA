@@ -17,7 +17,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { useOptionalAuth } from '@/features/auth/context/auth-context';
 import { formatDate, formatDateOnly } from '@/features/compras/lib/format';
+import { IncidentMaintenanceAction } from '@/features/novedades/components/incident-maintenance-action';
 import { AuthenticatedImage } from '@/features/novedades/components/authenticated-image';
 import { IncidentStatusBadge } from '@/features/novedades/components/incident-status-badge';
 import { INCIDENT_TRANSITION_LABELS } from '@/features/novedades/lib/incident-labels';
@@ -35,11 +37,14 @@ interface IncidentDetailSheetProps {
 
 const sectionClasses = 'rounded-md border border-zinc-200 dark:border-zinc-800 p-3 space-y-1.5';
 const headingClasses = SECTION_LABEL_CLASS;
+/** Igual que IncidentReport::FINAL_STATUSES del backend. */
+const FINAL_STATUSES: IncidentStatus[] = ['reparado', 'dado_de_baja', 'resuelto', 'descartado'];
 
 /** Detalle de un informe de novedades; los botones de estado salen de `allowed_transitions`. */
 export function IncidentDetailSheet({ reportId, onClose, readOnly = false }: IncidentDetailSheetProps) {
   const { data: report, isLoading } = useIncidentReport(reportId ?? undefined);
   const updateStatus = useUpdateIncidentReportStatus();
+  const canMaintain = useOptionalAuth()?.user?.rol === 'PAN-01' && !readOnly;
 
   const loadSignature = useCallback(
     () => downloadIncidentReportSignature(reportId as number),
@@ -203,6 +208,10 @@ export function IncidentDetailSheet({ reportId, onClose, readOnly = false }: Inc
                   <FileDown aria-hidden="true" className="h-4 w-4" />
                   Descargar PDF
                 </Button>
+              )}
+
+              {canMaintain && report.equipment_unit && !FINAL_STATUSES.includes(report.status) && (
+                <IncidentMaintenanceAction reportId={report.id} unit={report.equipment_unit} />
               )}
 
               {!readOnly && (report.allowed_transitions ?? []).length > 0 && (

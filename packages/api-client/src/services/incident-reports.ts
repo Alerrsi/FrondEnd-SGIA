@@ -103,6 +103,7 @@ export async function createIncidentReport(
     if (rest.suggestion) form.append('suggestion', rest.suggestion);
     form.append('signature', rest.signature);
     if (rest.equipment_code) form.append('equipment_code', rest.equipment_code);
+    if (rest.reported_for) form.append('reported_for', rest.reported_for);
     // En móvil es un `File` de `expo-file-system`: el `fetch` de Expo rechaza `{ uri, name, type }`.
     if (photo) form.append('evidence_photo', photo as Blob);
     if (attachment) form.append('attachment', attachment);

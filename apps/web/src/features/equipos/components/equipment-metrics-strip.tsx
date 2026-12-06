@@ -3,49 +3,32 @@ import type { Equipo } from '@sgia/types';
 import { Cell } from '@/components/ui/cell';
 import { CellGrid } from '@/components/ui/cell-grid';
 import { Metric } from '@/components/ui/metric';
-import { calculateEquipmentLifeCycle } from '../utils/lifecycle';
+
+const nf = new Intl.NumberFormat('es-CL');
 
 interface EquipmentMetricsStripProps {
   equipos: Equipo[];
+  /** Unidades con la mantención vencida (la misma cifra que Mantenciones; `undefined` mientras carga). */
+  due: number | undefined;
 }
 
-export function EquipmentMetricsStrip({ equipos }: EquipmentMetricsStripProps) {
-  const total = equipos.length;
-
-  const operativos = equipos.filter(
-    (e) => (e.estado ?? e.status ?? 'operativo') === 'operativo',
-  ).length;
-
-  const enMantencion = equipos.filter(
-    (e) =>
-      (e.estado ?? e.status) === 'en_mantencion' ||
-      (e.estado ?? e.status) === 'critico',
-  ).length;
-
-  const obsolescenciaProxima = equipos.filter((e) => {
-    const pDate = e.purchase_date ?? e.specs?.purchase_date;
-    const lYears = e.lifespan_years ?? e.specs?.lifespan_years;
-    const { isCritical } = calculateEquipmentLifeCycle(pDate, lYears);
-    return isCritical;
-  }).length;
+/** Franja de cifras con el formato de Mantenciones: neutras y por unidad, 2 × 2 en el teléfono. */
+export function EquipmentMetricsStrip({ equipos, due }: EquipmentMetricsStripProps) {
+  const sum = (key: keyof NonNullable<Equipo['unidades']>) => equipos.reduce((n, e) => n + (e.unidades?.[key] ?? 0), 0);
 
   return (
-    <CellGrid columns={4} aria-label="Resumen de equipos">
-      <Cell>
-        <Metric label="Total equipos" value={total} />
+    <CellGrid columns={4} aria-label="Resumen de equipos" className="max-sm:grid-cols-2">
+      <Cell className="py-3">
+        <Metric label="Equipos" value={nf.format(equipos.length)} />
       </Cell>
-      <Cell>
-        <Metric label="En operación" value={operativos} tone={operativos > 0 ? 'success' : 'neutral'} />
+      <Cell className="py-3">
+        <Metric label="Unidades disponibles" value={nf.format(sum('disponibles'))} />
       </Cell>
-      <Cell>
-        <Metric label="En mantención / taller" value={enMantencion} tone={enMantencion > 0 ? 'warning' : 'neutral'} />
+      <Cell className="py-3">
+        <Metric label="Unidades en mantención" value={nf.format(sum('enMantencion'))} />
       </Cell>
-      <Cell>
-        <Metric
-          label="Obsolescencia próxima"
-          value={obsolescenciaProxima}
-          tone={obsolescenciaProxima > 0 ? 'danger' : 'neutral'}
-        />
+      <Cell className="py-3">
+        <Metric label="Mantención vencida" value={due === undefined ? '—' : nf.format(due)} />
       </Cell>
     </CellGrid>
   );

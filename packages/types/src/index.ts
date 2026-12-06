@@ -76,6 +76,7 @@ export type {
   LoanCheckinPayload,
   LoanCheckinItem,
   LoanCheckinUnit,
+  LoanedUnit,
   LoanReturnCondition,
   AprobarPrestamoPayload,
   RechazarPrestamoPayload,

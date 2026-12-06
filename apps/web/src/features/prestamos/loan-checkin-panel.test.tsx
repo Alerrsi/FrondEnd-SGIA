@@ -12,6 +12,10 @@ vi.mock('@sgia/api-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@sgia/api-client')>()),
   useCheckinLoan: () => ({ mutateAsync, isPending: false }),
   fetchCajonByCode: (code: string) => fetchCajonByCode(code),
+  // Formulario de novedades a nombre de quien pidió (se monta al pulsar «Registrar informe»).
+  useCreateIncidentReport: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useLocations: () => ({ data: { data: [{ id: 7, nombre: 'Lab Redes', tipo: 'sala' }] } }),
+  useEquipmentUnitByCode: () => ({ data: undefined, isError: false }),
 }));
 
 vi.mock('@/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
@@ -26,7 +30,9 @@ const CAJONES: Record<string, CajonEntity> = {
 const loan = {
   id: 164,
   codigo: 'REM-2026-IMZJWX',
-  solicitanteNombre: 'Docente Prueba',
+  solicitanteNombre: 'Pedro Alumno',
+  asignatura: 'Redes',
+  location_id: 7,
   estado: 'activo',
   storeroom_id: 1,
   items: [
@@ -36,7 +42,7 @@ const loan = {
       nombre: 'Proyector Epson',
       cantidad: 2,
       units: [
-        { id: 31, code: 'EQP-II-000031', status: 'prestado', returned_at: null },
+        { id: 31, code: 'EQP-II-000031', status: 'prestado', returned_at: null, open_incident_report: { id: 4, code: 'NV-2026-ABC123' } },
         { id: 32, code: 'EQP-II-000032', status: 'prestado', returned_at: null },
       ],
     },
@@ -117,15 +123,17 @@ describe('LoanCheckinPanel (devolución con escaneo)', () => {
     expect(within(screen.getByTestId('checkin-row-EQP-II-000032')).getByText('Pendiente')).toBeDefined();
   });
 
-  it('envía solo lo escaneado o marcado: unidad dañada, unidad extraviada e insumo pendiente', async () => {
+  it('envía solo lo escaneado o marcado: unidad a mantención (sin cajón), unidad extraviada e insumo pendiente', async () => {
     const user = userEvent.setup();
     const onDone = renderPanel();
 
+    // Escaneada y con cajón: al mandarla a mantención el cajón deja de importar.
     await scan(user, 'EQP-II-000031');
     await scan(user, 'PREDES-RACK-R1');
     const row31 = screen.getByTestId('checkin-row-EQP-II-000031');
     await waitFor(() => expect(within(row31).getByText('PREDES-RACK-R1')).toBeDefined());
-    await user.click(within(row31).getByRole('button', { name: /Dañado/ }));
+    await user.click(within(row31).getByRole('button', { name: 'Enviar EQP-II-000031 a mantención' }));
+    expect(within(row31).getByText('A mantención')).toBeDefined();
     await user.type(screen.getByLabelText('Detalle del daño de EQP-II-000031'), 'lente rayado');
     await user.click(screen.getByRole('button', { name: 'Marcar EQP-II-000032 como extraviado' }));
 
@@ -133,12 +141,45 @@ describe('LoanCheckinPanel (devolución con escaneo)', () => {
 
     expect(mutateAsync).toHaveBeenCalledWith({
       loan_id: 164,
-      general_notes: 'Dañado Proyector Epson (EQP-II-000031): lente rayado',
+      general_notes: 'A mantención Proyector Epson (EQP-II-000031): lente rayado',
       items: [
-        { item_id: 501, condition: 'dañado', damaged: true, units: [{ id: 31, cajon_id: 9 }] },
+        { item_id: 501, condition: 'dañado', send_to_maintenance: true, units: [{ id: 31, notes: 'lente rayado' }] },
         { item_id: 501, condition: 'extraviado', units: [{ id: 32 }] },
       ],
     });
     expect(onDone).toHaveBeenCalled();
+  });
+
+  it('manda a mantención sin escanear y avisa del informe de novedades abierto', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    const row31 = screen.getByTestId('checkin-row-EQP-II-000031');
+    expect(within(row31).getByRole('note').textContent).toContain('NV-2026-ABC123');
+    // Con informe abierto no se ofrece registrar otro; sin informe, sí.
+    expect(within(row31).queryByRole('button', { name: /Registrar informe/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Registrar informe de novedades de EQP-II-000032' })).toBeDefined();
+    // Los insumos no van a mantención.
+    expect(screen.queryByRole('button', { name: 'Enviar INS-IC-000015 a mantención' })).toBeNull();
+
+    await user.click(within(row31).getByRole('button', { name: 'Enviar EQP-II-000031 a mantención' }));
+    await user.click(screen.getByRole('button', { name: 'Registrar devolución (1)' }));
+
+    expect(mutateAsync).toHaveBeenCalledWith({
+      loan_id: 164,
+      items: [{ item_id: 501, condition: 'dañado', send_to_maintenance: true, units: [{ id: 31 }] }],
+    });
+  });
+
+  it('abre el informe de novedades ya lleno a nombre de quien pidió', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: 'Registrar informe de novedades de EQP-II-000032' }));
+
+    expect((await screen.findByLabelText(/A nombre de/) as HTMLInputElement).value).toBe('Pedro Alumno');
+    expect((screen.getByLabelText(/Código del equipo/) as HTMLInputElement).value).toBe('EQP-II-000032');
+    expect((screen.getByLabelText('Asignatura') as HTMLInputElement).value).toBe('Redes');
+    // La sala precargada (`location_id`) se verificó en el navegador: jsdom no refleja la opción elegida de este `<select>`.
   });
 });

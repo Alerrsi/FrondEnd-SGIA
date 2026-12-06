@@ -54,6 +54,10 @@ export interface Equipo {
   category?: string;
   ubicacion?: string;
   location?: string;
+  /** `career_id` del producto: agrupa la lista «Por carrera» de `/equipos`. */
+  careerId?: number | null;
+  /** Unidades por estado (contadores del producto); las prestadas no se cuentan. */
+  unidades?: { disponibles: number; enMantencion: number; baja: number };
   estado?: EquipmentStatus;
   status?: EquipmentStatus;
   purchase_date?: string | null;
@@ -165,6 +169,8 @@ export interface CreateIncidentReportPayload {
   attachment?: File | null;
   /** Código de unidad (equipos/maquetas) o código de barras de un insumo. */
   equipment_code?: string;
+  /** Solo `PAN-01`: nombre del alumno por quien informa (queda en `teacher_name`). */
+  reported_for?: string;
 }
 
 export interface IncidentReportQueryParams {
