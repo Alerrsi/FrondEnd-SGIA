@@ -1377,3 +1377,10 @@
 - **Problema:** para la defensa, el sitio de AWS es público: los botones «Entrar como» del login y la clave compilada en el JS (`VITE_DEMO_LOGIN_PASSWORD`) dejaban entrar a cualquiera. Además, cambiar de cuenta revocaba el token antes de probar la clave nueva: una clave equivocada cerraba la sesión.
 - **Qué cambia:** el login queda solo con correo y contraseña. El botón «Cambiar rol» lo ve el administrador; la primera vez pide la clave de demostración y la guarda solo en memoria (se olvida al recargar o cerrar sesión). `switchAccount` entra primero con la cuenta nueva y después revoca el token anterior; un 401 de `/login` ya no cierra la sesión.
 - **Verificación:** vitest, typecheck y lint web (ver commit).
+
+## Reportes: «Enviar por correo» y «Cambiar rol» por rol
+
+- **Fecha:** 2026-12-07
+- **Módulo:** `apps/web` (`features/reportes/pages/reportes-page.tsx`, `lib/subscription.ts` `emailPeriod`; `features/auth/lib/demo-accounts.ts`, `components/demo-role-switcher.tsx`), `packages/api-client` (`sendReportEmail`, `useSendReportEmail`, `useUsers` con `enabled`), `packages/types` (`SendReportEmailPayload`).
+- **Qué cambia:** en `/reportes`, junto a «Descargar Excel», **«Enviar por correo»** manda ya el reporte de la pantalla (mismos filtros y período) al correo del usuario (`POST /api/me/reports/email`), sin crear suscripción; se deshabilita si el servidor no tiene correo configurado. «Cambiar rol» encuentra cada cuenta por su rol (la más antigua de ese rol), así sigue funcionando si se cambia el correo de una cuenta de demostración.
+- **Verificación:** vitest web 749 (nuevos casos en `reportes-page.test.tsx` y `demo-role-switcher.test.tsx`), typecheck y lint web.

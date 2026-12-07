@@ -2,6 +2,7 @@ import type { ReportParams } from '@sgia/api-client';
 import type { ReportSubscription, ReportSubscriptionFrequency } from '@sgia/types';
 
 import type { ReportDefinition } from '../catalog';
+import { toLocalIsoDate } from './period';
 import type { ReportFilterValues } from './report-params';
 
 export const FREQUENCY_LABEL: Record<ReportSubscriptionFrequency, string> = {
@@ -85,4 +86,12 @@ export function describeFilters(
     described.push({ label: filter.label, text });
   }
   return described;
+}
+
+/** Período de «Enviar por correo»: el de la vista (`from`/`to`), el año del filtro o, en reportes «foto», hoy. */
+export function emailPeriod(params: ReportParams, today: Date): { from: string; to: string } {
+  if (params.from && params.to) return { from: String(params.from), to: String(params.to) };
+  if (params.year) return { from: `${params.year}-01-01`, to: `${params.year}-12-31` };
+  const day = toLocalIsoDate(today);
+  return { from: day, to: day };
 }

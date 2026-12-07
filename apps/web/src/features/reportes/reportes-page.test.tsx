@@ -95,6 +95,7 @@ describe('ReportesPage (BackEnd-SGIA/docs/centro-reportes.md)', () => {
     fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = new URL(String(input), 'http://x');
       if (url.pathname.endsWith('/me/report-downloads')) return json({ data: DOWNLOADS });
+      if (url.pathname.endsWith('/me/reports/email')) return json({ message: 'El reporte se envió a usuaria@ejemplo.cl.' });
       if (url.searchParams.get('preview') === '1') return json(PREVIEW);
       if (url.pathname.endsWith('/export')) {
         return new Response(new Blob(['PK'], { type: XLSX }), {
@@ -185,6 +186,23 @@ describe('ReportesPage (BackEnd-SGIA/docs/centro-reportes.md)', () => {
     expect(download.pathname).toBe(last.pathname);
     expect(download.search.slice(1)).toBe(withoutPreview.toString());
     expect(toast.success).toHaveBeenCalledWith('Excel descargado (con filtros)');
+  });
+
+  it('«Enviar por correo» manda el reporte de la pantalla con su período, sin el período en los filtros', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('REM-2026-AB12CD');
+
+    const button = screen.getByRole('button', { name: 'Enviar por correo' });
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+    await user.click(button);
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('El reporte se envió a usuaria@ejemplo.cl.'));
+    const call = fetchSpy.mock.calls.find((c: unknown[]) => String(c[0]).endsWith('/me/reports/email'))!;
+    const body = JSON.parse(String((call[1] as RequestInit).body));
+    expect(body).toMatchObject({ report_id: 'prestamos', path: '/loans/export?format=excel', from: '2026-07-01', to: '2026-12-31' });
+    expect(body.params).not.toHaveProperty('from');
+    expect(body.params).not.toHaveProperty('to');
   });
 
   it('el informe del período sin fechas no pide la vista previa ni deja descargar', async () => {

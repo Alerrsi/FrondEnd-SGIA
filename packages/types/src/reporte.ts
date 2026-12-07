@@ -39,6 +39,12 @@ export interface CreateReportSubscriptionPayload {
   frequency: ReportSubscriptionFrequency;
 }
 
+/** «Enviar por correo» desde /reportes: el reporte de la pantalla, una vez, con su período (`YYYY-MM-DD`). */
+export interface SendReportEmailPayload extends Omit<CreateReportSubscriptionPayload, 'frequency'> {
+  from: string;
+  to: string;
+}
+
 export interface UpdateReportSubscriptionPayload {
   frequency?: ReportSubscriptionFrequency;
   is_active?: boolean;

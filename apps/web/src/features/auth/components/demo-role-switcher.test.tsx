@@ -10,7 +10,9 @@ import { rememberDemoPassword } from '../lib/demo-accounts';
 
 const accounts = {
   'admin@sgia.cl': { id: 1, name: 'Admin', email: 'admin@sgia.cl', role: 'AD-01', is_active: true },
-  'director@sgia.cl': { id: 2, name: 'Director', email: 'director@sgia.cl', role: 'DIR-01', is_active: true },
+  // En la defensa el director usa su Gmail: «Cambiar rol» lo encuentra por rol (la cuenta más antigua), no por correo.
+  'dir.demo@ejemplo.cl': { id: 2, name: 'Director', email: 'dir.demo@ejemplo.cl', role: 'DIR-01', is_active: true },
+  'director2@sgia.cl': { id: 9, name: 'Directora 2', email: 'director2@sgia.cl', role: 'DIR-01', is_active: true },
   'panol@sgia.cl': { id: 3, name: 'Pañolero', email: 'panol@sgia.cl', role: 'PAN-01', is_active: true },
 };
 type Email = keyof typeof accounts;
@@ -29,6 +31,7 @@ function mockApi(start: Email) {
       current = accounts[body.email];
       return new Response(JSON.stringify({ token: `tok-${current.id}`, user: current }), { status: 200 });
     }
+    if (path.includes('/users')) return new Response(JSON.stringify({ data: Object.values(accounts) }), { status: 200 });
     return new Response(JSON.stringify({ data: current }), { status: 200 });
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -102,5 +105,6 @@ describe('DemoRoleSwitcher', () => {
 
     const logins = fetchMock.mock.calls.filter(([u]) => String(u).endsWith('/login'));
     expect(logins).toHaveLength(3);
+    expect(JSON.parse(String(logins[1]![1]!.body)).email).toBe('dir.demo@ejemplo.cl');
   });
 });

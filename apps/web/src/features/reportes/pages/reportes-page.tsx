@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, FileSpreadsheet, History, Mail } from 'lucide-react';
+import { Download, FileSpreadsheet, History, Mail, Send } from 'lucide-react';
 import {
   hasReportFilters,
   useExportReport,
   useReportPreview,
   useReportSubscriptions,
+  useSendReportEmail,
   type ReportParams,
 } from '@sgia/api-client';
 
@@ -29,7 +30,7 @@ import { SubscribeDialog } from '../components/subscribe-dialog';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { defaultPeriod, type PeriodValue } from '../lib/period';
 import { buildReportRequest, defaultFilterValues, type ReportFilterValues } from '../lib/report-params';
-import { FREQUENCY_LABEL, matchingSubscriptions, subscriptionParams } from '../lib/subscription';
+import { emailPeriod, FREQUENCY_LABEL, matchingSubscriptions, subscriptionParams } from '../lib/subscription';
 
 /** Espera tras el último cambio de filtros antes de pedir la vista previa (decisión 5). */
 export const PREVIEW_DEBOUNCE_MS = 400;
@@ -72,6 +73,7 @@ export default function ReportesPage() {
     enabled: Boolean(report) && !blocked && previewKey.path !== '',
   });
   const exportMutation = useExportReport();
+  const emailMutation = useSendReportEmail();
 
   const [subscriptionsOpen, setSubscriptionsOpen] = useState(false);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
@@ -109,6 +111,25 @@ export default function ReportesPage() {
       toast.error({ title: 'No se pudo exportar el Excel', description: apiErrorToMessage(error) });
     }
   };
+
+  // «Enviar por correo»: los mismos parámetros que «Descargar Excel», una vez y ya, al correo del usuario.
+  const handleEmail = async () => {
+    if (!report || blocked || !settled) return;
+    const { params } = previewKey;
+    try {
+      const res = await emailMutation.mutateAsync({
+        report_id: report.id,
+        title: report.title,
+        path: report.path,
+        params: subscriptionParams(report, params),
+        ...emailPeriod(params, today),
+      });
+      toast.success(res.message);
+    } catch (error) {
+      toast.error({ title: 'No se pudo enviar el reporte', description: apiErrorToMessage(error) });
+    }
+  };
+  const mailEnabled = subscriptions.data?.mail_enabled ?? true;
 
   const scopeText =
     preview.data?.info.find(([label]) => label === 'Alcance')?.[1] ?? (report ? reportScope(report, role) : '');
@@ -167,6 +188,17 @@ export default function ReportesPage() {
                   {existing.length > 0
                     ? `Suscrito · ${existing.map((s) => FREQUENCY_LABEL[s.frequency]).join(', ')}`
                     : 'Recibir por correo'}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void handleEmail()}
+                  disabled={Boolean(blocked) || !settled || !mailEnabled || emailMutation.isPending}
+                  aria-busy={emailMutation.isPending || undefined}
+                  title={mailEnabled ? 'Envía este reporte ahora a tu correo' : 'El envío por correo no está configurado en este servidor'}
+                >
+                  <Send aria-hidden="true" className="h-3.5 w-3.5" />
+                  {emailMutation.isPending ? 'Enviando…' : 'Enviar por correo'}
                 </Button>
                 <Button
                   variant="primary"

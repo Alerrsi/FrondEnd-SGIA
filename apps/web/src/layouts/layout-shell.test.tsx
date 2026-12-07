@@ -20,6 +20,7 @@ vi.mock('@/features/auth/context/auth-context', () => ({
 
 vi.mock('@sgia/api-client', () => ({
   usePendingLoans: () => ({ data: undefined, refetch: vi.fn() }),
+  useUsers: () => ({ data: undefined }),
   useChangePassword: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useTokens: () => ({ data: [], isLoading: false, isError: false }),
   useRevokeOtherTokens: () => ({ mutateAsync: vi.fn(), isPending: false }),

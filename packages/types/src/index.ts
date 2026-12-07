@@ -259,6 +259,7 @@ export type { AuditAction, AuditableType, AuditLog, AuditLogQueryParams } from '
 
 export type {
   CreateReportSubscriptionPayload,
+  SendReportEmailPayload,
   ReportSubscription,
   ReportSubscriptionFrequency,
   ReportSubscriptionList,

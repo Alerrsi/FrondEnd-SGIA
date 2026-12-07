@@ -1,6 +1,7 @@
 import type {
   CreateReportSubscriptionPayload,
   ReportSubscription,
+  SendReportEmailPayload,
   ReportSubscriptionList,
   UpdateReportSubscriptionPayload,
 } from '@sgia/types';
@@ -48,4 +49,9 @@ export async function deleteReportSubscription(id: number): Promise<void> {
 /** «Enviar ahora»: queda en cola (`202`) y manda el último período completo. */
 export async function sendReportSubscription(id: number): Promise<void> {
   await post<undefined, unknown>(`${BASE}/${id}/send`);
+}
+
+/** «Enviar por correo»: manda ya el reporte de la pantalla al correo del usuario, sin crear suscripción. */
+export async function sendReportEmail(payload: SendReportEmailPayload): Promise<{ message: string }> {
+  return post<SendReportEmailPayload, { message: string }>('/me/reports/email', payload);
 }

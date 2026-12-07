@@ -43,6 +43,7 @@ export {
   createReportSubscription,
   deleteReportSubscription,
   fetchReportSubscriptions,
+  sendReportEmail,
   sendReportSubscription,
   updateReportSubscription,
 } from './services/report-subscriptions';
@@ -51,6 +52,7 @@ export {
   useCreateReportSubscription,
   useDeleteReportSubscription,
   useReportSubscriptions,
+  useSendReportEmail,
   useSendReportSubscription,
   useUpdateReportSubscription,
 } from './hooks/report-subscriptions';

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Check, ChevronUp, Loader2, Users } from 'lucide-react';
+import { useUsers } from '@sgia/api-client';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogCloseButton, DialogFooter } from '@/components/ui/dialog';
@@ -15,7 +16,7 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { FIELD_LABEL_CLASS } from '@/components/ui/typography';
 import { useAuth } from '@/features/auth/context/auth-context';
 import { useDemoLogin } from '../hooks/use-demo-login';
-import { DEMO_ACCOUNTS, type DemoAccount } from '../lib/demo-accounts';
+import { accountsFromUsers, demoAccounts, rememberDemoAccounts, type DemoAccount } from '../lib/demo-accounts';
 
 /**
  * Botón flotante «Cambiar rol» para presentar el sistema (docs/accesos-demo.md). Lo ve el administrador; la
@@ -27,10 +28,18 @@ export function DemoRoleSwitcher() {
   const { enabled, hasPassword, pendingEmail, enterAs } = useDemoLogin();
   const [asking, setAsking] = useState<DemoAccount | null>(null);
   const { register, handleSubmit, reset, formState } = useForm<{ password: string }>();
+  // El administrador ve los usuarios: cada rol se resuelve a su cuenta real (p. ej. el director con su Gmail).
+  const isAdmin = user?.rol === 'AD-01';
+  const users = useUsers({ is_active: true, per_page: 100 }, { enabled: enabled && isAdmin });
+  const fromUsers = isAdmin && users.data ? accountsFromUsers(users.data.data) : undefined;
+  useEffect(() => {
+    if (fromUsers) rememberDemoAccounts(fromUsers);
+  }, [fromUsers]);
 
   if (!enabled || !user) return null;
 
-  const current = DEMO_ACCOUNTS.find((a) => a.email === user.email);
+  const accounts = fromUsers ?? demoAccounts();
+  const current = accounts.find((a) => a.email === user.email);
   const choose = (account: DemoAccount) => {
     if (hasPassword) void enterAs(account);
     else setAsking(account);
@@ -65,7 +74,7 @@ export function DemoRoleSwitcher() {
         <DropdownMenuContent side="top" align="end" className="w-60">
           <p className="px-2 py-1.5 text-xs text-zinc-500 dark:text-zinc-400">Entrar como (demostración)</p>
           <DropdownMenuSeparator />
-          {DEMO_ACCOUNTS.map((account) => {
+          {accounts.map((account) => {
             const isCurrent = account.email === user.email;
             return (
               <DropdownMenuItem key={account.email} disabled={isCurrent} onSelect={() => choose(account)}>

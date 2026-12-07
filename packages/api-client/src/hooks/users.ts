@@ -20,10 +20,11 @@ export const userKeys = {
   detail: (id: number) => ['users', 'detail', id] as const,
 };
 
-export function useUsers(params?: UserQueryParams) {
+export function useUsers(params?: UserQueryParams, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: userKeys.list(params),
     queryFn: () => fetchUsers(params),
+    enabled: options?.enabled ?? true,
   });
 }
 

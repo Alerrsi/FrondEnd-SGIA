@@ -4,6 +4,7 @@ import {
   createReportSubscription,
   deleteReportSubscription,
   fetchReportSubscriptions,
+  sendReportEmail,
   sendReportSubscription,
   updateReportSubscription,
 } from '../services/report-subscriptions';
@@ -50,4 +51,9 @@ export function useDeleteReportSubscription() {
 export function useSendReportSubscription() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: (id: number) => sendReportSubscription(id), onSuccess: invalidate });
+}
+
+/** «Enviar por correo» el reporte de la pantalla, una vez (no toca «Mis suscripciones»). */
+export function useSendReportEmail() {
+  return useMutation({ mutationFn: sendReportEmail });
 }

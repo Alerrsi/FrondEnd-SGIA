@@ -19,7 +19,7 @@ import type { Usuario } from '@sgia/types';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { tokenStorage } from '@/config/api';
-import { rememberDemoPassword } from '../lib/demo-accounts';
+import { rememberDemoAccounts, rememberDemoPassword } from '../lib/demo-accounts';
 import { isWebRole } from '../types/roles';
 
 interface AuthContextValue {
@@ -102,7 +102,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await apiLogout(tokenStorage);
     } finally {
-      rememberDemoPassword(undefined); // la clave de demostración no sobrevive al cierre de sesión
+      rememberDemoPassword(undefined); // la clave y las cuentas de demostración no sobreviven al cierre de sesión
+      rememberDemoAccounts(undefined);
       setToken(null);
       qc.setQueryData(authKeys.currentUser, null);
       qc.clear();

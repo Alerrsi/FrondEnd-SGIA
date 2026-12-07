@@ -17,7 +17,7 @@ Revisadas en diciembre de 2026 para el despliegue de la defensa: el sitio es pú
 | 3 | **Quién lo ve:** el administrador (AD-01). La primera vez pide la «Clave de demostración» y, si entra, la guarda **solo en memoria** de esa pestaña; desde ahí las otras cuentas también ven el botón y cambian sin escribirla. Se olvida al recargar o al cerrar sesión. En `vite dev` parte de `VITE_DEV_QUICK_LOGIN_PASSWORD` y no la pide. |
 | 4 | **La clave nunca va en el JavaScript publicado** (se retiró `VITE_DEMO_LOGIN_PASSWORD`). En el despliegue de AWS, `DemoSeeder` siembra todas las cuentas con `SEED_ADMIN_PASSWORD` (en `~/.config/sgia-aws/secrets.env`), que solo conoce quien despliega. |
 | 5 | **Cambio de cuenta sin perder la sesión:** `switchAccount` del `AuthProvider` entra primero con la cuenta nueva (`POST /api/login`, con un almacén temporal del token) y solo si funciona revoca el token anterior (`POST /api/logout`), guarda el nuevo y vacía la caché. Con una clave equivocada, la sesión actual sigue y el diálogo muestra el error: un 401 de `/login` ya no cierra la sesión (`packages/api-client/src/http.ts`). |
-| 6 | Cuentas fijas sembradas por `DemoSeeder`: `admin@sgia.cl`, `director@sgia.cl`, `panol@sgia.cl`, `docente@sgia.cl`. Sin endpoint nuevo en el backend. |
+| 6 | **Una cuenta por rol, encontrada por rol.** El administrador trae los usuarios activos (`GET /api/users`) y, por rol, usa la cuenta más antigua (la sembrada primero: `admin@`, `director@`, `panol@`, `docente@sgia.cl`), aunque se le haya cambiado el correo (en el sitio de la defensa el director usa su Gmail). La lista se recuerda en memoria como la clave; sin ella (vite dev, otras cuentas) se usan esos correos por defecto. |
 
 ## Componentes
 
