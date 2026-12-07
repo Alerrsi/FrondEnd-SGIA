@@ -82,7 +82,9 @@ describe('DemoRoleSwitcher', () => {
     const trigger = await screen.findByRole('button', { name: /cambiar rol/i });
     expect(trigger.textContent).toContain('Administrador');
     await user.click(trigger);
-    await user.click(screen.getByRole('menuitem', { name: /Director/ }));
+    expect(screen.getByText('Otras cuentas')).toBeDefined();
+    expect(screen.getByRole('menuitem', { name: /Directora 2/ })).toBeDefined();
+    await user.click(screen.getByRole('menuitem', { name: /dir\.demo@ejemplo\.cl/ }));
 
     // Clave equivocada: sigue en el diálogo y no se recuerda.
     await user.type(await screen.findByLabelText('Clave de demostración'), 'otra');
@@ -106,5 +108,22 @@ describe('DemoRoleSwitcher', () => {
     const logins = fetchMock.mock.calls.filter(([u]) => String(u).endsWith('/login'));
     expect(logins).toHaveLength(3);
     expect(JSON.parse(String(logins[1]![1]!.body)).email).toBe('dir.demo@ejemplo.cl');
+  });
+
+  it('con la clave ya escrita, R abre el menú y una tecla 1–4 entra con esa cuenta', async () => {
+    vi.stubEnv('DEV', false);
+    rememberDemoPassword('clave-demo');
+    localStorage.setItem('sgia_token', 'tok-1');
+    mockApi('admin@sgia.cl');
+    renderSwitcher();
+    const user = userEvent.setup();
+    await screen.findByRole('button', { name: /Admin, Administrador: cambiar rol/i });
+
+    await user.keyboard('r');
+    expect(await screen.findByText('Cambiar de cuenta (demostración) · teclas 1 a 4')).toBeDefined();
+    await user.keyboard('3');
+
+    expect(await screen.findByRole('button', { name: /Pañolero: cambiar rol/i })).toBeDefined();
+    expect(localStorage.getItem('sgia_token')).toBe('tok-3');
   });
 });

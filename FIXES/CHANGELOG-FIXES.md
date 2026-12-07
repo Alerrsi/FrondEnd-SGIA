@@ -1384,3 +1384,10 @@
 - **Módulo:** `apps/web` (`features/reportes/pages/reportes-page.tsx`, `lib/subscription.ts` `emailPeriod`; `features/auth/lib/demo-accounts.ts`, `components/demo-role-switcher.tsx`), `packages/api-client` (`sendReportEmail`, `useSendReportEmail`, `useUsers` con `enabled`), `packages/types` (`SendReportEmailPayload`).
 - **Qué cambia:** en `/reportes`, junto a «Descargar Excel», **«Enviar por correo»** manda ya el reporte de la pantalla (mismos filtros y período) al correo del usuario (`POST /api/me/reports/email`), sin crear suscripción; se deshabilita si el servidor no tiene correo configurado. «Cambiar rol» encuentra cada cuenta por su rol (la más antigua de ese rol), así sigue funcionando si se cambia el correo de una cuenta de demostración.
 - **Verificación:** vitest web 749 (nuevos casos en `reportes-page.test.tsx` y `demo-role-switcher.test.tsx`), typecheck y lint web.
+
+## «Cambiar rol» para la presentación: nombres, otras cuentas y teclado
+
+- **Fecha:** 2026-12-07
+- **Módulo:** `apps/web` (`features/auth/components/demo-role-switcher.tsx`, `lib/demo-accounts.ts`; `layouts/use-global-shortcuts.ts` exporta `isTyping`) — `docs/accesos-demo.md`
+- **Qué cambia:** el botón muestra iniciales, nombre y rol de quien está conectado (sin desenfoque ni sombra, como pide «Trazo»). El menú lista las cuatro cuentas principales con nombre, rol y correo, y «Otras cuentas» con el resto de los usuarios activos. `R` abre el menú y `1`–`4` cambian directo.
+- **Verificación:** vitest web 750 (casos nuevos de teclado y otras cuentas), typecheck y lint. Recorrido local en Chromium: `R` abre el menú, `2` entra como director sin pasar por el login; a 375 px el botón muestra nombre y rol.

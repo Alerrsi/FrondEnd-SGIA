@@ -75,8 +75,8 @@ describe('AppLayout Sidebar (REQ-DISEÑO)', () => {
       </MemoryRouter>,
     );
 
-    // Muestra el nombre legible del rol
-    expect(screen.getByText('Administrador')).toBeDefined();
+    // Muestra el nombre legible del rol en el panel lateral (el botón «Cambiar rol» también lo muestra)
+    expect(within(screen.getByRole('complementary')).getByText('Administrador')).toBeDefined();
 
     // NO debe mostrar el código técnico "AD-01"
     expect(screen.queryByText('AD-01')).toBeNull();
