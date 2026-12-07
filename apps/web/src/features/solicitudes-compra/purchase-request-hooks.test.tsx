@@ -4,6 +4,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   useApprovePurchaseRequest,
+  useCancelPurchaseRequest,
   useDeletePurchaseRequestQuotation,
   usePurchaseRequest,
   usePurchaseRequests,
@@ -230,6 +231,16 @@ describe('Hooks de solicitudes de compra (nuevo flujo)', () => {
     expect(String(mockFetch.mock.calls[0]?.[0])).toContain('/purchase-requests/9/quotations/70');
     expect(mockFetch.mock.calls[0]?.[1]?.method).toBe('DELETE');
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['purchase-requests'] });
+  });
+
+  it('useCancelPurchaseRequest refresca las alertas de stock para poder pedir de nuevo', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(ok({ data: { ...rawRequest, status: 'cancelada' } }));
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useCancelPurchaseRequest(), { wrapper });
+
+    await result.current.mutateAsync(9);
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['alerts'] });
   });
 
   it('useUploadPurchaseRequestOrder sube la OC e invalida presupuestos y compras', async () => {

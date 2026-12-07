@@ -34,7 +34,7 @@ export function CajonLlenoButton({ cajonId, codigo, lleno, compact = false }: Ca
   };
 
   const label = lleno ? `Quitar lleno del cajón ${codigo}` : `Marcar lleno el cajón ${codigo}`;
-  const iconClass = cn('h-3.5 w-3.5', update.isPending && 'animate-spin', compact && lleno && !update.isPending && 'text-info');
+  const iconClass = cn('h-3.5 w-3.5', update.isPending && 'animate-spin', compact && lleno && !update.isPending && 'text-warn');
 
   if (compact) {
     return (

@@ -14,7 +14,6 @@ import type {
 } from '@sgia/types';
 import {
   createProducto,
-  deleteProducto,
   extractFactura,
   fetchCriticalStockAlerts,
   fetchProduct,
@@ -105,14 +104,6 @@ export function useUpdateProductCondition() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: productKeys.all });
     },
-  });
-}
-
-export function useDeleteProducto() {
-  const queryClient = useQueryClient();
-  return useMutation<void, Error, number>({
-    mutationFn: (id) => deleteProducto(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: productKeys.all }),
   });
 }
 

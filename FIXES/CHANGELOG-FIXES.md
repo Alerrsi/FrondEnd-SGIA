@@ -1332,3 +1332,40 @@
 - **Verificación:** vitest web 743 aprobadas (nuevo caso en el mostrador); typecheck y lint web. En el navegador como pañolero: `EQP-II-000002-03` entra como unidad elegida y `EQP-II-000006-01` (proyector retirado de la demo) se rechaza por estar de baja. No se registró la entrega.
 - **Ajuste (mismo día): unidades plegadas.** Con muchas unidades elegidas la tabla se llenaba de códigos. Ahora la línea muestra el código general con un chevron (como Inventario) y las unidades se ven al desplegarla, en una fila aparte que hace salto de línea.
 - **Ajuste (mismo día): quitar una unidad.** Cada unidad desplegada tiene una × («Quitar la unidad …») que la saca de la lista y baja la cantidad; si era la última, se va la línea.
+
+## Inventario sin borrado de productos
+
+- **Fecha:** 2026-12-06
+- **Módulo:** `apps/web` (`inventario/pages/productos-list-page.tsx`, `inventario/components/inventario-table.tsx`, `auth/types/roles.ts`), `packages/api-client` (`products`). Rompe contrato: el backend quitó `DELETE /api/products/{id}` (`405`).
+- **Cambio:** un producto nunca se elimina, solo se desactiva (`PATCH /api/products/{id}/status`). Se quitaron el botón «Eliminar producto», su confirmación, el permiso `deleteProduct` y `deleteProducto`/`useDeleteProducto`.
+- **Verificación:** vitest de inventario, typecheck y lint web.
+
+## Marca, modelo y equipos montados en maquetas
+
+- **Fecha:** 2026-12-06
+- **Módulo:** `packages/types` (`producto.ts`, `unidad.ts`), `packages/api-client` (`units`, `room-map`), `apps/web` (`inventario/components/producto-form-dialog.tsx`, `maqueta-equipos-dialog.tsx`, `producto-unidades-panel.tsx`, `unidad-status-badge.tsx`, `reportes/catalog.ts`). Contrato en `BackEnd-SGIA/docs/maqueta-componentes.md`.
+- **Cambio:** el formulario de producto tiene «Marca» y «Modelo» (opcionales, `brand`/`model`); salen en las fichas PDF. Nuevo estado de unidad «En maqueta». En la ficha de una maqueta, cada unidad tiene «Equipos de la maqueta»: lista los equipos montados (con marca y modelo) para quitarlos y busca unidades de equipo disponibles para montarlas (`POST/DELETE /api/equipment-units/{id}/components`). La tabla de unidades muestra en qué maqueta está un equipo montado.
+- **Verificación:** vitest web 748 + 3 nuevas (`maqueta-equipos-dialog.test.tsx`); typecheck y lint web. En el navegador como director: marca Fluke y modelo 1507 guardados en el Megóhmetro; montado `EQP-TAR-000004-01` en `MAQ-ISD-000001-01` (quedó en el cajón de la maqueta y en su hoja de vida) y quitado de nuevo.
+- **Ajuste (mismo día): formulario por tipo e insumos en maquetas.** El alta empieza eligiendo el tipo (tarjetas Insumo / Equipo / Maqueta) y los campos cambian: insumo con marca, modelo, código de barra, código de activo, Oracle y stock; equipo con marca, modelo, Oracle y unidades a crear (sin código de barra: lo llevan sus unidades); maqueta sin marca, modelo, Oracle ni stock mínimo (las construye INACAP) y con «Maquetas a crear»: una tarjeta por maqueta, cada una con sus equipos (unidades disponibles, una unidad elegida no se ofrece en las otras) e insumos con cantidad (`units[i].component_unit_ids` y `units[i].supplies`). La ficha de cada unidad de maqueta pasa a «Equipos e insumos de la maqueta» (`POST/DELETE /api/equipment-units/{id}/supplies`: el insumo sale del stock y vuelve al quitarlo). Componentes nuevos: `maqueta-piezas-picker.tsx`, `maqueta-piezas-list.tsx`, `maquetas-a-crear.tsx`. Verificación: vitest web 750 (nuevos `producto-form-tipos.test.tsx` y el diálogo con insumos), typecheck y lint; en el navegador se armaron dos maquetas con equipo e insumo sin guardar (la segunda no ofrece el equipo de la primera).
+- **Ajuste (mismo día): insumos gastados y código de activo por unidad.** Al quitar un insumo de una maqueta se elige «Volver al stock» o «Se gastaron» (`QuitarInsumoDialog`; `POST /api/equipment-units/{id}/supplies/{supplyId}/remove` con `outcome`), y queda en la hoja de vida. El código de activo pasa a ser solo de equipos y maquetas: se quitó del formulario de insumos y del alta rápida desde factura; el alta de un equipo lo asigna a todas sus unidades (-01, -02) y cada tarjeta de «Maquetas a crear» tiene el suyo (`units[i].codigo_activo`). Verificación: vitest web 750, typecheck y lint; en el navegador el campo aparece en equipo y en cada maqueta, no en insumo.
+
+## Préstamos en curso (cola, aceptados, entregados y por devolver)
+
+- **Fecha:** 2026-12-06
+- **Módulo:** `apps/web` (`prestamos/pages/prestamos-en-curso-page.tsx`, `prestamos-menu-page.tsx`, `app.tsx`, `auth/types/roles.ts`), `packages/api-client` (`loans`).
+- **Cambio:** la cola de solicitudes y «Préstamos preparados» se unen en `/prestamos/en-curso`: fichas como las de la cola y pestañas por estado (`?vista=cola|aceptados|entregados|por-devolver`). Cola: Rechazar o «Revisar y aceptar» (misma revisión y cambio de elementos). Aceptados: Entregar (diálogo de entrega con cambios de último minuto). Entregados (en plazo) y Por devolver (todos sin devolver, vencidos incluidos), remotos y presenciales: Devolver abre el panel de escaneo del mostrador en un diálogo. `/prestamos/cola` y `/prestamos/preparados` redirigen a su pestaña; el menú tiene una sola tarjeta. El cliente ahora lee `is_overdue` del backend como atraso (antes los vencidos no se distinguían en la lista).
+- **Verificación:** vitest web 755, typecheck y lint web. En el navegador como pañolero: la redirección desde la cola, los conteos por pestaña (Entregados 9 / Por devolver 13) y el diálogo de devolución.
+
+## Reserva de unidades por horario en la entrega
+
+- **Fecha:** 2026-12-06
+- **Módulo:** `packages/types` (`LoanReviewItem.missing_units`), `apps/web` (`prestamos/components/loan-review-dialog.tsx`). Contrato en `BackEnd-SGIA/docs/reserva-por-horario.md`.
+- **Cambio:** el backend reserva las unidades por horario con margen de 30 minutos (aprobar ya no las deja `prestado`). Al entregar, si una unidad asignada aún no vuelve al pañol, el diálogo lo avisa («Aún no vuelve al pañol: …») y la propuesta ya trae otra unidad disponible; sin reemplazo, la entrega queda bloqueada por el faltante.
+- **Verificación:** vitest web 756 (nuevo caso en `prestamos-en-curso-page.test.tsx`), typecheck y lint web.
+
+## Analítica: solo «Nuevo gráfico» para crear gráficos
+
+- **Fecha:** 2026-12-06
+- **Módulo:** `apps/web` (`dashboard/pages/dashboard-page.tsx`; se borran `components/widget-palette-drawer.tsx` y `components/drag-ghost-preview.tsx`).
+- **Cambio:** se quita el catálogo de widgets: el botón «Abrir catálogo de widgets» (encabezado y panel vacío), «Ver catálogo» en modo edición, el panel lateral, la zona de soltado destacada y el arrastre de formas nuevas. Los gráficos se crean solo con «Nuevo gráfico», que ahora muestra el contador (n/9). El modo edición queda para reordenar arrastrando, y reordenar ya no se bloquea al llegar a 9 gráficos.
+- **Verificación:** vitest web 751, typecheck web y lint de `dashboard`.

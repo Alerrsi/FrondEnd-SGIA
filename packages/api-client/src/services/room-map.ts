@@ -25,7 +25,7 @@ interface LaravelPage<T> {
   meta?: { current_page?: number; last_page?: number; per_page?: number; total?: number };
 }
 
-const UNIT_STATUSES = ['disponible', 'prestado', 'en_reparacion'] as const;
+const UNIT_STATUSES = ['disponible', 'prestado', 'en_reparacion', 'en_maqueta'] as const;
 
 export function normalizeZona(raw: Zona): Zona {
   return {
@@ -83,7 +83,7 @@ export function normalizeSalaMapa(raw: SalaMapa): SalaMapa {
 }
 
 function normalizeUnidades(raw: EstanteContenidoUnidades): EstanteContenidoUnidades {
-  const byStatus = { disponible: 0, prestado: 0, en_reparacion: 0 };
+  const byStatus = { disponible: 0, prestado: 0, en_reparacion: 0, en_maqueta: 0 };
   for (const status of UNIT_STATUSES) byStatus[status] = raw.by_status?.[status] ?? 0;
   return {
     product_id: raw.product_id,

@@ -11,7 +11,7 @@ export interface EstanteShapeProps {
   /** Píxeles de pantalla por cm: textos, radios y marcadores miden lo mismo a cualquier escala. */
   pxPerCm: number;
   selected?: boolean;
-  /** Contiene lo buscado en «Buscar en la sala»: fondo burdeo suave (el punto rojo queda para stock crítico). Los cajones llenos van en azul (`info`). */
+  /** Contiene lo buscado en «Buscar en la sala»: fondo burdeo suave (el punto rojo queda para stock crítico). Los cajones llenos van en ámbar (`warn`). */
   marked?: boolean;
   /** Modo edición: el puntero arrastra en vez de abrir. */
   editable?: boolean;
@@ -95,7 +95,7 @@ export const EstanteShape = memo(function EstanteShape({
         strokeWidth={selected ? 2 : 1}
         vectorEffect="non-scaling-stroke"
       />
-      {/* Cajones llenos: celda en azul suave (token `info`), por debajo de las divisiones. */}
+      {/* Cajones llenos: celda ámbar (token `warn`, «sin espacio»), por debajo de las divisiones. El azul queda para «prestado». */}
       {estante.cajones.map((cajon, i) =>
         cajon.lleno ? (
           <rect
@@ -104,7 +104,7 @@ export const EstanteShape = memo(function EstanteShape({
             {...(vertical
               ? { x: 0, y: (h / cells) * i, width: w - band, height: h / cells }
               : { x: (w / cells) * i, y: band, width: w / cells, height: h - band })}
-            className="pointer-events-none fill-info-bg stroke-info"
+            className="pointer-events-none fill-warn/30 stroke-warn"
             strokeWidth={1}
             vectorEffect="non-scaling-stroke"
           />

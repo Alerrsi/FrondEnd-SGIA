@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ApiRequestError, useAprobarPrestamo, useLoanReview } from '@sgia/api-client';
+import { ApiRequestError, useAprobarPrestamo, useDeliverLoan, useLoanReview } from '@sgia/api-client';
 import type { LoanReview, Prestamo } from '@sgia/types';
-import { AlertTriangle, Ban, Check, Loader2, MapPin, RefreshCw, RotateCcw, ScanLine } from 'lucide-react';
+import { AlertTriangle, Ban, Check, Loader2, MapPin, RefreshCw, RotateCcw, ScanLine, Send } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogCloseButton, DialogFooter } from '@/components/ui/dialog';
@@ -31,12 +31,18 @@ interface LoanReviewDialogProps {
   /** Solicitud en revisión; `null` mantiene el diálogo cerrado. */
   loan: Prestamo | null;
   onClose: () => void;
-  onReject: (loan: Prestamo) => void;
+  /** Solo en `approve`: en la entrega no se rechaza. */
+  onReject?: (loan: Prestamo) => void;
+  /** `deliver`: préstamo ya aprobado; muestra lo asignado y lo entrega con los cambios de último minuto. */
+  mode?: 'approve' | 'deliver';
 }
 
-export function LoanReviewDialog({ loan, onClose, onReject }: LoanReviewDialogProps) {
+export function LoanReviewDialog({ loan, onClose, onReject, mode = 'approve' }: LoanReviewDialogProps) {
+  const delivering = mode === 'deliver';
   const { data: review, error, isLoading, isFetching, refetch } = useLoanReview(loan?.id);
   const aprobarMutation = useAprobarPrestamo();
+  const deliverMutation = useDeliverLoan();
+  const mutation = delivering ? deliverMutation : aprobarMutation;
 
   const [selection, setSelection] = useState<ReviewSelection>({});
   const [loadedReview, setLoadedReview] = useState<LoanReview | undefined>(undefined);
@@ -55,23 +61,26 @@ export function LoanReviewDialog({ loan, onClose, onReject }: LoanReviewDialogPr
     review?.can_approve === true &&
     scanningItemId === null &&
     !isFetching &&
-    !aprobarMutation.isPending;
+    !mutation.isPending;
 
   const handleApprove = async () => {
     if (!loan || !review) return;
     setApproveNotice(null);
     try {
-      await aprobarMutation.mutateAsync({
-        id: loan.id,
-        payload: buildApprovePayload(review, selection),
-      });
-      toast.success(`Solicitud ${review.code} aprobada`);
+      const payload = buildApprovePayload(review, selection);
+      if (delivering) {
+        await deliverMutation.mutateAsync({ id: loan.id, payload });
+        toast.success(`Préstamo ${review.code} entregado`);
+      } else {
+        await aprobarMutation.mutateAsync({ id: loan.id, payload });
+        toast.success(`Solicitud ${review.code} aprobada`);
+      }
       onClose();
     } catch (err) {
       const message = apiErrorToMessage(err);
       toast.error(message);
       if (err instanceof ApiRequestError && err.status === 422) {
-        setApproveNotice(`${message} La propuesta pudo cambiar: revísala antes de aprobar.`);
+        setApproveNotice(`${message} La propuesta pudo cambiar: revísala antes de continuar.`);
         void refetch();
       } else {
         setApproveNotice(message);
@@ -105,8 +114,12 @@ export function LoanReviewDialog({ loan, onClose, onReject }: LoanReviewDialogPr
     <Dialog
       open={loan !== null}
       onClose={onClose}
-      title={`Revisar solicitud ${loan?.codigo ?? (loan ? `#${loan.id}` : '')}`}
-      description="El sistema propone las unidades disponibles del pañol. Si prefieres entregar otras, usa Cambiar elementos y escanéalas."
+      title={`${delivering ? 'Entregar préstamo' : 'Revisar solicitud'} ${loan?.codigo ?? (loan ? `#${loan.id}` : '')}`}
+      description={
+        delivering
+          ? 'Comprueba los elementos preparados y dónde están. Si a última hora debes entregar otras unidades, usa Cambiar elementos y escanéalas.'
+          : 'El sistema propone las unidades disponibles del pañol. Si prefieres entregar otras, usa Cambiar elementos y escanéalas.'
+      }
       size="xl"
       hasUnsavedChanges={changed || scanningItemId !== null}
       confirmExitTitle="¿Descartar los cambios de unidades?"
@@ -164,7 +177,9 @@ export function LoanReviewDialog({ loan, onClose, onReject }: LoanReviewDialogPr
                 <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{item.name}</h3>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-[13px] text-zinc-600 dark:text-zinc-400">
-                    Solicitado: {item.quantity} · Disponible: {item.available_quantity}
+                    {delivering
+                      ? `A entregar: ${item.quantity}`
+                      : `Solicitado: ${item.quantity} · Disponible: ${item.available_quantity}`}
                   </span>
                   {item.has_units && scanningItemId !== item.item_id && (
                     <Button
@@ -197,6 +212,20 @@ export function LoanReviewDialog({ loan, onClose, onReject }: LoanReviewDialogPr
                     {item.has_units
                       ? `Faltan ${item.shortage} unidad(es) en este pañol.`
                       : `Faltan ${item.shortage} en stock.`}
+                  </span>
+                </p>
+              )}
+
+              {(item.missing_units ?? []).length > 0 && (
+                <p
+                  role="status"
+                  className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-warn"
+                >
+                  <AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    Aún no vuelve al pañol:{' '}
+                    <span className="font-code">{item.missing_units?.map((unit) => unit.code).join(', ')}</span>.
+                    {item.shortage > 0 ? '' : ' Se propone otra unidad disponible en su lugar.'}
                   </span>
                 </p>
               )}
@@ -239,16 +268,18 @@ export function LoanReviewDialog({ loan, onClose, onReject }: LoanReviewDialogPr
 
         <DialogFooter className="sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="danger"
-              size="sm"
-              onClick={() => loan && onReject(loan)}
-              disabled={aprobarMutation.isPending}
-            >
-              <Ban aria-hidden="true" className="h-3.5 w-3.5" />
-              Rechazar
-            </Button>
+            {onReject && (
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                onClick={() => loan && onReject(loan)}
+                disabled={mutation.isPending}
+              >
+                <Ban aria-hidden="true" className="h-3.5 w-3.5" />
+                Rechazar
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -257,18 +288,20 @@ export function LoanReviewDialog({ loan, onClose, onReject }: LoanReviewDialogPr
               disabled={!changed}
             >
               <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-              Restablecer propuesta
+              {delivering ? 'Restablecer preparación' : 'Restablecer propuesta'}
             </Button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <DialogCloseButton disabled={aprobarMutation.isPending}>Cerrar</DialogCloseButton>
+            <DialogCloseButton disabled={mutation.isPending}>Cerrar</DialogCloseButton>
             <Button type="button" size="sm" onClick={handleApprove} disabled={!canApprove}>
-              {aprobarMutation.isPending ? (
+              {mutation.isPending ? (
                 <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              ) : delivering ? (
+                <Send aria-hidden="true" className="h-3.5 w-3.5" />
               ) : (
                 <Check aria-hidden="true" className="h-3.5 w-3.5" />
               )}
-              Aprobar
+              {delivering ? 'Entregar préstamo' : 'Aprobar'}
             </Button>
           </div>
         </DialogFooter>

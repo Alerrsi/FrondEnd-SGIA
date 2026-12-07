@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { useLocations } from "@sgia/api-client";
+import { useLocation, useLocations } from "@sgia/api-client";
 
 import { FORM_CONTROL_CLASS } from "@/components/ui/form-control";
 import { cn } from "@/lib/cn";
@@ -12,21 +12,27 @@ interface RoomComboboxProps {
   invalid?: boolean;
   disabled?: boolean;
   className?: string;
+  /** Tipos de ubicación que se ofrecen; por defecto salas y talleres. */
+  types?: readonly string[];
 }
+
+const ROOM_TYPES = ["sala", "taller"];
 
 /**
  * Sala de la clase: se escribe el código o el nombre («A305», «computación», «piso 2») y se elige entre las salas y
  * talleres de toda la sede (`GET /api/locations?search=`), no solo los del pañol.
  */
-export function RoomCombobox({ id, value, onChange, invalid, disabled, className }: RoomComboboxProps) {
+export function RoomCombobox({ id, value, onChange, invalid, disabled, className, types = ROOM_TYPES }: RoomComboboxProps) {
   const listId = useId();
-  const [text, setText] = useState("");
+  // `null`: aún no se escribe; se muestra la sala elegida (o precargada) por su nombre.
+  const [text, setText] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const search = useDebouncedValue(text.trim(), 250);
+  const search = useDebouncedValue((text ?? "").trim(), 250);
 
   const { data, isFetching } = useLocations({ search: search || undefined, per_page: 20 });
-  const rooms = (data?.data ?? []).filter((l) => l.tipo === "sala" || l.tipo === "taller");
+  const rooms = (data?.data ?? []).filter((l) => types.includes(l.tipo));
+  const preset = useLocation(text === null ? value : undefined).data;
 
   const choose = (index: number) => {
     const room = rooms[index];
@@ -50,15 +56,23 @@ export function RoomCombobox({ id, value, onChange, invalid, disabled, className
         aria-activedescendant={open && rooms[active] ? `${listId}-${rooms[active].id}` : undefined}
         aria-invalid={invalid || undefined}
         disabled={disabled}
-        value={text}
+        value={text ?? preset?.nombre ?? ""}
         onChange={(e) => {
           setText(e.target.value);
           setActive(0);
           setOpen(true);
           if (value !== undefined) onChange(undefined);
         }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        // Al entrar se selecciona el texto: lo que se escriba reemplaza la sala actual.
+        onFocus={(e) => {
+          e.target.select();
+          setOpen(true);
+        }}
+        onBlur={() => {
+          setOpen(false);
+          // Sin elegir otra, vuelve a mostrar la que sigue elegida (el mapa no la suelta).
+          if (value !== undefined) setText(null);
+        }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") {
             e.preventDefault();

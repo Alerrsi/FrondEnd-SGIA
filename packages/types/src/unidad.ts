@@ -1,6 +1,7 @@
 import type { CajonEntity } from './producto';
 
-export type EquipmentUnitStatus = 'disponible' | 'prestado' | 'en_reparacion' | 'dado_de_baja';
+/** `en_maqueta`: equipo montado en una unidad de maqueta (`parent_unit_id`); no se presta por separado. */
+export type EquipmentUnitStatus = 'disponible' | 'prestado' | 'en_reparacion' | 'dado_de_baja' | 'en_maqueta';
 
 export type UnitReturnCondition = 'bueno' | 'regular' | 'danado' | 'extraviado';
 
@@ -24,7 +25,14 @@ export interface EquipmentUnit {
   codigo_activo?: string | null;
   status: EquipmentUnitStatus;
   product_id: number;
-  product?: { id: number; name: string; type?: ProductType } | null;
+  product?: { id: number; name: string; type?: ProductType; brand?: string | null; model?: string | null } | null;
+  /** Unidad de maqueta en la que está montado. */
+  parent_unit_id?: number | null;
+  parent_unit?: { id: number; code: string; product_name?: string | null } | null;
+  /** Equipos montados (solo en el detalle de una unidad de maqueta). */
+  components?: EquipmentUnit[];
+  /** Insumos usados (solo en el detalle de una unidad de maqueta). */
+  supplies?: ScaleModelSupply[];
   cajon_id?: number | null;
   cajon?: CajonEntity | null;
   last_maintenance_at?: string | null;
@@ -34,8 +42,26 @@ export interface EquipmentUnit {
   updated_at?: string;
 }
 
+/** Insumo usado en una unidad de maqueta; su cantidad salió del stock del insumo. */
+export interface ScaleModelSupply {
+  id: number;
+  product_id: number;
+  product_name?: string | null;
+  barcode?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  quantity: number;
+  /** Al quitarlo: `devuelto` (volvió al stock) o `gastado` (se consumió). */
+  removed_at?: string | null;
+  removal_outcome?: ScaleModelSupplyOutcome | null;
+  created_at?: string;
+}
+
+export type ScaleModelSupplyOutcome = 'devuelto' | 'gastado';
+
 export interface EquipmentUnitQueryParams {
   product_id?: number;
+  product_type?: 'equipo' | 'maqueta';
   status?: EquipmentUnitStatus;
   cajon_id?: number;
   location_id?: number;

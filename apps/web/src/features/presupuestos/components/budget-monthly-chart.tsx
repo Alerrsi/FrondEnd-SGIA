@@ -18,6 +18,9 @@ import {
   valueGrid,
 } from '@/lib/chart-theme';
 import { formatCLP } from '@/features/compras/lib/format';
+import { ROW_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/table-styles';
+import { TableFrame } from '@/components/ui/table-frame';
+import { cn } from '@/lib/cn';
 import { STATE_TEXT_CLASS, TABLE_HEAD_CLASS } from '@/components/ui/typography';
 
 const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -44,7 +47,14 @@ export function BudgetMonthlyChart({ budgetId, year }: { budgetId: number; year:
   const { data, isLoading } = useBudgetMonthly(budgetId, year);
   const isDark = resolvedTheme === 'dark';
   const rows = useMemo(() => data?.data ?? [], [data]);
-  const legend = useMemo(() => SERIES.map((s, i) => ({ label: s.label, color: categoricalColor(i, isDark) })), [isDark]);
+  const legend = useMemo(
+    () =>
+      SERIES.map((s, i) => ({
+        label: s.label,
+        color: categoricalColor(i, isDark),
+      })),
+    [isDark],
+  );
 
   const definition = useMemo(() => {
     const bars: BudgetBarRow[] = rows.flatMap((r) =>
@@ -70,8 +80,16 @@ export function BudgetMonthlyChart({ budgetId, year }: { budgetId: number; year:
         }),
       ],
       scales: {
-        x: { scale: () => scaleBand<string>().padding(0.12), axis: categoryAxis() },
-        y: { scale: scaleLinear, nice: true, grid: valueGrid(isDark), axis: valueAxis((v) => formatCLP(v), 5) },
+        x: {
+          scale: () => scaleBand<string>().padding(0.12),
+          axis: categoryAxis(),
+        },
+        y: {
+          scale: scaleLinear,
+          nice: true,
+          grid: valueGrid(isDark),
+          axis: valueAxis((v) => formatCLP(v), 5),
+        },
       },
       theme: chartTheme(isDark),
       focus: 'group-x',
@@ -80,7 +98,11 @@ export function BudgetMonthlyChart({ budgetId, year }: { budgetId: number; year:
         use: tooltip,
         content: (points: readonly ChartPoint<BudgetBarRow>[]) => ({
           title: points[0]?.datum.month ?? '',
-          rows: points.map((p) => ({ label: p.datum.series, value: formatCLP(p.datum.value), color: p.datum.color })),
+          rows: points.map((p) => ({
+            label: p.datum.series,
+            value: formatCLP(p.datum.value),
+            color: p.datum.color,
+          })),
         }),
       },
     });
@@ -90,9 +112,7 @@ export function BudgetMonthlyChart({ budgetId, year }: { budgetId: number; year:
   const chart = <Chart definition={definition} ariaLabel={ariaLabel} style={{ height: '100%' }} />;
 
   if (isLoading)
-    return (
-      <div className={`py-10 ${STATE_TEXT_CLASS}`}>Cargando evolución mensual…</div>
-    );
+    return <div className={`py-10 ${STATE_TEXT_CLASS}`}>Cargando evolución mensual…</div>;
 
   const hasData = rows.some((r) => r.reserved || r.consumed || r.restored);
 
@@ -117,37 +137,37 @@ export function BudgetMonthlyChart({ budgetId, year }: { budgetId: number; year:
         </p>
       )}
 
-      <div className="relative overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
-        <table className="w-full border-collapse text-xs">
+      <TableFrame>
+        <table className="w-full min-w-[480px] border-collapse text-left">
           <caption className="sr-only">Detalle mensual del presupuesto {year}</caption>
           <thead className={TABLE_HEAD_CLASS}>
             <tr>
-              <th className="px-3 py-2 text-left font-medium">Mes</th>
-              <th className="px-3 py-2 text-right font-medium">Reservado</th>
-              <th className="px-3 py-2 text-right font-medium">Consumido</th>
-              <th className="px-3 py-2 text-right font-medium">Repuesto</th>
+              <th className={TH_CLASS}>Mes</th>
+              <th className={cn(TH_CLASS, 'text-right')}>Reservado</th>
+              <th className={cn(TH_CLASS, 'text-right')}>Consumido</th>
+              <th className={cn(TH_CLASS, 'text-right')}>Repuesto</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+          <tbody>
             {rows.map((r) => (
-              <tr key={r.month}>
-                <td className="px-3 py-2 text-zinc-700 dark:text-zinc-300">
+              <tr key={r.month} className={ROW_CLASS}>
+                <td className={cn(TD_CLASS, 'text-zinc-700 dark:text-zinc-300')}>
                   {MONTHS[r.month - 1]}
                 </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">
+                <td className={cn(TD_CLASS, 'text-right font-mono tabular-nums')}>
                   {formatCLP(r.reserved)}
                 </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">
+                <td className={cn(TD_CLASS, 'text-right font-mono tabular-nums')}>
                   {formatCLP(r.consumed)}
                 </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">
+                <td className={cn(TD_CLASS, 'text-right font-mono tabular-nums')}>
                   {formatCLP(r.restored)}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </TableFrame>
     </div>
   );
 }

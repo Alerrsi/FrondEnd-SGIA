@@ -2,7 +2,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import {
   useCajon,
-  useDeleteProducto,
   useProducts,
   useToggleProductoActivo,
 } from '@sgia/api-client';
@@ -36,13 +35,11 @@ import { CODE_CHIP_CLASS } from '@/components/ui/typography';
 export default function ProductosListPage() {
   const { user } = useAuth();
   const toggleProductoActivo = useToggleProductoActivo();
-  const deleteProducto = useDeleteProducto();
   const [importOpen, setImportOpen] = useState(false);
   const [draftOpen, setDraftOpen] = useState(false);
 
   // Roles permitidos para acciones especiales. El alta por factura se hace en este mismo menú (REQ-17).
   const canScanInvoice = canDo(user?.rol, 'scanInvoice');
-  const canDelete = canDo(user?.rol, 'deleteProduct');
 
   // Server-side query filters & pagination
   const [page, setPage] = useState(1);
@@ -69,7 +66,6 @@ export default function ProductosListPage() {
   const [detailProduct, setDetailProduct] = useState<Producto | null>(null);
   const [reubicarTarget, setReubicarTarget] = useState<Producto | null>(null);
   const [toggleTarget, setToggleTarget] = useState<Producto | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Producto | null>(null);
 
   // Debounce search
   useEffect(() => {
@@ -192,19 +188,6 @@ export default function ProductosListPage() {
     }
   };
 
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
-    try {
-      await deleteProducto.mutateAsync(deleteTarget.id);
-      toast.success(
-        `Producto "${deleteTarget.nombre}" eliminado del catálogo`,
-      );
-      setDeleteTarget(null);
-    } catch (error) {
-      toast.error(apiErrorToMessage(error));
-    }
-  };
-
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -285,7 +268,6 @@ export default function ProductosListPage() {
         productos={productosList}
         isLoading={isLoading}
         isFetching={isFetching}
-        canDelete={canDelete}
         search={search}
         onSearchChange={setSearch}
         areaFilter={areaFilter}
@@ -317,7 +299,6 @@ export default function ProductosListPage() {
         onEdit={handleOpenEdit}
         onReubicar={setReubicarTarget}
         onToggleActivo={setToggleTarget}
-        onDelete={setDeleteTarget}
         page={page}
         pageSize={perPage}
         onPageChange={setPage}
@@ -383,22 +364,6 @@ export default function ProductosListPage() {
         onCancel={() => setToggleTarget(null)}
       />
 
-      {/* Modal de confirmación crítica de eliminación */}
-      <ConfirmDialog
-        open={deleteTarget !== null}
-        title="Eliminar producto del inventario"
-        description={
-          deleteTarget
-            ? `¿Confirmas la eliminación permanente de "${deleteTarget.nombre}"? Esta acción solo se permite si el producto no tiene préstamos activos asociados.`
-            : ''
-        }
-        confirmLabel="Eliminar producto"
-        cancelLabel="Cancelar"
-        variant="danger"
-        loading={deleteProducto.isPending}
-        onConfirm={handleConfirmDelete}
-        onCancel={() => setDeleteTarget(null)}
-      />
     </div>
   );
 }

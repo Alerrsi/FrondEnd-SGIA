@@ -14,7 +14,7 @@ import type {
   Ubicacion,
   UpdateProductoPayload,
 } from "@sgia/types";
-import { del, get, patch, post } from "../http";
+import { get, patch, post } from "../http";
 
 export function normalizeUbicacion(rawLoc: any, rawCajon?: any): Ubicacion {
   if (!rawLoc && !rawCajon) {
@@ -253,10 +253,6 @@ export async function updateProducto(
     payload,
   );
   return normalizeProducto(res?.data ?? res);
-}
-
-export async function deleteProducto(id: number): Promise<void> {
-  return del<void>(`/products/${id}`);
 }
 
 export async function setProductoActivo(

@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogCloseButton, DialogFooter } from '@/components/ui/dialog';
 import { AREAS_INACAP } from '@/features/inventario/components/inventario-table';
 import { OracleCategorySelect } from '@/features/inventario/components/oracle-category-select';
-import { codigoActivoField, oracleMasterFields } from '@/features/inventario/lib/producto-form-schema';
+import { oracleMasterFields } from '@/features/inventario/lib/producto-form-schema';
 import { apiErrorToMessage } from '@/lib/api-error';
 import { toast } from '@/lib/toast';
 import { FIELD_LABEL_CLASS } from '@/components/ui/typography';
@@ -36,7 +36,6 @@ const schema = z.object({
   career_id: z.number({ error: 'Selecciona la carrera.' }).int().positive('Selecciona la carrera.'),
   area: z.string().min(1),
   ...oracleMasterFields,
-  codigo_activo: codigoActivoField,
   stock_minimo: z
     .number({ error: 'Indica el stock mínimo.' })
     .int()
@@ -89,7 +88,6 @@ export function QuickProductDialog({
       stock_minimo: 5,
       master_code: '',
       oracle_category_id: null,
-      codigo_activo: '',
     },
   });
 
@@ -104,7 +102,6 @@ export function QuickProductDialog({
         stock_minimo: 5,
         master_code: '',
         oracle_category_id: null,
-        codigo_activo: '',
       });
     }
   }, [open, initialName, reset]);
@@ -116,11 +113,6 @@ export function QuickProductDialog({
         name: values.name.trim(),
         master_code: values.master_code.trim().toUpperCase() || undefined,
         oracle_category_id: values.oracle_category_id ?? undefined,
-        // En equipos y maquetas va en cada unidad.
-        codigo_activo:
-          values.type === 'insumo'
-            ? values.codigo_activo.trim().toUpperCase() || undefined
-            : undefined,
         quantity: 0,
       });
       toast.success(
@@ -248,22 +240,6 @@ export function QuickProductDialog({
             </select>
           </div>
         </div>
-        {watch('type') === 'insumo' && (
-          <div>
-            <label htmlFor="qp-codigo-activo" className={labelClasses}>
-              Código de activo (opcional)
-            </label>
-            <input
-              id="qp-codigo-activo"
-              maxLength={30}
-              {...register('codigo_activo')}
-              aria-invalid={Boolean(errors.codigo_activo) || undefined}
-              disabled={pending}
-              className={`${inputClasses} mt-1.5`}
-            />
-            {errors.codigo_activo && <p className={errorClasses}>{errors.codigo_activo.message}</p>}
-          </div>
-        )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="qp-master-code" className={labelClasses}>

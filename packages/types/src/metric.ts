@@ -1,5 +1,5 @@
 export type MetricEntity =
-  'EQUIPMENT' | 'SUPPLIES' | 'LOANS' | 'ALERTS' | 'MAINTENANCE' | 'CAREERS' | 'TEACHERS';
+  'EQUIPMENT' | 'SCALE_MODELS' | 'SUPPLIES' | 'LOANS' | 'ALERTS' | 'MAINTENANCE' | 'CAREERS' | 'TEACHERS';
 
 export type MetricAggregation = 'TOTAL' | 'AVERAGE' | 'COUNT' | 'RATE';
 

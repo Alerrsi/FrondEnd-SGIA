@@ -1,4 +1,5 @@
 import type {
+  ScaleModelSupplyOutcome,
   Career,
   CareerQueryParams,
   CreateCareerPayload,
@@ -94,6 +95,40 @@ export async function updateEquipmentUnitStatus(
 
 export async function deleteEquipmentUnit(id: number): Promise<void> {
   return del<void>(`/equipment-units/${id}`);
+}
+
+/** Monta equipos disponibles en una unidad de maqueta; devuelve la maqueta con `components`. */
+export async function attachEquipmentUnitComponents(id: number, unitIds: number[]): Promise<EquipmentUnit> {
+  const res = await post<{ unit_ids: number[] }, any>(`/equipment-units/${id}/components`, { unit_ids: unitIds });
+  return res?.data ?? res;
+}
+
+/** Usa un insumo en una unidad de maqueta (se descuenta del stock); devuelve la maqueta con `supplies`. */
+export async function attachScaleModelSupply(id: number, productId: number, quantity: number): Promise<EquipmentUnit> {
+  const res = await post<{ product_id: number; quantity: number }, any>(`/equipment-units/${id}/supplies`, {
+    product_id: productId,
+    quantity,
+  });
+  return res?.data ?? res;
+}
+
+/** Quita un insumo de la maqueta: `devuelto` vuelve al stock, `gastado` queda registrado como consumido. */
+export async function detachScaleModelSupply(
+  id: number,
+  supplyId: number,
+  outcome: ScaleModelSupplyOutcome,
+): Promise<EquipmentUnit> {
+  const res = await post<{ outcome: ScaleModelSupplyOutcome }, any>(
+    `/equipment-units/${id}/supplies/${supplyId}/remove`,
+    { outcome },
+  );
+  return res?.data ?? res;
+}
+
+/** Quita un equipo de la maqueta (vuelve a `disponible`); devuelve la maqueta con `components`. */
+export async function detachEquipmentUnitComponent(id: number, componentId: number): Promise<EquipmentUnit> {
+  const res = await del<any>(`/equipment-units/${id}/components/${componentId}`);
+  return res?.data ?? res;
 }
 
 export async function fetchEquipmentUnitBarcode(id: number): Promise<EquipmentUnitBarcodeResponse> {

@@ -36,9 +36,10 @@ const EquiposPage = lazy(() => import('@/features/equipos/pages/equipos-page'));
 const IngresosFacturaPage = lazy(() => import('@/features/ingresos-factura/pages/ingresos-factura-page'));
 const IngresoFacturaDetailPage = lazy(() => import('@/features/ingresos-factura/pages/ingreso-factura-detail-page'));
 const PresupuestosPage = lazy(() => import('@/features/presupuestos/pages/presupuestos-page'));
+const PresupuestoDetailPage = lazy(() => import('@/features/presupuestos/pages/presupuesto-detail-page'));
 const ProductosListPage = lazy(() => import('@/features/inventario/pages/productos-list-page'));
 const PrestamosMenuPage = lazy(() => import('@/features/prestamos/pages/prestamos-menu-page'));
-const ColaPrestamosPage = lazy(() => import('@/features/prestamos/pages/cola-prestamos-page'));
+const PrestamosEnCursoPage = lazy(() => import('@/features/prestamos/pages/prestamos-en-curso-page'));
 const MostradorPrestamosPage = lazy(() => import('@/features/prestamos/pages/mostrador-prestamos-page'));
 const HistorialPrestamosPage = lazy(() => import('@/features/prestamos/pages/historial-prestamos-page'));
 const UbicacionesPage = lazy(() => import('@/features/ubicaciones/pages/ubicaciones-page'));
@@ -186,13 +187,15 @@ function AppContent() {
             />
 
             <Route
-              path="/prestamos/cola"
+              path="/prestamos/en-curso"
               element={
-                <RequireRole allowedRoles={rolesForRoute('/prestamos/cola') ?? []}>
-                  <ColaPrestamosPage />
+                <RequireRole allowedRoles={rolesForRoute('/prestamos/en-curso') ?? []}>
+                  <PrestamosEnCursoPage />
                 </RequireRole>
               }
             />
+            <Route path="/prestamos/cola" element={<Navigate to="/prestamos/en-curso?vista=cola" replace />} />
+            <Route path="/prestamos/preparados" element={<Navigate to="/prestamos/en-curso?vista=aceptados" replace />} />
 
             <Route
               path="/prestamos/mostrador"
@@ -299,6 +302,14 @@ function AppContent() {
               element={
                 <RequireRole allowedRoles={rolesForRoute('/compras/presupuestos') ?? []}>
                   <PresupuestosPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/compras/presupuestos/:id"
+              element={
+                <RequireRole allowedRoles={rolesForRoute('/compras/presupuestos') ?? []}>
+                  <PresupuestoDetailPage />
                 </RequireRole>
               }
             />

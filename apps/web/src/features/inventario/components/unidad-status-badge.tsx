@@ -7,6 +7,7 @@ const STATUS_META: Record<EquipmentUnitStatus, { label: string; tone: Tone }> = 
   prestado: { label: 'Prestado', tone: 'loaned' },
   en_reparacion: { label: 'En reparación', tone: 'maintenance' },
   dado_de_baja: { label: 'De baja', tone: 'retired' },
+  en_maqueta: { label: 'En maqueta', tone: 'accent' },
 };
 
 export const UNIT_STATUS_LABELS: Record<EquipmentUnitStatus, string> = {
@@ -14,6 +15,7 @@ export const UNIT_STATUS_LABELS: Record<EquipmentUnitStatus, string> = {
   prestado: STATUS_META.prestado.label,
   en_reparacion: STATUS_META.en_reparacion.label,
   dado_de_baja: STATUS_META.dado_de_baja.label,
+  en_maqueta: STATUS_META.en_maqueta.label,
 };
 
 export function UnidadStatusBadge({ status }: { status: EquipmentUnitStatus }) {

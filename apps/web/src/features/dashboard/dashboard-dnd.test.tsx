@@ -69,161 +69,12 @@ describe('REQ-14: Drag & Drop, Modo edición y Asistente Post-Drop', () => {
     expect(screen.queryByTestId('edit-mode-banner')).toBeNull();
   });
 
-  it('abre la paleta lateral de formas y permite arrastrar widget hacia DropZone', async () => {
+  it('Nuevo gráfico abre el menú de configuración con selectores dependientes de groupBy', async () => {
     const user = userEvent.setup();
     await renderPanel();
 
-    // Entrar en modo edición
-    await user.click(screen.getByRole('button', { name: /Modo edición/i }));
-
-    // Abrir paleta lateral
-    const paletteBtn = screen.getByRole('button', { name: /Abrir catálogo de widgets/i });
-    await user.click(paletteBtn);
-
-    // Se muestran las 4 formas genéricas
-    expect(screen.getByTestId('widget-item-bar')).toBeDefined();
-    expect(screen.getByTestId('widget-item-doughnut')).toBeDefined();
-    expect(screen.getByTestId('widget-item-line')).toBeDefined();
-    expect(screen.getByTestId('widget-item-polar_area')).toBeDefined();
-
-    // Simular dragstart sobre el widget LINE
-    const lineWidget = screen.getByTestId('widget-item-line');
-    const setData = vi.fn();
-    fireEvent.dragStart(lineWidget, {
-      dataTransfer: {
-        setData,
-        effectAllowed: 'copy',
-      },
-    });
-
-    expect(setData).toHaveBeenCalledWith(
-      'text/plain',
-      JSON.stringify({ type: 'NEW_WIDGET', chartType: 'LINE' }),
-    );
-
-    // Simular dragover sobre la drop zone 0
-    const dropZone0 = screen.getByTestId('drop-zone-0');
-    fireEvent.dragOver(dropZone0, {
-      dataTransfer: { dropEffect: 'copy' },
-    });
-    expect(dropZone0.textContent).toContain('Soltar aquí para ubicar en posición #1');
-  });
-
-  it('cuando el usuario agarre un gráfico y salga del menú de widgets, quita el menú y enfoca las zonas de inserción', async () => {
-    await renderPanel();
-    vi.useFakeTimers();
-
-    // Abrir catálogo de widgets
-    const paletteBtn = screen.getByRole('button', { name: /Abrir catálogo de widgets/i });
-    fireEvent.click(paletteBtn);
-
-    // El catálogo está desplegado
-    expect(screen.getByText(/Formas gráficas genéricas/i)).toBeDefined();
-
-    // El usuario agarra el widget de línea (dragStart)
-    const lineWidget = screen.getByTestId('widget-item-line');
-    fireEvent.dragStart(lineWidget, {
-      dataTransfer: {
-        setData: vi.fn(),
-        effectAllowed: 'copy',
-      },
-    });
-
-    // Avanzar temporizador para que el drawer se cierre inmediatamente al iniciar el arrastre
-    act(() => {
-      vi.advanceTimersByTime(10);
-    });
-
-    // Se enfoca la zona donde se pueden poner los widgets
-    expect(screen.getByTestId('drag-focus-banner')).toBeDefined();
-    const dropZone0 = screen.getByTestId('drop-zone-0');
-    expect(dropZone0.getAttribute('data-focused')).toBe('true');
-
-    vi.useRealTimers();
-  });
-
-  it('al estar en la zona de enfoque arrastrando el gráfico fuera de widgets, se visualiza el movimiento del gráfico con el mouse hasta soltarlo y no se quita si no se ha soltado', async () => {
-    await renderPanel();
-
-    // Abrir catálogo de widgets
-    const paletteBtn = screen.getByRole('button', { name: /Abrir catálogo de widgets/i });
-    fireEvent.click(paletteBtn);
-
-    // El usuario inicia arrastre de un gráfico BAR
-    const barWidget = screen.getByTestId('widget-item-bar');
-    fireEvent.dragStart(barWidget, {
-      clientX: 200,
-      clientY: 300,
-      dataTransfer: {
-        setData: vi.fn(),
-        effectAllowed: 'copy',
-      },
-    });
-
-    // Se activan las zonas de enfoque
-    expect(screen.getByTestId('drag-focus-banner')).toBeDefined();
-    const dropZone0 = screen.getByTestId('drop-zone-0');
-    expect(dropZone0.getAttribute('data-focused')).toBe('true');
-
-    // Visualización del gráfico en movimiento que sigue el mouse (DragGhostPreview)
-    const ghost = screen.getByTestId('drag-ghost-preview');
-    expect(ghost).toBeDefined();
-    expect(ghost.getAttribute('data-chart-type')).toBe('BAR');
-    expect(screen.getByTestId('drag-ghost-status').textContent).toContain('Arrastrando gráfico…');
-
-    // Simular movimiento continuo del mouse por la zona de enfoque
-    fireEvent.dragOver(window, {
-      clientX: 450,
-      clientY: 550,
-    });
-
-    // El gráfico NO debe quitarse si el usuario no ha soltado
-    expect(screen.getByTestId('drag-ghost-preview')).toBeDefined();
-    expect(ghost.style.left).not.toBeNull();
-    expect(ghost.style.top).not.toBeNull();
-
-    // Otro movimiento de mouse
-    fireEvent.dragOver(window, {
-      clientX: 600,
-      clientY: 350,
-    });
-    expect(screen.getByTestId('drag-ghost-preview')).toBeDefined();
-    expect(ghost.style.left).not.toBeNull();
-    expect(ghost.style.top).not.toBeNull();
-
-    // Finalmente, el usuario suelta en dropZone0
-    fireEvent.drop(dropZone0, {
-      dataTransfer: {
-        getData: () => JSON.stringify({ type: 'NEW_WIDGET', chartType: 'BAR' }),
-      },
-    });
-
-    // Al soltar, se retira el preview de arrastre y se abre el asistente de configuración
-    expect(screen.queryByTestId('drag-ghost-preview')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Nuevo gráfico/i }));
     expect(screen.getByText('Configurar gráfico')).toBeDefined();
-  });
-
-  it('abre el menú de configuración con el tipo soltado preseleccionado y selectores dependientes de groupBy', async () => {
-    const user = userEvent.setup();
-    await renderPanel();
-
-    // Entrar en modo edición
-    await user.click(screen.getByRole('button', { name: /Modo edición/i }));
-
-    // Simular drop de widget DOUGHNUT en drop zone 1
-    const dropZone1 = screen.getByTestId('drop-zone-1');
-    fireEvent.drop(dropZone1, {
-      dataTransfer: {
-        getData: () =>
-          JSON.stringify({ type: 'NEW_WIDGET', chartType: 'DOUGHNUT' }),
-      },
-    });
-
-    // Se abre el asistente modal
-    expect(screen.getByText('Configurar gráfico')).toBeDefined();
-    // Tipo de gráfico preseleccionado: DOUGHNUT
-    expect(screen.getByRole('button', { name: 'Dona' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Barras' }).getAttribute('aria-pressed')).toBe('false');
 
     // Seleccionar entidad LOANS
     const entitySelect = screen.getByLabelText(/¿Qué quieres medir\?/i);
@@ -238,7 +89,7 @@ describe('REQ-14: Drag & Drop, Modo edición y Asistente Post-Drop', () => {
     expect(screen.getByRole('option', { name: 'Tipo de ítem' })).toBeDefined();
   });
 
-  it('permite cancelar el drop sin alterar los gráficos del lienzo', async () => {
+  it('permite cancelar Nuevo gráfico sin alterar los gráficos del lienzo', async () => {
     const user = userEvent.setup();
     await renderPanel();
 
@@ -246,15 +97,7 @@ describe('REQ-14: Drag & Drop, Modo edición y Asistente Post-Drop', () => {
     const initialChartCards = screen.getAllByTestId(/^chart-card-/);
     expect(initialChartCards.length).toBe(3);
 
-    // Entrar en modo edición y soltar
-    await user.click(screen.getByRole('button', { name: /Modo edición/i }));
-    const dropZone0 = screen.getByTestId('drop-zone-0');
-    fireEvent.drop(dropZone0, {
-      dataTransfer: {
-        getData: () =>
-          JSON.stringify({ type: 'NEW_WIDGET', chartType: 'BAR' }),
-      },
-    });
+    await user.click(screen.getByRole('button', { name: /Nuevo gráfico/i }));
 
     // Modal abierto -> Click Cancelar
     const cancelBtn = screen.getByRole('button', { name: /^Cancelar$/ });
@@ -266,18 +109,15 @@ describe('REQ-14: Drag & Drop, Modo edición y Asistente Post-Drop', () => {
     expect(chartCardsAfter.length).toBe(3);
   });
 
-  it('confirma el drop, crea el gráfico en el servidor y lo muestra', async () => {
+  it('Nuevo gráfico crea el gráfico en el servidor y lo muestra', async () => {
     const user = userEvent.setup();
     const fetchMock = mockMetricsApi();
     await renderPanel();
 
-    await user.click(screen.getByRole('button', { name: /Modo edición/i }));
-    fireEvent.drop(screen.getByTestId('drop-zone-0'), {
-      dataTransfer: { getData: () => JSON.stringify({ type: 'NEW_WIDGET', chartType: 'BAR' }) },
-    });
-
+    await user.click(screen.getByRole('button', { name: /Nuevo gráfico/i }));
     await user.selectOptions(screen.getByLabelText(/¿Qué quieres medir\?/i), 'EQUIPMENT');
     await user.selectOptions(screen.getByLabelText(/Agrupar por/i), 'location');
+    await user.click(screen.getByRole('button', { name: 'Barras' }));
     await user.click(screen.getByRole('button', { name: /Añadir al panel/i }));
 
     await waitFor(() => expect(screen.getAllByTestId(/^chart-card-/).length).toBe(4));
@@ -293,10 +133,6 @@ describe('REQ-14: Drag & Drop, Modo edición y Asistente Post-Drop', () => {
       entity: 'EQUIPMENT',
       group_by: 'location',
     });
-
-    // Se insertó en la posición 0: el servidor recibió el reordenamiento
-    const put = fetchMock.mock.calls.find(([url]) => String(url).includes('/me/charts/positions'));
-    expect(put).toBeDefined();
   });
 
   it('permite reordenar gráficos arrastrando de una posición a otra en DropZones', async () => {
@@ -355,68 +191,6 @@ describe('REQ-14: Drag & Drop, Modo edición y Asistente Post-Drop', () => {
     // El número de gráficos sigue siendo 3 y las posiciones se intercambian
     const cards = screen.getAllByTestId(/^chart-card-/);
     expect(cards.length).toBe(3);
-  });
-
-  it('muestra la zona de soltado destacada y al soltar abre el menú para elegir los datos antes de añadir el gráfico', async () => {
-    const user = userEvent.setup();
-    const fetchMock = mockMetricsApi();
-    await renderPanel();
-
-    // Abrir catálogo de widgets
-    const paletteBtn = screen.getByRole('button', { name: /Abrir catálogo de widgets/i });
-    fireEvent.click(paletteBtn);
-
-    // Iniciar arrastre de widget DOUGHNUT
-    const doughnutWidget = screen.getByTestId('widget-item-doughnut');
-    fireEvent.dragStart(doughnutWidget, {
-      clientX: 200,
-      clientY: 300,
-      dataTransfer: {
-        setData: vi.fn(),
-        effectAllowed: 'copy',
-      },
-    });
-
-    // Se muestra la zona destacada de soltado con alta visibilidad
-    const prominentDropZone = screen.getByTestId('prominent-drop-zone');
-    expect(prominentDropZone).toBeDefined();
-    expect(prominentDropZone.textContent).toContain('Suelta tu gráfico aquí para configurarlo');
-
-    // Hover sobre la zona destacada
-    fireEvent.dragOver(prominentDropZone, {
-      dataTransfer: { dropEffect: 'copy' },
-    });
-    expect(prominentDropZone.textContent).toContain('Suelta aquí para configurar el gráfico');
-
-    // Soltar dentro de la zona destacada
-    fireEvent.drop(prominentDropZone, {
-      dataTransfer: {
-        getData: () => JSON.stringify({ type: 'NEW_WIDGET', chartType: 'DOUGHNUT' }),
-      },
-    });
-
-    // Soltar no añade nada todavía: primero se elige qué datos mostrar
-    expect(screen.getAllByTestId(/^chart-card-/).length).toBe(3);
-    expect(screen.getByText('Configurar gráfico')).toBeDefined();
-
-    // El usuario elige una plantilla del servidor en el menú y confirma
-    const dialog = screen.getByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Préstamos por estado' }));
-    await user.click(within(dialog).getByRole('button', { name: /Añadir al panel/i }));
-
-    // El gráfico queda añadido en el lienzo (de 3 pasa a 4) y se visualiza
-    await waitFor(() => expect(screen.getAllByTestId(/^chart-card-/).length).toBe(4));
-
-    // Queda asociado a la plantilla elegida, no a la genérica de su forma
-    const post = fetchMock.mock.calls.find(
-      ([url, init]) => String(url).endsWith('/me/charts') && init?.method === 'POST',
-    );
-    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({
-      chart_template_id: 10,
-      entity: 'LOANS',
-      group_by: 'status',
-      type: 'DOUGHNUT',
-    });
   });
 
   it('añade una plantilla del servidor con un clic y no permite repetirla', async () => {
@@ -482,24 +256,8 @@ describe('REQ-14: Drag & Drop, Modo edición y Asistente Post-Drop', () => {
     await waitFor(() => expect(screen.getAllByTestId(/^chart-card-/).length).toBe(9));
 
     expect(
-      (screen.getByRole('button', { name: /Abrir catálogo de widgets/i }) as HTMLButtonElement).disabled,
+      (screen.getByRole('button', { name: /Nuevo gráfico/i }) as HTMLButtonElement).disabled,
     ).toBe(true);
-  });
-
-  it('permite añadir gráficos desde el catálogo con el botón Añadir (queda guardado en el servidor)', async () => {
-    const user = userEvent.setup();
-    await renderPanel();
-    expect(screen.getAllByTestId(/^chart-card-/).length).toBe(3);
-
-    await user.click(screen.getByRole('button', { name: /Abrir catálogo de widgets/i }));
-    const barWidget = screen.getByTestId('widget-item-bar');
-    await user.click(within(barWidget).getByRole('button', { name: /Añadir/i }));
-
-    // El botón abre el menú de configuración con Barras preseleccionado
-    expect(screen.getAllByTestId(/^chart-card-/).length).toBe(3);
-    expect(screen.getByRole('button', { name: 'Barras' }).getAttribute('aria-pressed')).toBe('true');
-    await user.click(screen.getByRole('button', { name: /Añadir al panel/i }));
-    await waitFor(() => expect(screen.getAllByTestId(/^chart-card-/).length).toBe(4));
   });
 
   it('oculta un gráfico (PATCH is_active) y lo recupera desde "Ocultos"', async () => {

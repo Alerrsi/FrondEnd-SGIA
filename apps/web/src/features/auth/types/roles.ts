@@ -18,6 +18,7 @@ export const ROUTE_PERMISSIONS: Record<string, WebRoleCode[]> = {
   '/prestamos': ['PAN-01'],
   '/prestamos/cola': ['PAN-01'],
   '/prestamos/mostrador': ['PAN-01'],
+  '/prestamos/en-curso': ['PAN-01'],
   '/prestamos/historial': ['PAN-01', 'DIR-01'],
   '/ubicaciones': ['PAN-01'],
   // REQ-22: pantalla aparte del plano para DIR-01 (edita) y AD-01 (solo mira); PAN-01 lo tiene en Ubicaciones.
@@ -56,9 +57,7 @@ export const ACTION_ROLES = {
   managePurchaseRequests: ['DIR-01'],
   cancelPurchase: ['DIR-01'],
   manageBudgets: ['DIR-01'],
-  authorizeOverBudget: ['DIR-01'],
   scanInvoice: ['DIR-01'],
-  deleteProduct: ['DIR-01'],
   /** Crear, mover y borrar estantes y zonas del mapa de salas; medidas de la sala (REQ-22). */
   editRoomMap: ['DIR-01', 'PAN-01'],
   /** Marcar o desmarcar un cajón como lleno (`PATCH /api/cajones/{id}`, docs/cajones-llenos.md). */

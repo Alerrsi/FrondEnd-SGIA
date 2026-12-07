@@ -14,6 +14,7 @@ import type {
   SupplierArea,
   UpdatePurchaseRequestPayload,
   UploadPurchaseRequestOrderPayload,
+  OrderScan,
   UploadPurchaseRequestQuotationPayload,
   QuotationScan,
 } from '@sgia/types';
@@ -366,6 +367,12 @@ export async function selectPurchaseRequestQuotation(
       quotation_id: quotationId,
     }),
   );
+}
+
+export function scanPurchaseRequestOrder(id: number, file: File): Promise<OrderScan> {
+  const form = new FormData();
+  form.append('file', file);
+  return post<FormData, OrderScan>(`/purchase-requests/${id}/order/scan`, form);
 }
 
 export async function uploadPurchaseRequestOrder(

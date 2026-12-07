@@ -51,18 +51,18 @@ describe('REQ-14: Dashboards Analíticos y Métricas Dinámicas (DashboardPage)'
   it('muestra las plantillas del servidor con consulta predefinida y oculta las genéricas', async () => {
     renderWithClient(<DashboardPage />);
     expect(await screen.findByRole('button', { name: /Préstamos por estado/i })).toBeDefined();
-    // `bar`, `line`, `pie` y `kpi` son genéricas: se usan desde el catálogo de widgets
+    // `bar`, `line`, `pie` y `kpi` son genéricas: se usan desde Nuevo gráfico
     expect(screen.queryByRole('button', { name: /^Barras$/ })).toBeNull();
   });
 
   it('muestra el contador sobre el límite de 9 gráficos por plantilla', async () => {
     renderWithClient(<DashboardPage />);
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Abrir catálogo de widgets \(3\/9\)/i })).toBeDefined(),
+      expect(screen.getByRole('button', { name: /Nuevo gráfico \(3\/9\)/i })).toBeDefined(),
     );
   });
 
-  it('Nuevo gráfico abre el menú sin tipo elegido; el catálogo de arrastre sigue disponible', async () => {
+  it('Nuevo gráfico abre el menú sin tipo elegido y no hay catálogo de widgets', async () => {
     const user = userEvent.setup();
     renderWithClient(<DashboardPage />);
     await screen.findByTestId('chart-card-0');
@@ -73,13 +73,9 @@ describe('REQ-14: Dashboards Analíticos y Métricas Dinámicas (DashboardPage)'
     expect(screen.getByText('¿Cómo mostrarlo?')).toBeDefined();
     await user.click(screen.getByRole('button', { name: /^Cancelar$/ }));
 
-    const catalogBtn = screen.getByRole('button', { name: /Abrir catálogo de widgets/i });
-    expect(catalogBtn).toBeDefined();
+    expect(screen.queryByRole('button', { name: /Abrir catálogo de widgets/i })).toBeNull();
 
-    await user.click(catalogBtn);
-
-    // Al hacer clic, se activa el modo edición y se abre el catálogo lateral
-    expect(screen.getByText(/Formas gráficas genéricas/i)).toBeDefined();
-    expect(screen.getByTestId('edit-mode-banner')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: /Modo edición/i }));
+    expect(screen.queryByRole('button', { name: /Ver catálogo/i })).toBeNull();
   });
 });

@@ -30,7 +30,7 @@ export const IMPORT_FIELDS: ImportField[] = [
   { key: 'location', label: 'Sala', fixed: true, aliases: ['sala', 'ubicacion', 'bodega'], help: 'Nombre de una sala que ya exista. Obligatoria para equipos y maquetas.', example: 'Laboratorio E-301', conditional: true },
   { key: 'cajon', label: 'Cajón', fixed: true, aliases: ['cajon', 'gaveta'], help: 'Código del cajón dentro de esa sala. Obligatorio para equipos y maquetas.', example: 'Cajon-A1', conditional: true },
   { key: 'master_code', label: 'Código maestro', aliases: ['codigo maestro'], help: 'Código propio del producto que no se repite, si lo tiene. Sirve para reconocerlo en cargas siguientes. Mayúsculas, números, punto y guion.', example: 'MC-00123' },
-  { key: 'codigo_activo', label: 'Código de activo', aliases: ['codigo de activo', 'codigo activo', 'inventario'], help: 'Código de inventario de activo fijo, si lo tiene. Mayúsculas, números, punto y guion.', example: 'AF-2026-0042' },
+  { key: 'codigo_activo', label: 'Código de activo', aliases: ['codigo de activo', 'codigo activo', 'inventario'], help: 'Código de activo fijo, solo de equipos y maquetas (va a cada unidad; los insumos no llevan). Mayúsculas, números, punto y guion.', example: 'AF-2026-0042' },
   { key: 'reference_price', label: 'Precio de referencia', aliases: ['precio', 'precio unitario', 'valor', 'precio de referencia'], help: 'Precio unitario en pesos. Sirve 12990 o 12.990.', example: '12990' },
 ];
 

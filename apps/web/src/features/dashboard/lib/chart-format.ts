@@ -43,9 +43,9 @@ export function formatValue(value: number, isPercent: boolean): string {
   return isPercent ? `${text}%` : text;
 }
 
-/** Segunda medida del punto: el stock restante en SUPPLIES y EQUIPMENT (§6). */
+/** Segunda medida del punto: el stock restante en SUPPLIES, EQUIPMENT y SCALE_MODELS (§6). */
 export function secondaryLabel(entity: MetricResult['entity']): string {
-  return entity === 'SUPPLIES' || entity === 'EQUIPMENT' ? 'Stock restante' : 'Valor secundario';
+  return entity === 'SUPPLIES' || entity === 'EQUIPMENT' || entity === 'SCALE_MODELS' ? 'Stock restante' : 'Valor secundario';
 }
 
 function hasSecondary(points: MetricDataPoint[]): boolean {

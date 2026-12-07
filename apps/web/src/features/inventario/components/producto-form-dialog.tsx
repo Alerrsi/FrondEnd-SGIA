@@ -32,6 +32,7 @@ import {
   type ProductoFormValues,
 } from '../lib/producto-form-schema';
 import { AREAS_INACAP } from './inventario-table';
+import { assetError, MaquetasACrear, newMaquetaDraft, type MaquetaDraft } from './maquetas-a-crear';
 import { OracleCategorySelect } from './oracle-category-select';
 import { FIELD_LABEL_CLASS } from '@/components/ui/typography';
 import { FORM_CONTROL_BASE_CLASS, FORM_CONTROL_CLASS } from '@/components/ui/form-control';
@@ -43,6 +44,8 @@ const EMPTY_VALUES: FormValues = {
   type: 'insumo',
   name: '',
   description: '',
+  brand: '',
+  model: '',
   category_id: Number.NaN,
   career_id: null,
   master_code: '',
@@ -61,6 +64,12 @@ const EMPTY_VALUES: FormValues = {
 
 const inputClasses =
   FORM_CONTROL_CLASS;
+
+const TYPE_OPTIONS = [
+  { value: 'insumo', label: 'Insumo', hint: 'Se cuenta por cantidad: cables, filamento, componentes.' },
+  { value: 'equipo', label: 'Equipo', hint: 'Se registra por unidad, con código y serie propios.' },
+  { value: 'maqueta', label: 'Maqueta', hint: 'Armada por INACAP con equipos e insumos del pañol.' },
+] as const;
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
@@ -115,6 +124,8 @@ export function ProductoFormDialog({
   const [photoError, setPhotoError] = useState<string | null>(null);
 
   const [manualLocationMode, setManualLocationMode] = useState(false);
+  // Alta de maquetas: cada una con sus equipos e insumos (una unidad por tarjeta).
+  const [drafts, setDrafts] = useState<MaquetaDraft[]>(() => [newMaquetaDraft()]);
 
   const { data: locationsData } = useLocations({ per_page: 50 });
   const locations: LocationEntity[] = Array.isArray(locationsData?.data)
@@ -141,6 +152,14 @@ export function ProductoFormDialog({
   const unitTracked = isUnitTracked(selectedType);
   // La cantidad de un equipo/maqueta existente se deriva de sus unidades (PATCH con quantity → 422).
   const quantityReadOnly = esEdicion && unitTracked;
+  const isSupply = selectedType === 'insumo';
+  const isScaleModel = selectedType === 'maqueta';
+  const creatingScaleModels = !esEdicion && isScaleModel;
+
+  // En el alta de maquetas la cantidad es el número de tarjetas (el esquema exige cajón si hay unidades).
+  useEffect(() => {
+    if (creatingScaleModels) setValue('quantity', drafts.length);
+  }, [creatingScaleModels, drafts.length, setValue]);
 
   const { data: cajonesData } = useCajones(
     selectedLocationId
@@ -155,6 +174,7 @@ export function ProductoFormDialog({
     if (open) {
       setPhoto(null);
       setPhotoError(null);
+      setDrafts([newMaquetaDraft()]);
       if (producto) {
         const locId = extractLocationId(producto);
         const cajId =
@@ -172,6 +192,8 @@ export function ProductoFormDialog({
           auto_barcode: false,
           name: producto.nombre || producto.name || '',
           description: producto.description || '',
+          brand: producto.marca ?? '',
+          model: producto.modelo ?? '',
           area: producto.area || producto.categoria || 'Informática',
           quantity: producto.stock ?? producto.quantity ?? 0,
           stock_minimo: producto.stockCritico ?? producto.stock_minimo ?? 5,
@@ -245,27 +267,35 @@ export function ProductoFormDialog({
 
   const onSubmit = handleSubmit(
     async (values) => {
+      if (values.type === 'maqueta' && !esEdicion && drafts.some((d) => assetError(d.codigoActivo))) {
+        toast.error('Revisa el código de activo de las maquetas.');
+        return;
+      }
       try {
         if (esEdicion && producto) {
           const payload: UpdateProductoPayload = {
             type: values.type,
             category_id: values.category_id,
             career_id: values.career_id ?? undefined,
-            // Opcionales: `null` los borra en el backend.
-            master_code: values.master_code.trim().toUpperCase() || null,
-            oracle_category_id: values.oracle_category_id,
-            // En equipos y maquetas va en cada unidad.
-            codigo_activo: isUnitTracked(values.type)
-              ? null
-              : values.codigo_activo.trim().toUpperCase() || null,
+            // Opcionales: `null` los borra en el backend. La maqueta no muestra el maestro Oracle: no se toca.
+            ...(values.type === 'maqueta'
+              ? {}
+              : {
+                  master_code: values.master_code.trim().toUpperCase() || null,
+                  oracle_category_id: values.oracle_category_id,
+                }),
             name: values.name.trim(),
             description: values.description?.trim() || undefined,
+            // Las maquetas las construye INACAP: sin marca ni modelo.
+            brand: values.type === 'maqueta' ? null : values.brand || null,
+            model: values.type === 'maqueta' ? null : values.model || null,
             area: values.area || undefined,
             // equipo/maqueta: la cantidad es de solo lectura (insumo → equipo genera las
             // unidades desde los contadores actuales).
             ...(isUnitTracked(values.type) ? {} : { quantity: Number(values.quantity) }),
-            stock_minimo: Number(values.stock_minimo),
-            barcode: values.barcode?.trim() || undefined,
+            ...(values.type === 'maqueta' ? {} : { stock_minimo: Number(values.stock_minimo) }),
+            // Solo los insumos editan su código; el de equipos y maquetas es el de sus unidades.
+            barcode: values.type === 'insumo' ? values.barcode?.trim() || undefined : undefined,
             location_id: values.location_id || undefined,
             cajon_id: values.cajon_id || undefined,
             sala: values.sala?.trim() || undefined,
@@ -279,17 +309,28 @@ export function ProductoFormDialog({
             type: values.type,
             category_id: values.category_id,
             career_id: values.career_id ?? undefined,
-            master_code: values.master_code.trim().toUpperCase() || undefined,
-            oracle_category_id: values.oracle_category_id ?? undefined,
-            codigo_activo: isUnitTracked(values.type)
-              ? undefined
-              : values.codigo_activo.trim().toUpperCase() || undefined,
+            master_code: values.type === 'maqueta' ? undefined : values.master_code.trim().toUpperCase() || undefined,
+            oracle_category_id: values.type === 'maqueta' ? undefined : values.oracle_category_id ?? undefined,
+            // Va a cada unidad: en equipos a todas (-01, -02); en maquetas, uno por tarjeta. Los insumos no llevan.
+            codigo_activo: values.type === 'equipo' ? values.codigo_activo.trim().toUpperCase() || undefined : undefined,
             name: values.name.trim(),
             description: values.description?.trim() || undefined,
+            brand: values.type === 'maqueta' ? undefined : values.brand || undefined,
+            model: values.type === 'maqueta' ? undefined : values.model || undefined,
             area: values.area || undefined,
-            quantity: Number(values.quantity),
-            stock_minimo: Number(values.stock_minimo),
-            barcode: values.auto_barcode ? undefined : values.barcode?.trim() || undefined,
+            quantity: values.type === 'maqueta' ? drafts.length : Number(values.quantity),
+            // Las maquetas no generan alertas de stock.
+            stock_minimo: values.type === 'maqueta' ? 0 : Number(values.stock_minimo),
+            ...(values.type === 'maqueta'
+              ? {
+                  units: drafts.map((d) => ({
+                    codigo_activo: d.codigoActivo.trim().toUpperCase() || null,
+                    component_unit_ids: d.equipos.map((u) => u.id),
+                    supplies: d.insumos.map((i) => ({ product_id: i.product.id, quantity: i.quantity })),
+                  })),
+                }
+              : {}),
+            barcode: values.type !== 'insumo' || values.auto_barcode ? undefined : values.barcode?.trim() || undefined,
             location_id: values.location_id || undefined,
             cajon_id: values.cajon_id || undefined,
             sala: values.sala?.trim() || undefined,
@@ -326,21 +367,42 @@ export function ProductoFormDialog({
       size="lg"
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4 text-zinc-900 dark:text-zinc-100" noValidate>
-        {/* Fieldset: Identificación de hardware */}
+        {/* Tipo primero: define qué campos siguen. */}
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-[13px] font-medium text-zinc-600 dark:text-zinc-400">Tipo de elemento</legend>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {TYPE_OPTIONS.map((option) => (
+              <label
+                key={option.value}
+                className={cn(
+                  'flex cursor-pointer flex-col gap-0.5 rounded-md border p-2.5 text-[13px]',
+                  selectedType === option.value
+                    ? 'border-accent bg-accent/5'
+                    : 'border-zinc-200 hover:border-zinc-400 dark:border-zinc-800 dark:hover:border-zinc-600',
+                )}
+              >
+                <span className="flex items-center gap-2 font-medium">
+                  <input type="radio" value={option.value} disabled={isPending} className="accent-accent" {...register('type')} />
+                  {option.label}
+                </span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400">{option.hint}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
         <fieldset className="flex flex-col gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40 p-3.5">
-          <legend className="px-1 text-[13px] font-medium text-zinc-600 dark:text-zinc-400">
-            Identificación de hardware
-          </legend>
+          <legend className="px-1 text-[13px] font-medium text-zinc-600 dark:text-zinc-400">Identificación</legend>
 
           <div>
             <Label htmlFor="prod-name" required>
-              Nombre del producto
+              Nombre
             </Label>
             <input
               id="prod-name"
               type="text"
               disabled={isPending}
-              placeholder="Ej. Multímetro Digital True RMS Fluke 115"
+              placeholder={isScaleModel ? 'Ej. Maqueta de red LAN empresarial' : 'Ej. Multímetro Digital True RMS Fluke 115'}
               className={cn(inputClasses, 'font-sans text-xs')}
               {...register('name')}
             />
@@ -348,46 +410,49 @@ export function ProductoFormDialog({
           </div>
 
           <div>
-            <Label htmlFor="prod-desc">Descripción o especificación técnica</Label>
+            <Label htmlFor="prod-desc">{isScaleModel ? 'Descripción o uso en clases' : 'Descripción o especificación técnica'}</Label>
             <textarea
               id="prod-desc"
               rows={2}
               disabled={isPending}
-              placeholder="Detalles sobre modelo, rango de medición, conectores incluidos…"
+              placeholder={isScaleModel ? 'Qué muestra la maqueta y en qué ramos se usa…' : 'Rango de medición, conectores incluidos…'}
               className={`${FORM_CONTROL_BASE_CLASS} py-2`}
               {...register('description')}
             />
           </div>
 
-          <div>
-            <FilePicker
-              id="prod-photo"
-              kind="photo"
-              label={esEdicion && producto?.has_photo ? 'Reemplazar foto (opcional)' : 'Foto (opcional)'}
-              buttonText={photo ? 'Cambiar foto' : 'Elegir foto'}
-              hint="Para reconocer el elemento · jpg, png o webp · máx. 5 MB"
-              accept="image/jpeg,image/png,image/webp"
-              file={photo}
-              onClear={() => setPhoto(null)}
-              disabled={isPending}
-              invalid={Boolean(photoError)}
-              onFiles={(files) => pickPhoto(files[0])}
-            />
-            <FieldError message={photoError ?? undefined} />
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="prod-type" required>
-                Tipo
-              </Label>
-              <select id="prod-type" disabled={isPending} className={inputClasses} {...register('type')}>
-                <option value="insumo">Insumo</option>
-                <option value="equipo">Equipo</option>
-                <option value="maqueta">Maqueta</option>
-              </select>
+          {!isScaleModel && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="prod-brand">Marca (opcional)</Label>
+                <input
+                  id="prod-brand"
+                  type="text"
+                  disabled={isPending}
+                  placeholder="Ej. Fluke"
+                  className={inputClasses}
+                  aria-invalid={Boolean(errors.brand) || undefined}
+                  {...register('brand')}
+                />
+                <FieldError message={errors.brand?.message} />
+              </div>
+              <div>
+                <Label htmlFor="prod-model">Modelo (opcional)</Label>
+                <input
+                  id="prod-model"
+                  type="text"
+                  disabled={isPending}
+                  placeholder="Ej. 115"
+                  className={inputClasses}
+                  aria-invalid={Boolean(errors.model) || undefined}
+                  {...register('model')}
+                />
+                <FieldError message={errors.model?.message} />
+              </div>
             </div>
+          )}
 
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <Label htmlFor="prod-category" required>
                 Categoría
@@ -408,9 +473,7 @@ export function ProductoFormDialog({
               </select>
               <FieldError message={errors.category_id?.message} />
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="prod-career" required={unitTracked}>
                 Carrera
@@ -433,7 +496,7 @@ export function ProductoFormDialog({
             </div>
 
             <div>
-              <Label htmlFor="prod-area">Área académica / especialidad</Label>
+              <Label htmlFor="prod-area">Área académica</Label>
               <select id="prod-area" disabled={isPending} className={inputClasses} {...register('area')}>
                 {AREAS_INACAP.map((area) => (
                   <option key={area} value={area}>
@@ -442,148 +505,189 @@ export function ProductoFormDialog({
                 ))}
               </select>
             </div>
+          </div>
 
-            <div>
-              <div className="flex items-center justify-between">
-                <Label htmlFor="prod-barcode">Código de barra / Code128</Label>
-                {!esEdicion && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = !autoBarcode;
-                      setValue('auto_barcode', next);
-                      if (next) setValue('barcode', '');
-                    }}
-                    className="mb-1 flex items-center gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
-                  >
-                    <Sparkles aria-hidden="true" className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
-                    <span>{autoBarcode ? 'Manual' : 'Autogenerar'}</span>
-                  </button>
-                )}
-              </div>
-              <div className="relative">
-                <input
-                  id="prod-barcode"
-                  type="text"
-                  disabled={isPending || autoBarcode}
-                  placeholder={autoBarcode ? 'SGIA-XXXXXXXX (Automático)' : 'Ej. 7801234567890'}
-                  className={cn(inputClasses, autoBarcode && 'opacity-60 text-zinc-400')}
-                  {...register('barcode')}
-                />
-                <Barcode aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-              </div>
-              <FieldError message={errors.barcode?.message} />
-            </div>
+          <div>
+            <FilePicker
+              id="prod-photo"
+              kind="photo"
+              label={esEdicion && producto?.has_photo ? 'Reemplazar foto (opcional)' : 'Foto (opcional)'}
+              buttonText={photo ? 'Cambiar foto' : 'Elegir foto'}
+              hint="Para reconocer el elemento · jpg, png o webp · máx. 5 MB"
+              accept="image/jpeg,image/png,image/webp"
+              file={photo}
+              onClear={() => setPhoto(null)}
+              disabled={isPending}
+              invalid={Boolean(photoError)}
+              onFiles={(files) => pickPhoto(files[0])}
+            />
+            <FieldError message={photoError ?? undefined} />
           </div>
         </fieldset>
 
-        {!unitTracked && (
-          <div>
-            <Label htmlFor="prod-codigo-activo">Código de activo (opcional)</Label>
-            <input
-              id="prod-codigo-activo"
-              type="text"
-              maxLength={30}
-              disabled={isPending}
-              aria-invalid={Boolean(errors.codigo_activo) || undefined}
-              className={inputClasses}
-              {...register('codigo_activo')}
-            />
-            <FieldError message={errors.codigo_activo?.message} />
-          </div>
+        {isSupply && (
+          <fieldset className="flex flex-col gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40 p-3.5">
+            <legend className="px-1 text-[13px] font-medium text-zinc-600 dark:text-zinc-400">Código de barra</legend>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="prod-barcode">Código de barra / Code128</Label>
+                  {!esEdicion && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !autoBarcode;
+                        setValue('auto_barcode', next);
+                        if (next) setValue('barcode', '');
+                      }}
+                      className="mb-1 flex items-center gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                    >
+                      <Sparkles aria-hidden="true" className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
+                      <span>{autoBarcode ? 'Manual' : 'Autogenerar'}</span>
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <input
+                    id="prod-barcode"
+                    type="text"
+                    disabled={isPending || autoBarcode}
+                    placeholder={autoBarcode ? 'INS-carrera-000001 (automático)' : 'Ej. 7801234567890'}
+                    className={cn(inputClasses, autoBarcode && 'opacity-60 text-zinc-400')}
+                    {...register('barcode')}
+                  />
+                  <Barcode aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                </div>
+                <FieldError message={errors.barcode?.message} />
+              </div>
+            </div>
+          </fieldset>
         )}
 
-        {/* Fieldset: Maestro de artículos de Oracle (opcional) */}
-        <fieldset className="flex flex-col gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40 p-3.5">
-          <legend className="px-1 text-[13px] font-medium text-zinc-600 dark:text-zinc-400">
-            Maestro Oracle (opcional)
-          </legend>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="prod-master-code">Código maestro</Label>
-              <input
-                id="prod-master-code"
-                type="text"
-                maxLength={30}
-                disabled={isPending}
-                placeholder="Ej. OF33075"
-                aria-invalid={Boolean(errors.master_code) || undefined}
-                className={cn(inputClasses, '')}
-                {...register('master_code')}
-              />
-              <FieldError message={errors.master_code?.message} />
+        {/* Maestro de artículos de Oracle: artículos comprados (no maquetas). */}
+        {!isScaleModel && (
+          <fieldset className="flex flex-col gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40 p-3.5">
+            <legend className="px-1 text-[13px] font-medium text-zinc-600 dark:text-zinc-400">Maestro Oracle (opcional)</legend>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="prod-master-code">Código maestro</Label>
+                <input
+                  id="prod-master-code"
+                  type="text"
+                  maxLength={30}
+                  disabled={isPending}
+                  placeholder="Ej. OF33075"
+                  aria-invalid={Boolean(errors.master_code) || undefined}
+                  className={inputClasses}
+                  {...register('master_code')}
+                />
+                <FieldError message={errors.master_code?.message} />
+              </div>
+              <div>
+                <Label htmlFor="prod-oracle-category">Descripción de categoría</Label>
+                <OracleCategorySelect
+                  id="prod-oracle-category"
+                  value={watch('oracle_category_id')}
+                  onChange={(id) => setValue('oracle_category_id', id, { shouldDirty: true })}
+                  disabled={isPending}
+                  className="font-sans"
+                />
+              </div>
             </div>
+          </fieldset>
+        )}
 
-            <div>
-              <Label htmlFor="prod-oracle-category">Descripción de categoría</Label>
-              <OracleCategorySelect
-                id="prod-oracle-category"
-                value={watch('oracle_category_id')}
-                onChange={(id) => setValue('oracle_category_id', id, { shouldDirty: true })}
-                disabled={isPending}
-                className="font-sans"
-              />
-            </div>
-          </div>
-        </fieldset>
-
-        {/* Fieldset: Parámetros de Stock */}
-        <fieldset className="flex flex-col gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40 p-3.5">
-          <legend className="px-1 text-[13px] font-medium text-zinc-600 dark:text-zinc-400">
-            Parámetros de stock y alertas
-          </legend>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="prod-quantity" required={!quantityReadOnly}>
-                {unitTracked && !esEdicion ? 'Unidades a crear' : 'Cantidad en stock'}
-              </Label>
-              <input
-                id="prod-quantity"
-                type="number"
-                min={0}
-                disabled={isPending}
-                readOnly={quantityReadOnly}
-                className={cn(inputClasses, quantityReadOnly && 'opacity-60')}
-                {...register('quantity', { setValueAs: toNumber })}
-              />
-              {quantityReadOnly ? (
-                <span className="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">
-                  Se calcula desde las unidades del equipo.
-                </span>
-              ) : (
-                unitTracked && (
+        {isScaleModel ? (
+          <fieldset className="flex flex-col gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40 p-3.5">
+            <legend className="px-1 text-[13px] font-medium text-zinc-600 dark:text-zinc-400">{creatingScaleModels ? `Maquetas a crear · ${drafts.length}` : 'Equipos e insumos'}</legend>
+            {creatingScaleModels ? (
+              <>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Cada maqueta lleva sus propios equipos (quedan «En maqueta» y no se prestan por separado) e insumos (se
+                  descuentan del stock). Puedes agregarlos ahora o después desde su ficha.
+                </p>
+                <MaquetasACrear drafts={drafts} onChange={setDrafts} disabled={isPending} />
+              </>
+            ) : (
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Los equipos e insumos de cada maqueta se gestionan en su ficha: Unidades → «Equipos e insumos de la
+                maqueta».
+              </p>
+            )}
+          </fieldset>
+        ) : (
+          <fieldset className="flex flex-col gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40 p-3.5">
+            <legend className="px-1 text-[13px] font-medium text-zinc-600 dark:text-zinc-400">Stock y alertas</legend>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="prod-quantity" required={!quantityReadOnly}>
+                  {unitTracked && !esEdicion ? 'Unidades a crear' : 'Cantidad en stock'}
+                </Label>
+                <input
+                  id="prod-quantity"
+                  type="number"
+                  min={0}
+                  disabled={isPending}
+                  readOnly={quantityReadOnly}
+                  className={cn(inputClasses, quantityReadOnly && 'opacity-60')}
+                  {...register('quantity', { setValueAs: toNumber })}
+                />
+                {quantityReadOnly ? (
                   <span className="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">
-                    Cada unidad recibe su código; requiere carrera y cajón.
+                    Se calcula desde las unidades del equipo.
                   </span>
-                )
-              )}
-              <FieldError message={errors.quantity?.message} />
-            </div>
+                ) : (
+                  unitTracked && (
+                    <span className="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">
+                      Cada unidad recibe su código; requiere carrera y cajón.
+                    </span>
+                  )
+                )}
+                <FieldError message={errors.quantity?.message} />
+              </div>
 
-            <div>
-              <Label htmlFor="prod-stock-min" required>
-                Stock mínimo (umbral crítico)
-              </Label>
-              <input
-                id="prod-stock-min"
-                type="number"
-                min={0}
-                disabled={isPending}
-                className={inputClasses}
-                {...register('stock_minimo', { setValueAs: toNumber })}
-              />
-              <FieldError message={errors.stock_minimo?.message} />
+              {selectedType === 'equipo' && !esEdicion && (
+                <div>
+                  <Label htmlFor="prod-codigo-activo">Código de activo (opcional)</Label>
+                  <input
+                    id="prod-codigo-activo"
+                    type="text"
+                    maxLength={30}
+                    disabled={isPending}
+                    aria-invalid={Boolean(errors.codigo_activo) || undefined}
+                    className={inputClasses}
+                    {...register('codigo_activo')}
+                  />
+                  <span className="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">
+                    Va a cada unidad; con varias se numeran -01, -02. Después se cambia por unidad.
+                  </span>
+                  <FieldError message={errors.codigo_activo?.message} />
+                </div>
+              )}
+
+              <div>
+                <Label htmlFor="prod-stock-min" required>
+                  Stock mínimo (umbral crítico)
+                </Label>
+                <input
+                  id="prod-stock-min"
+                  type="number"
+                  min={0}
+                  disabled={isPending}
+                  className={inputClasses}
+                  {...register('stock_minimo', { setValueAs: toNumber })}
+                />
+                <FieldError message={errors.stock_minimo?.message} />
+              </div>
             </div>
-          </div>
-        </fieldset>
+          </fieldset>
+        )}
 
         {/* Fieldset: Ubicación en pañol */}
         <fieldset className="flex flex-col gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40 p-3.5">
           <legend className="px-1 text-[13px] font-medium text-zinc-600 dark:text-zinc-400 flex items-center gap-1">
             <MapPin aria-hidden="true" className="h-3 w-3 text-zinc-400" />
-            <span>Ubicación en pañol</span>
+            <span>{isScaleModel ? 'Dónde se guardan' : 'Ubicación en pañol'}</span>
           </legend>
 
           {manualLocationMode ? (

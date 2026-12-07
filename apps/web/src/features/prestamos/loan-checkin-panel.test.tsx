@@ -15,7 +15,18 @@ vi.mock('@sgia/api-client', async (importOriginal) => ({
   // Formulario de novedades a nombre de quien pidió (se monta al pulsar «Registrar informe»).
   useCreateIncidentReport: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useLocations: () => ({ data: { data: [{ id: 7, nombre: 'Lab Redes', tipo: 'sala' }] } }),
+  useLocation: (id?: number) => ({ data: id === 7 ? { id: 7, nombre: 'Lab Redes', tipo: 'sala' } : undefined }),
   useEquipmentUnitByCode: () => ({ data: undefined, isError: false }),
+  // Ventana del informe abierto («Ver informe»).
+  useIncidentReport: (id?: number) => ({
+    isLoading: false,
+    data: id === 4
+      ? { id: 4, code: 'NV-2026-ABC123', status: 'reportado', report_date: '2026-11-05', subject: 'Redes',
+          problems: [{ type: 'falla_equipo', description: 'Pantalla rota' }], allowed_transitions: [],
+          created_at: '2026-11-05T10:00:00Z', updated_at: '2026-11-05T10:00:00Z' }
+      : undefined,
+  }),
+  useUpdateIncidentReportStatus: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 vi.mock('@/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
@@ -171,6 +182,15 @@ describe('LoanCheckinPanel (devolución con escaneo)', () => {
     });
   });
 
+  it('abre en una ventana el informe de novedades que ya tiene la unidad', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: 'Ver informe de novedades NV-2026-ABC123' }));
+
+    expect(await screen.findByText('Pantalla rota')).toBeDefined();
+  });
+
   it('abre el informe de novedades ya lleno a nombre de quien pidió', async () => {
     const user = userEvent.setup();
     renderPanel();
@@ -180,6 +200,6 @@ describe('LoanCheckinPanel (devolución con escaneo)', () => {
     expect((await screen.findByLabelText(/A nombre de/) as HTMLInputElement).value).toBe('Pedro Alumno');
     expect((screen.getByLabelText(/Código del equipo/) as HTMLInputElement).value).toBe('EQP-II-000032');
     expect((screen.getByLabelText('Asignatura') as HTMLInputElement).value).toBe('Redes');
-    // La sala precargada (`location_id`) se verificó en el navegador: jsdom no refleja la opción elegida de este `<select>`.
+    expect((screen.getByLabelText('Sala o pañol') as HTMLInputElement).value).toBe('Lab Redes');
   });
 });

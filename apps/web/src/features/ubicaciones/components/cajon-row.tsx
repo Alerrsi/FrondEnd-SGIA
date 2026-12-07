@@ -48,7 +48,7 @@ export function CajonRow({ cajon, canMarkFull, printing, onOpen, onPrint, onDele
           <span className={`${CODE_CHIP_CLASS} max-w-full truncate`} title={cajon.code}>
             {cajon.code}
           </span>
-          {cajon.lleno && <Badge tone="loaned">Lleno</Badge>}
+          {cajon.lleno && <Badge tone="warning">Lleno</Badge>}
         </span>
         {cajon.elementos !== null && (
           <span className={cn('text-[13px]', cajon.elementos > 0 ? 'text-zinc-700 dark:text-zinc-200' : 'text-zinc-500 dark:text-zinc-400')}>

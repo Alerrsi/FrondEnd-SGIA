@@ -7,8 +7,6 @@ import { AlertTriangle, Check, ChevronRight, ClipboardCheck, Loader2, Pencil, Pl
 
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { useOptionalAuth } from '@/features/auth/context/auth-context';
-import { canDo } from '@/features/auth/types/roles';
 import { formatCLP } from '@/features/compras/lib/format';
 import { DetectedCareer } from '@/features/ingresos-factura/components/detected-career';
 import { BudgetFreeAmount } from '@/features/presupuestos/components/budget-free-amount';
@@ -72,13 +70,8 @@ export function InvoiceReviewForm({
   onPurchaseChange,
 }: InvoiceReviewFormProps) {
   const confirmIntake = useConfirmInvoiceIntake();
-  const canAuthorize = canDo(useOptionalAuth()?.user?.rol, 'authorizeOverBudget');
-  // Exceso detectado por el servidor: DIR-01 pasa por alerta → cartel final; el resto solo ve el aviso.
-  const [overBudget, setOverBudget] = useState<{
-    info: OverBudgetInfo;
-    stage: 'alert' | 'final' | 'blocked';
-    values: InvoiceReviewValues;
-  } | null>(null);
+  // Exceso detectado por el servidor: nunca se puede gastar por sobre lo libre.
+  const [overBudget, setOverBudget] = useState<OverBudgetInfo | null>(null);
   // '' = detectar automáticamente; DIRECT = factura directa, sin OC; si no, el id de la OC.
   const [purchaseId, setPurchaseId] = useState(
     intake.without_purchase ? DIRECT : intake.purchase_id ? String(intake.purchase_id) : '',
@@ -184,7 +177,7 @@ export function InvoiceReviewForm({
   // Con diferencias, confirmar pide un sí antes de enviar.
   const [diffValues, setDiffValues] = useState<InvoiceReviewValues | null>(null);
 
-  const submitConfirm = async (values: InvoiceReviewValues, allowOverBudget = false) => {
+  const submitConfirm = async (values: InvoiceReviewValues) => {
     setPurchaseError(null);
     setBudgetError(null);
     if (!values.historical && !purchaseId) {
@@ -206,7 +199,6 @@ export function InvoiceReviewForm({
           // Siempre explícito: así un borrador subido como directo puede pasar a una OC, o al revés.
           ...(!values.historical ? { without_purchase: direct } : {}),
           ...(!values.historical && showBudgetSelect && changedBudget ? { annual_budget_id: changedBudget } : {}),
-          ...(allowOverBudget ? { allow_over_budget: true } : {}),
         },
       });
       toast.success(
@@ -223,7 +215,7 @@ export function InvoiceReviewForm({
     } catch (error) {
       const over = parseOverBudget(error);
       if (over) {
-        setOverBudget({ info: over, stage: canAuthorize ? 'alert' : 'blocked', values });
+        setOverBudget(over);
         return;
       }
       setOverBudget(null);
@@ -740,18 +732,19 @@ export function InvoiceReviewForm({
             className="flex items-center gap-1.5 text-xs text-danger"
           >
             <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5" />
-            El total supera lo libre del presupuesto; el servidor lo rechazará, salvo que el director de carrera autorice el exceso.
+            El total supera lo libre del presupuesto; no se podrá confirmar.
           </p>
         )}
 
-        {overBudget?.stage === 'blocked' && (
+        {overBudget && (
           <p
             role="alert"
             className="flex items-start gap-1.5 text-xs text-danger"
           >
             <AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            La factura supera lo libre del presupuesto por {formatCLP(overBudget.info.overBy)}. Solo
-            el director de carrera puede autorizar el exceso; pídele que confirme esta factura.
+            La factura ({formatCLP(overBudget.total)}) supera lo libre del presupuesto (
+            {formatCLP(overBudget.freeAmount)}) por {formatCLP(overBudget.overBy)}. No se puede
+            confirmar: revisa los montos o elige otro presupuesto.
           </p>
         )}
 
@@ -776,25 +769,6 @@ export function InvoiceReviewForm({
           if (values) void submitConfirm(values);
         }}
         onCancel={() => setDiffValues(null)}
-      />
-      <ConfirmDialog
-        open={overBudget?.stage === 'alert'}
-        title="La factura supera el presupuesto"
-        description={`El total de la factura (${formatCLP(overBudget?.info.total)}) excede lo libre del presupuesto (${formatCLP(overBudget?.info.freeAmount)}) por ${formatCLP(overBudget?.info.overBy)}. Como director de carrera puedes autorizar el exceso.`}
-        confirmLabel="Continuar"
-        variant="danger"
-        onConfirm={() => setOverBudget((o) => (o ? { ...o, stage: 'final' } : o))}
-        onCancel={() => setOverBudget(null)}
-      />
-      <ConfirmDialog
-        open={overBudget?.stage === 'final'}
-        title="Confirmación final: autorizar exceso"
-        description={`Vas a sobrepasar el presupuesto en ${formatCLP(overBudget?.info.overBy)}. Quedará registrado a tu nombre en la auditoría y el presupuesto quedará con saldo libre negativo. Esta acción no se puede deshacer.`}
-        confirmLabel="Autorizar exceso y confirmar factura"
-        variant="danger"
-        loading={pending}
-        onConfirm={() => overBudget && void submitConfirm(overBudget.values, true)}
-        onCancel={() => setOverBudget(null)}
       />
       <QuickProductDialog
         open={quickFor !== null}

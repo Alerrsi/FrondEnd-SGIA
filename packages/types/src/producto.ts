@@ -178,7 +178,19 @@ export interface CreateProductoPayload {
   requires_calibration?: boolean;
   maintenance_frequency_months?: number;
   reference_price?: number;
-  units?: Array<{ serial_number?: string }>;
+  /**
+   * Por unidad a crear (equipos y maquetas): `codigo_activo` propio y, en maquetas, `component_unit_ids` (equipos
+   * disponibles que se montan) y `supplies` (insumos que se descuentan del stock).
+   */
+  units?: Array<{
+    serial_number?: string;
+    codigo_activo?: string | null;
+    component_unit_ids?: number[];
+    supplies?: Array<{ product_id: number; quantity: number }>;
+  }>;
+  /** Marca y modelo (opcionales); salen en las fichas PDF. */
+  brand?: string | null;
+  model?: string | null;
   name?: string;
   nombre?: string;
   description?: string;
@@ -211,6 +223,9 @@ export interface CreateProductoPayload {
 
 export interface UpdateProductoPayload {
   type?: "equipo" | "insumo" | "maqueta";
+  /** `null` borra la marca o el modelo. */
+  brand?: string | null;
+  model?: string | null;
   category_id?: number;
   master_code?: string | null;
   oracle_category_id?: number | null;

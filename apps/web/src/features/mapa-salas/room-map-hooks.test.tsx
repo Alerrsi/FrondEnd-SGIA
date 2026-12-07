@@ -78,7 +78,7 @@ describe('Servicios y hooks del mapa de salas (REQ-22)', () => {
     expect(map.cajones_sin_estante_count).toBe(2);
   });
 
-  it('normaliza el contenido con las tres claves de estado', async () => {
+  it('normaliza el contenido con las cuatro claves de estado', async () => {
     vi.stubGlobal(
       'fetch',
       respond(200, {
@@ -102,7 +102,7 @@ describe('Servicios y hooks del mapa de salas (REQ-22)', () => {
 
     const contenido = await fetchEstanteContenido(3);
 
-    expect(contenido.cajones[0]?.unidades[0]?.by_status).toEqual({ disponible: 2, prestado: 0, en_reparacion: 0 });
+    expect(contenido.cajones[0]?.unidades[0]?.by_status).toEqual({ disponible: 2, prestado: 0, en_reparacion: 0, en_maqueta: 0 });
     expect(contenido.zona?.nombre).toBe('Zona A');
   });
 

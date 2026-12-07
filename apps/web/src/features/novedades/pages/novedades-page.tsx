@@ -187,6 +187,7 @@ export default function NovedadesPage() {
           onClose={() => setFormOpen(false)}
           onCreated={() => undefined}
           subjectLabel="Asignatura o actividad"
+          includePanol
         />
       )}
     </div>

@@ -6,6 +6,9 @@ import { SegmentedFilter } from '@/components/shared/segmented-filter';
 import { formatCLP } from '@/features/compras/lib/format';
 import { STATE_TEXT_CLASS, TABLE_HEAD_CLASS } from '@/components/ui/typography';
 import { SkeletonRows } from '@/components/ui/skeleton-rows';
+import { ROW_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/table-styles';
+import { TableFrame } from '@/components/ui/table-frame';
+import { cn } from '@/lib/cn';
 
 const GROUPS: Array<{ value: BudgetSpendingGroupBy; label: string }> = [
   { value: 'product', label: 'Producto' },
@@ -29,7 +32,12 @@ export function BudgetSpendingPanel({ budgetId }: { budgetId: number }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <SegmentedFilter label="Agrupar gasto por" options={GROUPS} value={groupBy} onChange={setGroupBy} />
+        <SegmentedFilter
+          label="Agrupar gasto por"
+          options={GROUPS}
+          value={groupBy}
+          onChange={setGroupBy}
+        />
         <span className="ml-auto font-mono text-[13px] text-zinc-600 dark:text-zinc-300">
           Total {formatCLP(data?.total ?? 0)}
         </span>
@@ -40,41 +48,46 @@ export function BudgetSpendingPanel({ budgetId }: { budgetId: number }) {
         </p>
       )}
 
-      <div className="relative overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-        <table className="w-full border-collapse text-left text-[13px] text-zinc-700 dark:text-zinc-300">
+      <TableFrame>
+        <table className="w-full min-w-[480px] border-collapse text-left">
           <thead className={TABLE_HEAD_CLASS}>
             <tr>
-              <th className="px-3 py-2 font-medium">
-                {GROUPS.find((g) => g.value === groupBy)?.label}
-              </th>
-              <th className="px-3 py-2 text-right font-medium">Cant.</th>
-              <th className="px-3 py-2 text-right font-medium">Monto</th>
-              <th className="w-32 px-3 py-2 font-medium">
+              <th className={TH_CLASS}>{GROUPS.find((g) => g.value === groupBy)?.label}</th>
+              <th className={cn(TH_CLASS, 'text-right')}>Cant.</th>
+              <th className={cn(TH_CLASS, 'text-right')}>Monto</th>
+              <th className={cn(TH_CLASS, 'w-32')}>
                 <span className="sr-only">Proporción</span>
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          <tbody>
             {isLoading && (
-              <SkeletonRows columns={4} rows={4} label="Cargando gasto…" cellClassName="px-3 py-2" />
+              <SkeletonRows
+                columns={4}
+                rows={4}
+                label="Cargando gasto…"
+                cellClassName="px-4 py-2.5"
+              />
             )}
             {!isLoading && rows.length === 0 && (
               <tr>
-                <td colSpan={4} className={`px-3 py-6 ${STATE_TEXT_CLASS}`}>
+                <td colSpan={4} className={`px-4 py-8 ${STATE_TEXT_CLASS}`}>
                   Aún no hay facturas confirmadas en este presupuesto.
                 </td>
               </tr>
             )}
             {rows.map((row) => (
-              <tr key={`${row.id ?? row.label}`}>
-                <td className="px-3 py-2 text-zinc-800 dark:text-zinc-200">
+              <tr key={`${row.id ?? row.label}`} className={ROW_CLASS}>
+                <td className={cn(TD_CLASS, 'text-zinc-800 dark:text-zinc-200')}>
                   {groupBy === 'product_type' ? (TYPE_LABELS[row.label] ?? row.label) : row.label}
                 </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{row.quantity}</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">
+                <td className={cn(TD_CLASS, 'text-right font-mono tabular-nums')}>
+                  {row.quantity}
+                </td>
+                <td className={cn(TD_CLASS, 'text-right font-mono tabular-nums')}>
                   {formatCLP(row.amount)}
                 </td>
-                <td className="px-3 py-2">
+                <td className={TD_CLASS}>
                   <div className="h-1.5 w-full min-w-16 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                     <div
                       className="h-full rounded-full bg-zinc-700 dark:bg-zinc-300"
@@ -86,7 +99,7 @@ export function BudgetSpendingPanel({ budgetId }: { budgetId: number }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableFrame>
     </div>
   );
 }

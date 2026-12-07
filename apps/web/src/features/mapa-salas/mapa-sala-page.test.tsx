@@ -101,10 +101,16 @@ describe('MapaSalaPage · modo vista (REQ-22)', () => {
     expect(await screen.findByRole('dialog')).toBeDefined();
   });
 
-  it('el selector cambia de sala', async () => {
+  it('el selector cambia de sala escribiendo su nombre', async () => {
     renderPage();
 
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Sala' }), '8');
+    const input = screen.getByRole('combobox', { name: 'Sala' }) as HTMLInputElement;
+    expect(input.value).toBe('Laboratorio 206');
+    await userEvent.clear(input);
+    expect(input.value).toBe('');
+    await userEvent.type(input, 'pañol');
+    expect(input.value).toBe('pañol');
+    await userEvent.click(await screen.findByRole('option', { name: 'Pañol Central' }));
 
     expect(screen.queryByRole('group', { name: 'Plano de Laboratorio 206' })).toBeNull();
   });

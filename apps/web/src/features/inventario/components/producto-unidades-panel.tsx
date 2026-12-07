@@ -9,7 +9,7 @@ import {
   useUpdateEquipmentUnitStatus,
 } from '@sgia/api-client';
 import type { EquipmentUnit, EquipmentUnitStatus, Producto } from '@sgia/types';
-import { Barcode, ClipboardList, FileText, FolderOpen, History, Loader2, Plus, Printer, Tag, Trash2, Wrench } from 'lucide-react';
+import { Barcode, Boxes, ClipboardList, FileText, FolderOpen, History, Loader2, Plus, Printer, Tag, Trash2, Wrench } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -24,6 +24,7 @@ import { apiErrorToMessage } from '@/lib/api-error';
 import { toast } from '@/lib/toast';
 
 import { AgregarUnidadesDialog } from './agregar-unidades-dialog';
+import { MaquetaEquiposDialog } from './maqueta-equipos-dialog';
 import { UnidadBarcodeDialog } from './unidad-barcode-dialog';
 import { UnidadCodigoActivoDialog } from './unidad-codigo-activo-dialog';
 import { UNIT_STATUS_LABELS, UnidadStatusBadge } from './unidad-status-badge';
@@ -37,6 +38,7 @@ const STATUS_FILTERS: Array<EquipmentUnitStatus | ''> = [
   'prestado',
   'en_reparacion',
   'dado_de_baja',
+  'en_maqueta',
 ];
 
 /** Transiciones manuales permitidas: `prestado` solo lo cambian los préstamos; `dado_de_baja` es final. */
@@ -129,6 +131,8 @@ export function ProductoUnidadesPanel({
   const [barcodeUnit, setBarcodeUnit] = useState<EquipmentUnit | null>(null);
   const [assetCodeUnit, setAssetCodeUnit] = useState<EquipmentUnit | null>(null);
   const [deleteUnit, setDeleteUnit] = useState<EquipmentUnit | null>(null);
+  const [scaleModelUnit, setScaleModelUnit] = useState<EquipmentUnit | null>(null);
+  const isScaleModel = producto.type === 'maqueta';
   const role = useOptionalAuth()?.user?.rol;
   const canPrintLabel = role === undefined || role === 'DIR-01' || role === 'PAN-01';
   const [sheetLoadingId, setSheetLoadingId] = useState<number | null>(null);
@@ -289,6 +293,11 @@ export function ProductoUnidadesPanel({
                             {unit.active_loan.code}
                           </span>
                         )}
+                        {unit.parent_unit && (
+                          <span className="font-code text-xs text-zinc-500 dark:text-zinc-400">
+                            {unit.parent_unit.code}
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className={TD_COMPACT_CLASS}>
@@ -300,6 +309,18 @@ export function ProductoUnidadesPanel({
                             onChange={(next) => handleStatusChange(unit, next)}
                             onOpenMaintenance={setRecordId}
                           />
+                        )}
+                        {isScaleModel && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Equipos e insumos de ${unit.code}`}
+                            title="Equipos e insumos de la maqueta"
+                            onClick={() => setScaleModelUnit(unit)}
+                          >
+                            <Boxes aria-hidden="true" className="h-3.5 w-3.5" />
+                          </Button>
                         )}
                         {canMaintain && (
                           <StartMaintenanceButton unit={unit} onStart={() => setMaintenanceUnit(unit)} />
@@ -440,6 +461,9 @@ export function ProductoUnidadesPanel({
       <AgregarUnidadesDialog open={addOpen} onClose={() => setAddOpen(false)} producto={producto} />
       <UnidadBarcodeDialog unit={barcodeUnit} onClose={() => setBarcodeUnit(null)} />
       <UnidadCodigoActivoDialog unit={assetCodeUnit} onClose={() => setAssetCodeUnit(null)} />
+      {scaleModelUnit && (
+        <MaquetaEquiposDialog unit={scaleModelUnit} canWrite={canWrite} onClose={() => setScaleModelUnit(null)} />
+      )}
       <OpenMaintenanceDialog
         unit={maintenanceUnit}
         onClose={() => setMaintenanceUnit(null)}

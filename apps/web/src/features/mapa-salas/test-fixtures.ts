@@ -75,7 +75,7 @@ export const CONTENIDO: EstanteContenido = {
       lleno: true,
       productos: [],
       unidades: [
-        { product_id: 50, product_name: 'Multímetro', type: 'equipo', total: 3, by_status: { disponible: 2, prestado: 1, en_reparacion: 0 } },
+        { product_id: 50, product_name: 'Multímetro', type: 'equipo', total: 3, by_status: { disponible: 2, prestado: 1, en_reparacion: 0, en_maqueta: 0 } },
       ],
     },
   ],

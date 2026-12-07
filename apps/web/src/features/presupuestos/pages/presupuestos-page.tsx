@@ -2,13 +2,13 @@ import { useCallback, useMemo, useState } from 'react';
 import { useBudgetSummary, useDeleteBudget } from '@sgia/api-client';
 import type { BudgetSummaryRow } from '@sgia/types';
 import { Plus, Wallet } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { canDo } from '@/features/auth/types/roles';
 import { useAuth } from '@/features/auth/context/auth-context';
 import { formatCLP } from '@/features/compras/lib/format';
-import { BudgetDetailSheet } from '@/features/presupuestos/components/budget-detail-sheet';
 import { BudgetSummaryGrid } from '@/features/presupuestos/components/budget-summary-grid';
 import { CreateBudgetDialog } from '@/features/presupuestos/components/create-budget-dialog';
 import { EditBudgetDialog } from '@/features/presupuestos/components/edit-budget-dialog';
@@ -36,13 +36,10 @@ export default function PresupuestosPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<BudgetSummaryRow | null>(null);
   const [deleting, setDeleting] = useState<BudgetSummaryRow | null>(null);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const navigate = useNavigate();
 
   const { data: rows, isLoading, isError } = useBudgetSummary({ year });
   const deleteBudget = useDeleteBudget();
-
-  // El detalle se deriva del resumen vivo para reflejar los cambios tras invalidar la caché.
-  const selected = rows?.find((r) => r.id === selectedId) ?? null;
 
   const totals = useMemo(
     () =>
@@ -66,7 +63,6 @@ export default function PresupuestosPage() {
     try {
       await deleteBudget.mutateAsync(deleting.id);
       toast.success('Presupuesto eliminado.');
-      if (selectedId === deleting.id) setSelectedId(null);
     } catch (error) {
       toast.error(apiErrorToMessage(error));
     } finally {
@@ -146,7 +142,7 @@ export default function PresupuestosPage() {
           <BudgetSummaryGrid
             rows={rows ?? []}
             canManage={canManage}
-            onOpen={(r) => setSelectedId(r.id)}
+            onOpen={(r) => navigate(`/compras/presupuestos/${r.id}`)}
             onEdit={handleEdit}
             onDelete={handleDelete}
           />
@@ -163,8 +159,6 @@ export default function PresupuestosPage() {
           {editing && <EditBudgetDialog open onClose={() => setEditing(null)} budget={editing} />}
         </>
       )}
-
-      <BudgetDetailSheet budget={selected} onClose={() => setSelectedId(null)} />
 
       <ConfirmDialog
         open={deleting !== null}

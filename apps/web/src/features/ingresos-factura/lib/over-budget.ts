@@ -6,7 +6,7 @@ export interface OverBudgetInfo {
   total: number;
 }
 
-/** Datos del 422/403 `code: 'over_budget'` al confirmar una factura; `null` si el error es otro. */
+/** Datos del 422 `code: 'over_budget'` al confirmar una factura; `null` si el error es otro. */
 export function parseOverBudget(error: unknown): OverBudgetInfo | null {
   if (!(error instanceof ApiRequestError) || error.body?.code !== 'over_budget') return null;
   return {

@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  ScaleModelSupplyOutcome,
   CareerQueryParams,
   CreateCareerPayload,
   CreateEquipmentUnitsPayload,
@@ -9,8 +10,12 @@ import type {
   UpdateEquipmentUnitPayload,
 } from '@sgia/types';
 import {
+  attachEquipmentUnitComponents,
+  attachScaleModelSupply,
   createCareer,
   createProductUnits,
+  detachEquipmentUnitComponent,
+  detachScaleModelSupply,
   deleteCareer,
   deleteEquipmentUnit,
   fetchCareer,
@@ -64,11 +69,12 @@ export function useProductUnits(
   });
 }
 
-export function useEquipmentUnits(params?: EquipmentUnitQueryParams) {
+export function useEquipmentUnits(params?: EquipmentUnitQueryParams, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: unitKeys.list(params),
     queryFn: () => fetchEquipmentUnits(params),
     placeholderData: keepPreviousData,
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -128,6 +134,40 @@ export function useUpdateEquipmentUnitStatus() {
   return useMutation({
     mutationFn: ({ id, status }: { id: number; status: EquipmentUnitStatus }) =>
       updateEquipmentUnitStatus(id, status),
+    onSuccess: invalidate,
+  });
+}
+
+export function useAttachEquipmentUnitComponents() {
+  const invalidate = useInvalidateUnits();
+  return useMutation({
+    mutationFn: ({ id, unitIds }: { id: number; unitIds: number[] }) => attachEquipmentUnitComponents(id, unitIds),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDetachEquipmentUnitComponent() {
+  const invalidate = useInvalidateUnits();
+  return useMutation({
+    mutationFn: ({ id, componentId }: { id: number; componentId: number }) => detachEquipmentUnitComponent(id, componentId),
+    onSuccess: invalidate,
+  });
+}
+
+export function useAttachScaleModelSupply() {
+  const invalidate = useInvalidateUnits();
+  return useMutation({
+    mutationFn: ({ id, productId, quantity }: { id: number; productId: number; quantity: number }) =>
+      attachScaleModelSupply(id, productId, quantity),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDetachScaleModelSupply() {
+  const invalidate = useInvalidateUnits();
+  return useMutation({
+    mutationFn: ({ id, supplyId, outcome }: { id: number; supplyId: number; outcome: ScaleModelSupplyOutcome }) =>
+      detachScaleModelSupply(id, supplyId, outcome),
     onSuccess: invalidate,
   });
 }

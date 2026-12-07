@@ -37,6 +37,7 @@ const mutation = (fn: ReturnType<typeof vi.fn>) => ({ mutate: fn, mutateAsync: f
 export function buildApiMock() {
   return {
     useLocations: () => ({ data: { data: SALAS }, isLoading: false }),
+    useLocation: (id?: number) => ({ data: SALAS.find((sala) => sala.id === id) }),
     // Botón «Exportar Excel» del encabezado (docs/reportes-excel.md): sin QueryClient en estos tests.
     useExportReport: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useSalaMapa: (id?: number) => ({

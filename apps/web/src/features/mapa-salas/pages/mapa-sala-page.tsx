@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { Map as MapIcon } from 'lucide-react';
-import { useLocations } from '@sgia/api-client';
+import { useLocation, useLocations } from '@sgia/api-client';
 
 import { ExportExcelButton } from '@/components/shared/export-excel-button';
 import { PageHeader } from '@/components/ui/page-header';
@@ -20,9 +20,9 @@ export default function MapaSalaPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const role = user?.role;
-  const salas = useLocations({ per_page: 100 });
+  const salas = useLocations({ per_page: 1 });
   const { remember } = useLastSala();
-  const sala = salas.data?.data.find((item) => item.id === salaId);
+  const sala = useLocation(salaId > 0 ? salaId : undefined).data;
 
   return (
     <div className="flex flex-col gap-4">
@@ -35,7 +35,7 @@ export default function MapaSalaPage() {
             <>
               {/* Dónde está cada cosa en la sala abierta (docs/reportes-excel.md, ampliación A1). */}
               {salaId > 0 && <ExportExcelButton path="/locations/export" params={{ location_id: salaId }} filenamePrefix="ubicaciones" />}
-              <SalaSelector salas={salas.data.data} value={salaId} onChange={(id) => navigate(`/mapa-salas/${id}`)} />
+              <SalaSelector value={salaId} onChange={(id) => navigate(`/mapa-salas/${id}`)} />
             </>
           ) : undefined
         }

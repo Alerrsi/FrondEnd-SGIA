@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { LoanReview, LoanReviewUnit, Prestamo } from '@sgia/types';
 
-import ColaPrestamosPage from './pages/cola-prestamos-page';
+import PrestamosEnCursoPage from './pages/prestamos-en-curso-page';
 
 const mockPendingLoans: Prestamo[] = [
   {
@@ -185,6 +185,9 @@ const apiErrors = vi.hoisted(() => {
   return { ApiRequestError };
 });
 
+const loansState = vi.hoisted(() => ({ accepted: [] as Prestamo[], active: [] as Prestamo[] }));
+const mockDeliver = vi.hoisted(() => vi.fn());
+
 vi.mock('@sgia/api-client', () => ({
   ApiRequestError: apiErrors.ApiRequestError,
   apiErrorToMessage: (error: Error) => error.message,
@@ -198,6 +201,11 @@ vi.mock('@sgia/api-client', () => ({
       refetch: mockReviewRefetch,
     };
   },
+  useLoans: (params: { estado?: string }) => ({
+    data: { data: params.estado === 'preparado' ? loansState.accepted : loansState.active },
+    isLoading: false,
+    refetch: vi.fn(),
+  }),
   usePendingLoans: (params: unknown) => {
     mockUsePendingLoans(params);
     return {
@@ -219,6 +227,7 @@ vi.mock('@sgia/api-client', () => ({
     mutateAsync: mockRechazarMutateAsync,
     isPending: false,
   }),
+  useDeliverLoan: () => ({ mutateAsync: mockDeliver, isPending: false }),
 }));
 
 vi.mock('@/lib/toast', () => ({
@@ -232,7 +241,7 @@ vi.mock('@/lib/toast', () => ({
 function renderPage() {
   return render(
     <MemoryRouter>
-      <ColaPrestamosPage />
+      <PrestamosEnCursoPage />
     </MemoryRouter>,
   );
 }
@@ -252,23 +261,25 @@ async function scanCodes(user: ReturnType<typeof userEvent.setup>, codes: string
   }
 }
 
-describe('REQ-10: Cola de Despacho de Solicitudes Remotas (ColaPrestamosPage)', () => {
+describe('REQ-10: Cola de Despacho de Solicitudes Remotas (PrestamosEnCursoPage)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAuth.rol = 'PAN-01';
     reviewState.data = mockReview;
     reviewState.error = null;
     reviewState.isLoading = false;
+    loansState.accepted = [];
+    loansState.active = [];
   });
 
   it('renderiza la cola de solicitudes pendientes con datos del docente e ítems', () => {
     render(
       <MemoryRouter>
-        <ColaPrestamosPage />
+        <PrestamosEnCursoPage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Cola de despacho de solicitudes remotas')).toBeDefined();
+    expect(screen.getByText('Préstamos en curso')).toBeDefined();
     expect(screen.getByText('SOL-2026-001')).toBeDefined();
     expect(screen.getByText('Prof. Carlos Rivera')).toBeDefined();
     expect(screen.getByText('Asignatura: Redes Avanzadas CCNA · Carrera: —')).toBeDefined();
@@ -301,7 +312,7 @@ describe('REQ-10: Cola de Despacho de Solicitudes Remotas (ColaPrestamosPage)', 
 
     render(
       <MemoryRouter>
-        <ColaPrestamosPage />
+        <PrestamosEnCursoPage />
       </MemoryRouter>,
     );
 
@@ -335,7 +346,7 @@ describe('REQ-10: Cola de Despacho de Solicitudes Remotas (ColaPrestamosPage)', 
   it('muestra fecha, horario, laboratorio, pañol, carrera y profesor de cada solicitud', () => {
     render(
       <MemoryRouter>
-        <ColaPrestamosPage />
+        <PrestamosEnCursoPage />
       </MemoryRouter>,
     );
 
@@ -352,7 +363,7 @@ describe('REQ-10: Cola de Despacho de Solicitudes Remotas (ColaPrestamosPage)', 
   it('el pañolero no ve el filtro de pañol: el backend le muestra solo su cola', () => {
     render(
       <MemoryRouter>
-        <ColaPrestamosPage />
+        <PrestamosEnCursoPage />
       </MemoryRouter>,
     );
 
@@ -365,7 +376,7 @@ describe('REQ-10: Cola de Despacho de Solicitudes Remotas (ColaPrestamosPage)', 
       const user = userEvent.setup();
       const dialog = await openReview(user);
 
-      expect(mockUseLoanReview).toHaveBeenLastCalledWith(1);
+      expect(mockUseLoanReview).toHaveBeenCalledWith(1);
       expect(within(dialog).getByText('Prof. Carlos Rivera')).toBeDefined();
       expect(within(dialog).getByText('Redes Avanzadas CCNA')).toBeDefined();
 
@@ -616,6 +627,122 @@ describe('REQ-10: Cola de Despacho de Solicitudes Remotas (ColaPrestamosPage)', 
       await user.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
 
       expect(await screen.findByText('¿Descartar los cambios de unidades?')).toBeDefined();
+    });
+  });
+  describe('Pestañas de estado', () => {
+    const unit = (id: number, code: string, cajon: string): LoanReviewUnit => ({
+      id,
+      code,
+      serial_number: `SN-${id}`,
+      status: 'prestado',
+      cajon: { id, codigo: cajon, descripcion: null },
+      location: { id: 1, nombre: 'Laboratorio de Redes', tipo: 'sala', storeroom_id: 1 },
+    });
+    const assigned = unit(31, 'EQP-IC-000031', 'C-01');
+    const spare = unit(32, 'EQP-IC-000032', 'C-02');
+    const accepted = {
+      id: 7,
+      codigo: 'SOL-2026-007',
+      solicitanteNombre: 'Prof. Andrea Soto',
+      estado: 'preparado',
+      items: [{ id: 1, nombre: 'Multímetro Fluke', cantidad: 1 }],
+    } as Prestamo;
+
+    function renderAt(vista: string) {
+      return render(
+        <MemoryRouter initialEntries={[`/prestamos/en-curso?vista=${vista}`]}>
+          <PrestamosEnCursoPage />
+        </MemoryRouter>,
+      );
+    }
+
+    it('Aceptados entrega con un cambio de último minuto', async () => {
+      const user = userEvent.setup();
+      loansState.accepted = [accepted];
+      reviewState.data = {
+        loan_id: 7,
+        code: 'SOL-2026-007',
+        status: 'en_proceso',
+        storeroom: { id: 1, name: 'Pañol Temuco' },
+        can_approve: true,
+        items: [
+          {
+            item_id: 1,
+            product_id: 9,
+            name: 'Multímetro Fluke',
+            quantity: 1,
+            has_units: true,
+            available_quantity: 2,
+            shortage: 0,
+            location: null,
+            cajon: null,
+            suggested_units: [assigned],
+            available_units: [assigned, spare],
+          },
+        ],
+      };
+      renderAt('aceptados');
+
+      await user.click(screen.getByRole('button', { name: 'Entregar préstamo SOL-2026-007' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).queryByRole('button', { name: /Rechazar/ })).toBeNull();
+      await user.click(within(dialog).getByRole('button', { name: 'Cambiar elementos de Multímetro Fluke' }));
+      await user.type(within(dialog).getByLabelText('Código de la unidad'), 'EQP-IC-000032{Enter}');
+      await user.click(within(dialog).getByRole('button', { name: 'Entregar préstamo' }));
+      expect(mockDeliver).toHaveBeenCalledWith({ id: 7, payload: { items: [{ item_id: 1, unit_ids: [32] }] } });
+    });
+
+    it('Aceptados avisa la unidad que no ha vuelto y entrega el reemplazo propuesto', async () => {
+      const user = userEvent.setup();
+      loansState.accepted = [accepted];
+      reviewState.data = {
+        loan_id: 7,
+        code: 'SOL-2026-007',
+        status: 'en_proceso',
+        storeroom: { id: 1, name: 'Pañol Temuco' },
+        can_approve: true,
+        items: [
+          {
+            item_id: 1,
+            product_id: 9,
+            name: 'Multímetro Fluke',
+            quantity: 1,
+            has_units: true,
+            available_quantity: 1,
+            shortage: 0,
+            location: null,
+            cajon: null,
+            suggested_units: [spare],
+            available_units: [spare],
+            missing_units: [{ ...assigned, status: 'prestado' }],
+          },
+        ],
+      };
+      renderAt('aceptados');
+
+      await user.click(screen.getByRole('button', { name: 'Entregar préstamo SOL-2026-007' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText(/Aún no vuelve al pañol/).textContent).toContain('EQP-IC-000031');
+      expect(within(dialog).getByTestId('unidad-EQP-IC-000032')).toBeDefined();
+
+      await user.click(within(dialog).getByRole('button', { name: 'Entregar préstamo' }));
+      expect(mockDeliver).toHaveBeenCalledWith({ id: 7, payload: { items: [{ item_id: 1, unit_ids: [32] }] } });
+    });
+
+    it('Entregados oculta los vencidos y Por devolver muestra todos con su botón Devolver', async () => {
+      const user = userEvent.setup();
+      loansState.active = [
+        { id: 20, codigo: 'PRE-2026-020', origen: 'presencial', estado: 'procesado', diasAtraso: 0, items: [] } as Prestamo,
+        { id: 21, codigo: 'PRE-2026-021', origen: 'presencial', estado: 'procesado', diasAtraso: 3, items: [] } as Prestamo,
+      ];
+      renderAt('entregados');
+
+      expect(screen.getByText('PRE-2026-020')).toBeDefined();
+      expect(screen.queryByText('PRE-2026-021')).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: /Por devolver/ }));
+      expect(screen.getByText('PRE-2026-021')).toBeDefined();
+      expect(screen.getByRole('button', { name: 'Devolver préstamo PRE-2026-021' })).toBeDefined();
     });
   });
 });

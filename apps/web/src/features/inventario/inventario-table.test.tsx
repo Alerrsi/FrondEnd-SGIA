@@ -152,20 +152,17 @@ describe('InventarioTable', () => {
     expect(handleReubicar).toHaveBeenCalledWith(mockProductos[0]);
   });
 
-  it('triggers onEdit, onToggleActivo and onDelete callbacks', async () => {
+  it('triggers onEdit and onToggleActivo callbacks and has no delete action', async () => {
     const user = userEvent.setup();
     const handleEdit = vi.fn();
     const handleToggle = vi.fn();
-    const handleDelete = vi.fn();
 
     render(
       <InventarioTable
         productos={mockProductos}
-        canDelete={true}
         onViewDetail={vi.fn()}
         onEdit={handleEdit}
         onToggleActivo={handleToggle}
-        onDelete={handleDelete}
       />,
     );
 
@@ -179,10 +176,8 @@ describe('InventarioTable', () => {
     await user.click(toggleButtons[0]!);
     expect(handleToggle).toHaveBeenCalledWith(mockProductos[0]);
 
-    // Click delete
-    const deleteButtons = screen.getAllByTitle(/Eliminar producto/i);
-    await user.click(deleteButtons[0]!);
-    expect(handleDelete).toHaveBeenCalledWith(mockProductos[0]);
+    // Los productos solo se desactivan, nunca se eliminan.
+    expect(screen.queryByTitle(/Eliminar producto/i)).toBeNull();
   });
 
   it('handles search input and filter changes including sala and cajon dropdowns', async () => {

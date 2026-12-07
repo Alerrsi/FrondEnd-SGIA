@@ -95,6 +95,8 @@ export interface LoanReviewItem {
   suggested_units: LoanReviewUnit[];
   /** Todas las unidades disponibles del pañol, incluidas las propuestas. */
   available_units: LoanReviewUnit[];
+  /** Solo al entregar: asignadas que aún no vuelven al pañol; `suggested_units` ya trae su reemplazo. */
+  missing_units?: LoanReviewUnit[];
 }
 
 /** Respuesta de `GET /api/loans/{id}/review`. */

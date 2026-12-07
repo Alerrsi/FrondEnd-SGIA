@@ -178,6 +178,20 @@ export interface UploadPurchaseRequestOrderPayload {
   order_number: string;
 }
 
+/** `POST /purchase-requests/{id}/order/scan`: lectura de la OC comparada con la cotización elegida; no guarda. */
+export interface OrderScan {
+  /** `null` si no se reconoció el número. */
+  order_number: string | null;
+  /** `false` si no se obtuvo texto del archivo. */
+  readable: boolean;
+  /** `matches` es `null` si no se reconoció al proveedor en la OC. */
+  supplier: { expected: string | null; detected: string | null; matches: boolean | null };
+  /** Solo lo cotizado; `detected_name` es `null` si no aparece en la OC. */
+  items: { purchase_request_item_id: number; product_name: string; detected_name: string | null }[];
+  /** Proveedor y todos los productos encontrados. */
+  matches: boolean;
+}
+
 /** Propuesta de `POST /purchase-requests/{id}/quotations/scan`; nada queda guardado. */
 export interface QuotationScan {
   supplier_id: number | null;

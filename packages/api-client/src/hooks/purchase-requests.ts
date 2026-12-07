@@ -10,6 +10,7 @@ import type {
   UploadPurchaseRequestQuotationPayload,
 } from '@sgia/types';
 import { invalidateBudgets } from './budgets';
+import { alertKeys } from './products';
 import { purchaseKeys } from './quotations';
 import {
   approvePurchaseRequest,
@@ -26,6 +27,7 @@ import {
   updatePurchaseRequest,
   uploadPurchaseRequestOrder,
   scanPurchaseRequestQuotation,
+  scanPurchaseRequestOrder,
   uploadPurchaseRequestQuotation,
 } from '../services/purchase-requests';
 
@@ -88,7 +90,11 @@ export function useCreatePurchaseRequest() {
   const queryClient = useQueryClient();
   return useMutation<PurchaseRequest, Error, CreatePurchaseRequestPayload>({
     mutationFn: createPurchaseRequest,
-    onSuccess: (request) => storeRequest(queryClient, request),
+    onSuccess: (request) => {
+      // La alerta de stock del producto pasa a mostrar la solicitud en proceso.
+      queryClient.invalidateQueries({ queryKey: alertKeys.all });
+      return storeRequest(queryClient, request);
+    },
   });
 }
 
@@ -134,6 +140,8 @@ export function useCancelPurchaseRequest() {
       // Cancelar con OC libera la reserva del presupuesto.
       invalidateBudgets(queryClient);
       queryClient.invalidateQueries({ queryKey: purchaseKeys.all });
+      // Cancelada ya no bloquea pedir de nuevo desde la alerta de stock.
+      queryClient.invalidateQueries({ queryKey: alertKeys.all });
       return storeRequest(queryClient, request);
     },
   });
@@ -142,6 +150,12 @@ export function useCancelPurchaseRequest() {
 export function useScanPurchaseRequestQuotation() {
   return useMutation({
     mutationFn: ({ id, file }: { id: number; file: File }) => scanPurchaseRequestQuotation(id, file),
+  });
+}
+
+export function useScanPurchaseRequestOrder() {
+  return useMutation({
+    mutationFn: ({ id, file }: { id: number; file: File }) => scanPurchaseRequestOrder(id, file),
   });
 }
 

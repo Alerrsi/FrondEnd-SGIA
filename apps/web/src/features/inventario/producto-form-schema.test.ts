@@ -7,6 +7,8 @@ const base: ProductoFormValues = {
   type: 'insumo',
   name: 'Cable UTP Cat6',
   description: '',
+  brand: '',
+  model: '',
   category_id: 1,
   career_id: 2,
   master_code: '',

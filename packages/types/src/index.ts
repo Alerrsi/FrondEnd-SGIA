@@ -177,6 +177,7 @@ export type {
   SendPurchaseRequestPayload,
   UploadPurchaseRequestQuotationPayload,
   UploadPurchaseRequestOrderPayload,
+  OrderScan,
 } from './solicitud-compra';
 
 export { InvoiceIntakeStatus } from './ingreso-factura';
@@ -196,6 +197,8 @@ export type {
   EquipmentUnit,
   EquipmentUnitStatus,
   EquipmentUnitActiveLoan,
+  ScaleModelSupply,
+  ScaleModelSupplyOutcome,
   EquipmentUnitQueryParams,
   EquipmentUnitBarcodeResponse,
   CreateEquipmentUnitsPayload,

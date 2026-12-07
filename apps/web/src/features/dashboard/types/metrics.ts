@@ -48,6 +48,11 @@ export const GROUP_BY_OPTIONS_BY_ENTITY: Record<MetricEntity, GroupByOption[]> =
     { value: 'location', label: 'Sala / ubicación' },
     { value: 'physical_condition', label: 'Estado físico' },
   ],
+  SCALE_MODELS: [
+    { value: 'hardware_category', label: 'Categoría de hardware' },
+    { value: 'location', label: 'Sala / ubicación' },
+    { value: 'physical_condition', label: 'Estado físico' },
+  ],
   ALERTS: [
     { value: 'criticality', label: 'Criticidad' },
     { value: 'specialty_area', label: 'Especialidad / área' },
@@ -85,6 +90,7 @@ export function isTimeSeries(
 /** `ALERTS` y `MAINTENANCE` no manejan unidades: TOTAL y AVERAGE solo repiten el conteo (§5). */
 export const AGGREGATIONS_BY_ENTITY: Record<MetricEntity, MetricAggregation[]> = {
   EQUIPMENT: ['COUNT', 'TOTAL', 'AVERAGE', 'RATE'],
+  SCALE_MODELS: ['COUNT', 'TOTAL', 'AVERAGE', 'RATE'],
   SUPPLIES: ['COUNT', 'TOTAL', 'AVERAGE', 'RATE'],
   LOANS: ['COUNT', 'TOTAL', 'AVERAGE', 'RATE'],
   ALERTS: ['COUNT', 'RATE'],
@@ -95,6 +101,7 @@ export const AGGREGATIONS_BY_ENTITY: Record<MetricEntity, MetricAggregation[]> =
 
 export const ENTITY_LABELS: Record<MetricEntity, string> = {
   EQUIPMENT: 'Equipos y activos',
+  SCALE_MODELS: 'Maquetas',
   SUPPLIES: 'Insumos y fungibles',
   LOANS: 'Préstamos de pañol',
   ALERTS: 'Alertas de stock',

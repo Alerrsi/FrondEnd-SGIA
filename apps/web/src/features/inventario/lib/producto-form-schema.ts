@@ -46,6 +46,8 @@ export const productoFormSchema = z
     type: z.enum(PRODUCT_TYPES),
     name: z.string().trim().min(2, 'El nombre debe tener al menos 2 caracteres'),
     description: z.string().optional(),
+    brand: z.string().trim().max(100, 'La marca no puede superar los 100 caracteres.'),
+    model: z.string().trim().max(100, 'El modelo no puede superar los 100 caracteres.'),
     category_id: z
       .number({ error: 'Selecciona la categoría.' })
       .int()

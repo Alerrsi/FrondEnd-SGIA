@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchCajonByCode, useCheckinLoan } from '@sgia/api-client';
 import type { Prestamo } from '@sgia/types';
-import { CheckCircle2, FilePlus2, FileWarning, Loader2, PackageX, ScanLine, Undo2, Wrench } from 'lucide-react';
+import { CheckCircle2, Eye, FilePlus2, FileWarning, Loader2, PackageX, ScanLine, Undo2, Wrench } from 'lucide-react';
 
 import { Badge, LoanStatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FORM_CONTROL_BASE_CLASS, FORM_CONTROL_CLASS } from '@/components/ui/form-control';
 import { FIELD_LABEL_CLASS, STATE_TEXT_CLASS } from '@/components/ui/typography';
+import { IncidentDetailSheet } from '@/features/novedades/components/incident-detail-sheet';
 import { NewIncidentDialog, type IncidentPrefill } from '@/features/profesor/components/new-incident-dialog';
 import { apiErrorToMessage } from '@/lib/api-error';
 import { playScannerBeep } from '@/lib/audio';
@@ -49,7 +50,8 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
   const [generalNotes, setGeneralNotes] = useState('');
   const [reportPrefill, setReportPrefill] = useState<IncidentPrefill | null>(null);
   // Informes creados aquí, por código de unidad: el préstamo no se recarga hasta registrar la devolución.
-  const [createdReports, setCreatedReports] = useState<Record<string, string>>({});
+  const [createdReports, setCreatedReports] = useState<Record<string, { id: number; code: string }>>({});
+  const [viewReportId, setViewReportId] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Al cambiar de préstamo se parte de cero.
@@ -225,8 +227,8 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
             {targets.map((target) => {
               const entry = entryFor(target);
               const isWaiting = entry && !needsNoCajon(entry.condition) && entry.cajon === null;
-              const reportCode =
-                target.kind === 'unit' ? (target.openReport?.code ?? createdReports[target.code] ?? null) : null;
+              const report =
+                target.kind === 'unit' ? (target.openReport ?? createdReports[target.code] ?? null) : null;
               return (
                 <li key={target.key} data-testid={`checkin-row-${target.code}`} className="flex flex-col gap-2 p-3 text-[13px]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -296,11 +298,22 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
                   </div>
                   {target.kind === 'unit' && (
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      {reportCode ? (
-                        <span role="note" className="flex items-center gap-1.5 text-warn">
-                          <FileWarning aria-hidden="true" className="h-3.5 w-3.5" />
-                          Tiene el informe de novedades <span className="font-code">{reportCode}</span> abierto.
-                        </span>
+                      {report ? (
+                        <>
+                          <span role="note" className="flex items-center gap-1.5 text-warn">
+                            <FileWarning aria-hidden="true" className="h-3.5 w-3.5" />
+                            Tiene el informe de novedades <span className="font-code">{report.code}</span> abierto.
+                          </span>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setViewReportId(report.id)}
+                            aria-label={`Ver informe de novedades ${report.code}`}
+                          >
+                            <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+                            Ver informe
+                          </Button>
+                        </>
                       ) : (
                         <>
                           <span className="text-zinc-500 dark:text-zinc-400">Sin informe de novedades.</span>
@@ -371,14 +384,16 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
       {reportPrefill && (
         <NewIncidentDialog
           open
+          includePanol
           prefill={reportPrefill}
           onClose={() => setReportPrefill(null)}
-          onCreated={(code) => {
+          onCreated={(code, id) => {
             const unitCode = reportPrefill.equipment_code;
-            if (code && unitCode) setCreatedReports((prev) => ({ ...prev, [unitCode]: code }));
+            if (code && unitCode) setCreatedReports((prev) => ({ ...prev, [unitCode]: { id, code } }));
           }}
         />
       )}
+      <IncidentDetailSheet reportId={viewReportId} onClose={() => setViewReportId(null)} />
     </div>
   );
 }

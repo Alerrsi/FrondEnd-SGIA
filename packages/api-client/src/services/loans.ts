@@ -54,7 +54,7 @@ export function normalizePrestamo(raw: any): Prestamo {
   }));
 
   let diasAtraso = raw.diasAtraso ?? raw.days_overdue;
-  if (diasAtraso === undefined && (raw.estado === 'atrasado' || raw.status === 'atrasado')) {
+  if (diasAtraso === undefined && (raw.is_overdue === true || raw.estado === 'atrasado' || raw.status === 'atrasado')) {
     diasAtraso = 1;
   }
 

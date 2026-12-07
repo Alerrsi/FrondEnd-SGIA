@@ -1,31 +1,27 @@
-import type { LocationEntity } from '@sgia/types';
-
-import { FILTER_CONTROL_CLASS } from '@/components/ui/form-control';
+import { RoomCombobox } from '@/features/profesor/components/room-combobox';
 import { cn } from '@/lib/cn';
 
 export interface SalaSelectorProps {
-  salas: LocationEntity[];
   value: number;
   onChange: (locationId: number) => void;
   className?: string;
 }
 
-/** Cambia de sala sin recargar la página. */
-export function SalaSelector({ salas, value, onChange, className }: SalaSelectorProps) {
+const ALL_TYPES = ['sala', 'taller', 'panol', 'bodega'];
+
+/** Cambia de sala sin recargar la página: se escribe el código o el nombre y se elige entre todas las de la sede. */
+export function SalaSelector({ value, onChange, className }: SalaSelectorProps) {
   return (
-    <label className={cn('flex min-w-0 items-center gap-2', className)}>
-      <span className="sr-only">Sala</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
-        className={cn(FILTER_CONTROL_CLASS, 'w-full min-w-0 sm:w-64')}
-      >
-        {salas.map((sala) => (
-          <option key={sala.id} value={sala.id}>
-            {sala.code ? `${sala.code} · ${sala.nombre}` : sala.nombre}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className={cn('w-full min-w-0 sm:w-64', className)}>
+      <label htmlFor="mapa-sala" className="sr-only">
+        Sala
+      </label>
+      <RoomCombobox
+        id="mapa-sala"
+        value={value > 0 ? value : undefined}
+        onChange={(id) => id !== undefined && onChange(id)}
+        types={ALL_TYPES}
+      />
+    </div>
   );
 }

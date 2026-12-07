@@ -24,6 +24,7 @@ vi.mock('@sgia/api-client', async (importOriginal) => ({
   useUpdateIncidentReportStatus: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useEquipmentUnitByCode: () => ({ data: undefined, isError: false }),
   useLocations: () => ({ data: { data: [] } }),
+  useLocation: () => ({ data: undefined }),
 }));
 
 describe('NovedadesPage', () => {

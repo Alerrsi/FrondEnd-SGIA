@@ -15,6 +15,7 @@ vi.mock("@sgia/api-client", async (importOriginal) => ({
   useCreateIncidentReport: () => ({ mutateAsync, isPending: false }),
   useEquipmentUnitByCode: (code?: string) =>
     code ? unitResult : { data: undefined, isError: false },
+  useLocation: () => ({ data: undefined }),
   useLocations: () => ({
     data: {
       data: [
@@ -54,7 +55,7 @@ describe("NewIncidentDialog", () => {
     expect(
       await screen.findByText("Indica la asignatura o actividad."),
     ).toBeDefined();
-    expect(screen.getByText("Selecciona el laboratorio o pañol.")).toBeDefined();
+    expect(screen.getByText("Selecciona la sala del incidente.")).toBeDefined();
     expect(
       screen.getByText("Marca al menos un tipo de problema."),
     ).toBeDefined();
@@ -62,17 +63,22 @@ describe("NewIncidentDialog", () => {
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 
-  it("ofrece salas, talleres y pañoles, pero no bodegas", () => {
+  it("al docente le ofrece salas y talleres, sin pañoles ni bodegas", async () => {
+    const user = userEvent.setup();
     render(<NewIncidentDialog open onClose={vi.fn()} onCreated={vi.fn()} />);
+    await user.click(screen.getByLabelText("Sala del incidente"));
 
-    const options = screen
-      .getAllByRole("option")
-      .map((option) => option.textContent);
+    const options = screen.getAllByRole("option").map((o) => o.textContent);
+    expect(options).toEqual(["Laboratorio 3", "Taller 1"]);
+  });
 
-    expect(options).toEqual(
-      expect.arrayContaining(["Laboratorio 3", "Taller 1", "Pañol Central"]),
-    );
-    expect(options).not.toContain("Bodega Norte");
+  it("al pañol también le ofrece los pañoles", async () => {
+    const user = userEvent.setup();
+    render(<NewIncidentDialog open includePanol onClose={vi.fn()} onCreated={vi.fn()} />);
+    await user.click(screen.getByLabelText("Sala o pañol"));
+
+    const options = screen.getAllByRole("option").map((o) => o.textContent);
+    expect(options).toEqual(["Laboratorio 3", "Taller 1", "Pañol Central"]);
   });
 
   it("exige describir el problema marcado", async () => {
@@ -94,7 +100,8 @@ describe("NewIncidentDialog", () => {
     render(<NewIncidentDialog open onClose={onClose} onCreated={onCreated} />);
 
     await user.type(screen.getByLabelText("Asignatura"), "Redes");
-    await user.selectOptions(screen.getByLabelText("Laboratorio o pañol"), "3");
+    await user.type(screen.getByLabelText("Sala del incidente"), "lab");
+    await user.click(screen.getByRole("option", { name: "Laboratorio 3" }));
     await user.click(screen.getByLabelText(/falla de equipos/i));
     await user.type(
       screen.getByLabelText(/Descripción: Falla de equipos/i),
@@ -112,7 +119,7 @@ describe("NewIncidentDialog", () => {
         signature: "data:image/png;base64,AAAA",
       }),
     );
-    expect(onCreated).toHaveBeenCalledWith("NOV-0001");
+    expect(onCreated).toHaveBeenCalledWith("NOV-0001", 1);
     expect(onClose).toHaveBeenCalled();
   });
 

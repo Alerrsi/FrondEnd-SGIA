@@ -69,7 +69,7 @@ describe('Dibujo SVG de la sala (REQ-22)', () => {
     expect(llenas).toHaveLength(1);
     const celda = llenas[0]!;
     expect(celda.getAttribute('data-cajon-lleno')).toBe('12');
-    expect(celda.getAttribute('class')).toContain('fill-info-bg');
+    expect(celda.getAttribute('class')).toContain('fill-warn/30');
     expect(celda.getAttribute('x')).toBe('150');
     expect(celda.getAttribute('width')).toBe('150');
 

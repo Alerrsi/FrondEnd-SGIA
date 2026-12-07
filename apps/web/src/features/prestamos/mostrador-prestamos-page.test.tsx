@@ -89,7 +89,11 @@ const mockUnits: Record<string, { id: number; code: string; status: string; prod
   'EQP-II-000006-02': { id: 62, code: 'EQP-II-000006-02', status: 'dado_de_baja', product_id: 103 },
 };
 
-vi.mock('@sgia/api-client', () => ({
+vi.mock('@sgia/api-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@sgia/api-client')>()),
+  // Ventana «Ver informe» del panel de devolución (cerrada en estas pruebas).
+  useIncidentReport: () => ({ data: undefined, isLoading: false }),
+  useUpdateIncidentReportStatus: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useProducts: () => ({
     data: { data: mockProducts },
   }),

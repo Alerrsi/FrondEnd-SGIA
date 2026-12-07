@@ -369,44 +369,16 @@ describe('InvoiceReviewForm (REQ-17)', () => {
     const submit = (user: ReturnType<typeof userEvent.setup>) =>
       user.click(screen.getByRole('button', { name: /confirmar e ingresar stock/i }));
 
-    it('DIR-01: alerta, luego cartel final y solo entonces reenvía con allow_over_budget', async () => {
-      mockConfirm.mockRejectedValueOnce(overBudgetError());
-      mockConfirm.mockResolvedValueOnce({ ...intake, status: 'confirmado', total_deducted: 150000 });
-      const user = userEvent.setup();
-      renderForm();
-      await submit(user);
-
-      await user.click(await screen.findByRole('button', { name: 'Continuar' }));
-      // Tras el aviso 1 todavía no se reenvía.
-      expect(mockConfirm).toHaveBeenCalledTimes(1);
-      await user.click(
-        await screen.findByRole('button', { name: 'Autorizar exceso y confirmar factura' }),
-      );
-
-      await waitFor(() => expect(mockConfirm).toHaveBeenCalledTimes(2));
-      expect(mockConfirm.mock.calls[1]?.[0].payload.allow_over_budget).toBe(true);
-      expect(mockConfirm.mock.calls[0]?.[0].payload.allow_over_budget).toBeUndefined();
-    });
-
-    it('DIR-01: cancelar en el aviso 1 no reenvía', async () => {
-      mockConfirm.mockRejectedValueOnce(overBudgetError());
-      const user = userEvent.setup();
-      renderForm();
-      await submit(user);
-      await user.click(await screen.findByRole('button', { name: 'Cancelar' }));
-      expect(mockConfirm).toHaveBeenCalledTimes(1);
-      expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull();
-    });
-
-    it.each(['AD-01', 'PAN-01'])('%s: no ve la alerta y se le explica que solo DIR-01 autoriza', async (role) => {
+    it.each(['DIR-01', 'AD-01', 'PAN-01'])('%s: se bloquea con el aviso y no se reenvía', async (role) => {
       mockRole = role;
       mockConfirm.mockRejectedValueOnce(overBudgetError());
       const user = userEvent.setup();
       renderForm();
       await submit(user);
-      expect(await screen.findByText(/Solo el director de carrera puede autorizar/)).toBeDefined();
-      expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull();
+      expect(await screen.findByText(/No se puede\s+confirmar/)).toBeDefined();
+      expect(screen.queryByRole('button', { name: /autorizar exceso/i })).toBeNull();
       expect(mockConfirm).toHaveBeenCalledTimes(1);
+      expect(mockConfirm.mock.calls[0]?.[0].payload).not.toHaveProperty('allow_over_budget');
     });
   });
 });

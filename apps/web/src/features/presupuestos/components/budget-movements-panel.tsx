@@ -15,6 +15,10 @@ import { Button } from '@/components/ui/button';
 import { formatCLP } from '@/features/compras/lib/format';
 import { MOVEMENT_TYPES, movementMeta } from '@/features/presupuestos/lib/movement-labels';
 import { STATE_TEXT_CLASS, TABLE_HEAD_CLASS } from '@/components/ui/typography';
+import { ROW_CLASS, TD_CLASS, TH_CLASS } from '@/components/ui/table-styles';
+import { TableFrame } from '@/components/ui/table-frame';
+import { TableToolbar } from '@/components/ui/table-toolbar';
+import { cn } from '@/lib/cn';
 import { FILTER_CONTROL_CLASS } from '@/components/ui/form-control';
 import { SkeletonRows } from '@/components/ui/skeleton-rows';
 
@@ -51,14 +55,23 @@ export function BudgetMovementsPanel({ budgetId }: { budgetId: number }) {
       columnHelper.accessor('created_at', {
         header: 'Fecha',
         cell: (info) => (
-          <span className="font-mono whitespace-nowrap text-zinc-500 dark:text-zinc-400">{dateTime(info.getValue())}</span>
+          <span className="font-mono whitespace-nowrap text-zinc-500 dark:text-zinc-400">
+            {dateTime(info.getValue())}
+          </span>
         ),
       }),
       columnHelper.accessor('type', {
         header: 'Tipo',
         cell: (info) => {
           const meta = movementMeta(info.getValue());
-          return <Badge tone={meta.tone}>{meta.label}</Badge>;
+          const note = info.row.original.notes;
+          // Solo los ajustes traen nota (monto anterior → nuevo).
+          return (
+            <div className="flex flex-col items-start gap-1">
+              <Badge tone={meta.tone}>{meta.label}</Badge>
+              {note && <span className="text-xs text-zinc-500 dark:text-zinc-400">{note}</span>}
+            </div>
+          );
         },
       }),
       columnHelper.accessor('amount', {
@@ -101,19 +114,6 @@ export function BudgetMovementsPanel({ budgetId }: { budgetId: number }) {
           return <span className="text-zinc-500 dark:text-zinc-400">—</span>;
         },
       }),
-      columnHelper.accessor('notes', {
-        header: 'Detalle',
-        cell: (info) => (
-          <div className="text-zinc-600 dark:text-zinc-300">
-            {info.getValue() ?? '—'}
-            {(info.row.original.user?.nombre ?? info.row.original.user?.name) && (
-              <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                {info.row.original.user?.nombre ?? info.row.original.user?.name}
-              </div>
-            )}
-          </div>
-        ),
-      }),
     ],
     [],
   );
@@ -125,88 +125,115 @@ export function BudgetMovementsPanel({ budgetId }: { budgetId: number }) {
   });
   const meta = data?.meta;
 
+  const pagination =
+    meta && meta.lastPage > 1 ? (
+      <div className="ml-auto flex items-center gap-2">
+        <span className="font-mono">
+          {meta.currentPage} / {meta.lastPage}
+        </span>
+        <Button
+          size="icon"
+          variant="secondary"
+          aria-label="Página anterior"
+          disabled={page <= 1}
+          onClick={() => setPage((p) => p - 1)}
+        >
+          <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          size="icon"
+          variant="secondary"
+          aria-label="Página siguiente"
+          disabled={page >= meta.lastPage}
+          onClick={() => setPage((p) => p + 1)}
+        >
+          <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+    ) : undefined;
+
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <select
-          aria-label="Filtrar por tipo de movimiento"
-          value={type}
-          onChange={(e) => {
-            setType(e.target.value as BudgetMovementType | '');
-            setPage(1);
-          }}
-          className={controlClasses}
-        >
-          <option value="">Todos los tipos</option>
-          {MOVEMENT_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {movementMeta(t).label}
-            </option>
-          ))}
-        </select>
-        <input
-          type="date"
-          aria-label="Desde"
-          value={from}
-          onChange={(e) => {
-            setFrom(e.target.value);
-            setPage(1);
-          }}
-          className={controlClasses}
-        />
-        <input
-          type="date"
-          aria-label="Hasta"
-          value={to}
-          onChange={(e) => {
-            setTo(e.target.value);
-            setPage(1);
-          }}
-          className={controlClasses}
-        />
-        {isFetching && <span className="text-[13px] text-zinc-500 dark:text-zinc-400">Buscando…</span>}
-      </div>
-
-      <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-        <table className="w-full border-collapse text-left text-[13px] text-zinc-700 dark:text-zinc-300">
+      <TableFrame
+        toolbar={
+          <TableToolbar>
+            <select
+              aria-label="Filtrar por tipo de movimiento"
+              value={type}
+              onChange={(e) => {
+                setType(e.target.value as BudgetMovementType | '');
+                setPage(1);
+              }}
+              className={controlClasses}
+            >
+              <option value="">Todos los tipos</option>
+              {MOVEMENT_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {movementMeta(t).label}
+                </option>
+              ))}
+            </select>
+            <input
+              type="date"
+              aria-label="Desde"
+              value={from}
+              onChange={(e) => {
+                setFrom(e.target.value);
+                setPage(1);
+              }}
+              className={controlClasses}
+            />
+            <input
+              type="date"
+              aria-label="Hasta"
+              value={to}
+              onChange={(e) => {
+                setTo(e.target.value);
+                setPage(1);
+              }}
+              className={controlClasses}
+            />
+            {isFetching && (
+              <span className="text-[13px] text-zinc-500 dark:text-zinc-400">Buscando…</span>
+            )}
+          </TableToolbar>
+        }
+        footer={pagination}
+      >
+        <table className="w-full min-w-[640px] border-collapse text-left">
           <thead>
             {table.getHeaderGroups().map((hg) => (
-              <tr
-                key={hg.id}
-                className={TABLE_HEAD_CLASS}
-              >
+              <tr key={hg.id} className={TABLE_HEAD_CLASS}>
                 {hg.headers.map((h) => (
-                  <th
-                    key={h.id}
-                    className={
-                      h.column.id === 'amount'
-                        ? 'px-3 py-2 text-right font-medium'
-                        : 'px-3 py-2 font-medium'
-                    }
-                  >
+                  <th key={h.id} className={cn(TH_CLASS, h.column.id === 'amount' && 'text-right')}>
                     {flexRender(h.column.columnDef.header, h.getContext())}
                   </th>
                 ))}
               </tr>
             ))}
           </thead>
-          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          <tbody>
             {isLoading && (
-              <SkeletonRows columns={columns.length} rows={5} label="Cargando movimientos…" cellClassName="px-3 py-2" />
+              <SkeletonRows
+                columns={columns.length}
+                rows={5}
+                label="Cargando movimientos…"
+                cellClassName="px-4 py-2.5"
+              />
             )}
             {!isLoading && table.getRowModel().rows.length === 0 && (
               <tr>
-                <td colSpan={columns.length} className={`px-3 py-6 ${STATE_TEXT_CLASS}`}>
+                <td colSpan={columns.length} className={`px-4 py-8 ${STATE_TEXT_CLASS}`}>
                   Sin movimientos para el filtro.
                 </td>
               </tr>
             )}
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id}>
+              <tr key={row.id} className={ROW_CLASS}>
                 {row.getVisibleCells().map((cell) => (
                   <td
                     key={cell.id}
-                    className={cell.column.id === 'amount' ? 'px-3 py-2 text-right' : 'px-3 py-2'}
+                    className={cn(TD_CLASS, cell.column.id === 'amount' && 'text-right')}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
@@ -215,35 +242,11 @@ export function BudgetMovementsPanel({ budgetId }: { budgetId: number }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableFrame>
 
-      {meta && meta.lastPage > 1 && (
-        <div className="flex items-center justify-end gap-2 text-[13px] text-zinc-500 dark:text-zinc-400">
-          <span className="font-mono">
-            {meta.currentPage} / {meta.lastPage}
-          </span>
-          <Button
-            size="icon"
-            variant="secondary"
-            aria-label="Página anterior"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            size="icon"
-            variant="secondary"
-            aria-label="Página siguiente"
-            disabled={page >= meta.lastPage}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      )}
       <p className="text-xs text-zinc-500 dark:text-zinc-400">
-        Los ajustes muestran la diferencia absoluta; el detalle indica el monto anterior y el nuevo.
+        Los ajustes muestran la diferencia absoluta; bajo el tipo se indica el monto anterior y el
+        nuevo.
       </p>
     </div>
   );

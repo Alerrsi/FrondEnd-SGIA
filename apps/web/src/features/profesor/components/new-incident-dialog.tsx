@@ -2,17 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { FilePicker } from '@/components/ui/file-picker';
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  useCreateIncidentReport,
-  useEquipmentUnitByCode,
-  useLocations,
-} from "@sgia/api-client";
+import { useCreateIncidentReport, useEquipmentUnitByCode } from "@sgia/api-client";
 import { INCIDENT_LOCATION_TYPES, INCIDENT_PROBLEM_LABELS } from "@sgia/types";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogCloseButton, DialogFooter } from "@/components/ui/dialog";
 import { MyLoanedUnitsSelect } from "@/features/profesor/components/my-loaned-units-select";
+import { RoomCombobox } from "@/features/profesor/components/room-combobox";
 import { SignaturePad } from "@/features/profesor/components/signature-pad";
 import {
   incidentFormSchema,
@@ -42,11 +39,13 @@ export type IncidentPrefill = Partial<
 interface NewIncidentDialogProps {
   open: boolean;
   onClose: () => void;
-  onCreated: (code: string | null | undefined) => void;
+  onCreated: (code: string | null | undefined, id: number) => void;
   subjectLabel?: string;
   prefill?: IncidentPrefill;
   /** Docente: lista sus equipos prestados para elegir el del informe. */
   showMyLoans?: boolean;
+  /** Pañol y dirección: también pueden elegir un pañol como lugar. El docente solo ve salas y talleres. */
+  includePanol?: boolean;
 }
 
 /** Informe de novedades de docentes y pañoleros (réplica del formulario en papel). */
@@ -57,6 +56,7 @@ export function NewIncidentDialog({
   subjectLabel = "Asignatura",
   prefill,
   showMyLoans = false,
+  includePanol = false,
 }: NewIncidentDialogProps) {
   const create = useCreateIncidentReport();
   const startValues = useMemo(
@@ -67,9 +67,6 @@ export function NewIncidentDialog({
     [prefill],
   );
   const onBehalf = prefill?.reported_for !== undefined;
-  const locations = (useLocations({ per_page: 100 }).data?.data ?? []).filter((l) =>
-    INCIDENT_LOCATION_TYPES.includes(l.tipo),
-  );
   const {
     register,
     control,
@@ -80,7 +77,6 @@ export function NewIncidentDialog({
     formState: { errors, isDirty },
   } = useForm<IncidentFormValues>({
     resolver: zodResolver(incidentFormSchema),
-    // Con lo precargado desde el inicio: el `<select>` de sala no toma un valor puesto después por `reset`.
     defaultValues: startValues,
   });
 
@@ -101,7 +97,7 @@ export function NewIncidentDialog({
     try {
       const report = await create.mutateAsync(toIncidentPayload(values));
       toast.success("Informe enviado.");
-      onCreated(report.code);
+      onCreated(report.code, report.id);
       onClose();
     } catch (error) {
       toast.error(apiErrorToMessage(error));
@@ -180,27 +176,22 @@ export function NewIncidentDialog({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="inc-location" className={labelClasses}>
-              Laboratorio o pañol
+              {includePanol ? "Sala o pañol" : "Sala del incidente"}
             </label>
-            <select
+            <RoomCombobox
               id="inc-location"
-              // Controlado: las salas llegan después de abrir y la precargada debe quedar elegida.
-              value={Number.isFinite(locationId) ? String(locationId) : ""}
-              {...register("location_id", {
-                setValueAs: (v) =>
-                  v === "" || v == null ? Number.NaN : Number(v),
-              })}
-              aria-invalid={Boolean(errors.location_id) || undefined}
+              value={Number.isFinite(locationId) ? locationId : undefined}
+              onChange={(id) =>
+                setValue("location_id", id ?? Number.NaN, {
+                  shouldDirty: true,
+                  shouldValidate: id !== undefined,
+                })
+              }
+              types={includePanol ? INCIDENT_LOCATION_TYPES : undefined}
+              invalid={Boolean(errors.location_id)}
               disabled={pending}
-              className={`${inputClasses} mt-1.5`}
-            >
-              <option value="">Selecciona…</option>
-              {locations.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.nombre}
-                </option>
-              ))}
-            </select>
+              className="mt-1.5"
+            />
             {errors.location_id && (
               <p className={errorClasses}>{errors.location_id.message}</p>
             )}

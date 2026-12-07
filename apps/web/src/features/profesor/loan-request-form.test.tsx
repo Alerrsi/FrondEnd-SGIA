@@ -36,6 +36,7 @@ vi.mock("@sgia/api-client", async (importOriginal) => ({
       ],
     },
   }),
+  useLocation: () => ({ data: undefined }),
   useLocations: (params: unknown) => {
     locationsSpy(params);
     return {

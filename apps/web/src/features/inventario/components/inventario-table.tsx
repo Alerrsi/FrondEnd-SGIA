@@ -21,7 +21,6 @@ import {
   MapPin,
   Pencil,
   Power,
-  Trash2,
 } from 'lucide-react';
 import { useCajones, useLocations } from '@sgia/api-client';
 import type { CajonEntity, LocationEntity, Producto } from '@sgia/types';
@@ -56,7 +55,6 @@ export interface InventarioTableProps {
   productos: Producto[];
   isLoading?: boolean;
   isFetching?: boolean;
-  canDelete?: boolean;
   search?: string;
   onSearchChange?: (val: string) => void;
   areaFilter?: string;
@@ -73,7 +71,6 @@ export interface InventarioTableProps {
   onEdit?: (producto: Producto) => void;
   onReubicar?: (producto: Producto) => void;
   onToggleActivo?: (producto: Producto) => void;
-  onDelete?: (producto: Producto) => void;
   page?: number;
   pageSize?: number;
   onPageChange?: (page: number) => void;
@@ -104,7 +101,6 @@ export function InventarioTable({
   productos,
   isLoading = false,
   isFetching = false,
-  canDelete = false,
   search = '',
   onSearchChange,
   areaFilter = '',
@@ -121,7 +117,6 @@ export function InventarioTable({
   onEdit,
   onReubicar,
   onToggleActivo,
-  onDelete,
   page = 1,
   pageSize = 10,
   onPageChange,
@@ -363,24 +358,12 @@ export function InventarioTable({
                   <Power aria-hidden="true" className="h-3.5 w-3.5" />
                 </button>
               )}
-
-              {canDelete && onDelete && (
-                <button
-                  type="button"
-                  className={ICON_BUTTON_CLASS}
-                  title="Eliminar producto"
-                  aria-label={`Eliminar ${prod.nombre}`}
-                  onClick={() => onDelete(prod)}
-                >
-                  <Trash2 aria-hidden="true" className="h-3.5 w-3.5 text-danger" />
-                </button>
-              )}
             </div>
           );
         },
       }),
     ],
-    [canDelete, expandedIds, onViewDetail, onEdit, onReubicar, onToggleActivo, onDelete],
+    [expandedIds, onViewDetail, onEdit, onReubicar, onToggleActivo],
   );
 
   const table = useReactTable({

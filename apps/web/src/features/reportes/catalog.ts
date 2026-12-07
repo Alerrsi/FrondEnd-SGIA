@@ -147,6 +147,7 @@ export const REPORTS: ReportDefinition[] = [
         { value: 'prestado', label: 'Prestado' },
         { value: 'en_reparacion', label: 'En reparación' },
         { value: 'dado_de_baja', label: 'Dado de baja' },
+        { value: 'en_maqueta', label: 'En maqueta' },
       ]),
       select('maintenance_due', 'Mantención', 'Todas', [{ value: '1', label: 'Con mantención vencida' }]),
       STOREROOM,

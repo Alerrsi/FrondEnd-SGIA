@@ -33,7 +33,7 @@ describe('PrestamosMenuPage (REQ-10)', () => {
 
     expect(screen.getByText(/Centro Operativo de Préstamos/i)).toBeDefined();
     expect(screen.getByText(/Mostrador y Devoluciones/i)).toBeDefined();
-    expect(screen.getByText(/Cola de Solicitudes Remotas/i)).toBeDefined();
+    expect(screen.getByText('Préstamos en curso')).toBeDefined();
     expect(screen.getByText(/Historial y Auditoría/i)).toBeDefined();
     expect(screen.getByText('Al día')).toBeDefined();
   });
@@ -43,7 +43,7 @@ describe('PrestamosMenuPage (REQ-10)', () => {
 
     expect(screen.getByText(/Entregados sin devolver:/).textContent).toBe('Entregados sin devolver: 4 · 3 vencidos');
     expect(screen.getByText(/por revisar/).textContent).toBe('1 por revisar');
-    expect(screen.getByText(/Aprobadas, esperando retiro:/).textContent).toBe('Aprobadas, esperando retiro: 2');
+    expect(screen.getByText(/Aceptados, por entregar:/).textContent).toBe('Aceptados, por entregar: 2');
     expect(screen.getByText(/sin devolver$/).textContent).toBe('3 vencidos sin devolver');
   });
 

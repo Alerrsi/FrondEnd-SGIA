@@ -42,7 +42,7 @@ function CajonSection({
     <section aria-label={`Cajón ${cajon.barcode ?? cajon.codigo}`} className="rounded-md border border-zinc-200 dark:border-zinc-800">
       <header className="flex flex-wrap items-center gap-2 border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
         <span className={CODE_CHIP_CLASS}>{cajon.barcode ?? cajon.codigo}</span>
-        {cajon.lleno && <Badge tone="loaned">Lleno</Badge>}
+        {cajon.lleno && <Badge tone="warning">Lleno</Badge>}
         {cajon.descripcion && <span className="min-w-0 flex-1 truncate text-[13px] text-zinc-500 dark:text-zinc-400">{cajon.descripcion}</span>}
         <span className="ml-auto flex items-center gap-3">
           {canSeeInventory && !empty && (

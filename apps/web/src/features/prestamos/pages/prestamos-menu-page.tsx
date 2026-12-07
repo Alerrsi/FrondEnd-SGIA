@@ -31,10 +31,10 @@ export default function PrestamosMenuPage() {
       <PageHeader
         icon={CalendarClock}
         title="Centro operativo de préstamos"
-        description="Elige dónde atender: el mostrador presencial, la cola de solicitudes de docentes o el historial."
+        description="Elige dónde atender: el mostrador presencial, los préstamos en curso o el historial."
       />
 
-      <CellGrid columns={3} aria-label="Módulos de préstamos">
+      <CellGrid columns={2} aria-label="Módulos de préstamos">
         <LoanHubCell
           to="/prestamos/mostrador"
           icon={ScanLine}
@@ -58,7 +58,7 @@ export default function PrestamosMenuPage() {
           cta="Ir al mostrador"
         />
         <LoanHubCell
-          to="/prestamos/cola"
+          to="/prestamos/en-curso"
           icon={Clock}
           status={
             pendingCount > 0 ? (
@@ -69,15 +69,15 @@ export default function PrestamosMenuPage() {
               <span className="text-[13px] text-zinc-500 dark:text-zinc-400">Al día</span>
             )
           }
-          title="Cola de solicitudes remotas"
-          description="Bandeja de pedidos enviados por docentes desde la app móvil. Preparación anticipada y aprobación."
+          title="Préstamos en curso"
+          description="Cola de solicitudes de docentes, préstamos aceptados, entregados y por devolver, con la acción de cada paso."
           detailIcon={ShieldCheck}
           detail={
             <>
-              Aprobadas, esperando retiro: <span className={countClass}>{readyCount}</span>
+              Aceptados, por entregar: <span className={countClass}>{readyCount}</span>
             </>
           }
-          cta="Ver cola de despacho"
+          cta="Ver préstamos en curso"
         />
         <LoanHubCell
           to="/prestamos/historial"

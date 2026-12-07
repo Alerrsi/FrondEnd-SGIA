@@ -110,8 +110,6 @@ export interface ConfirmInvoiceIntakePayload {
   purchase_request_code?: string;
   /** Factura directa: descuenta del presupuesto sin OC aunque haya OC pendientes. Si se omite, la del borrador. */
   without_purchase?: boolean;
-  /** Solo DIR-01: autoriza facturar por sobre lo libre del presupuesto (tras el 422 `over_budget`). */
-  allow_over_budget?: boolean;
   /** Compra anterior: documento de auditoría sin presupuesto; requiere motivo. */
   historical?: boolean;
   historical_reason?: string;
