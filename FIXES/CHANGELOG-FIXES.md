@@ -1369,3 +1369,11 @@
 - **Módulo:** `apps/web` (`dashboard/pages/dashboard-page.tsx`; se borran `components/widget-palette-drawer.tsx` y `components/drag-ghost-preview.tsx`).
 - **Cambio:** se quita el catálogo de widgets: el botón «Abrir catálogo de widgets» (encabezado y panel vacío), «Ver catálogo» en modo edición, el panel lateral, la zona de soltado destacada y el arrastre de formas nuevas. Los gráficos se crean solo con «Nuevo gráfico», que ahora muestra el contador (n/9). El modo edición queda para reordenar arrastrando, y reordenar ya no se bloquea al llegar a 9 gráficos.
 - **Verificación:** vitest web 751, typecheck web y lint de `dashboard`.
+
+## Demo pública: login sin accesos rápidos y «Cambiar rol» con clave
+
+- **Fecha:** 2026-12-07
+- **Módulo:** `apps/web` (`features/auth/lib/demo-accounts.ts`, `hooks/use-demo-login.ts`, `components/demo-role-switcher.tsx`, `context/auth-context.tsx`, `pages/login.tsx`, `vite-env.d.ts`, `.env.example`), `packages/api-client/src/http.ts` — `docs/accesos-demo.md`
+- **Problema:** para la defensa, el sitio de AWS es público: los botones «Entrar como» del login y la clave compilada en el JS (`VITE_DEMO_LOGIN_PASSWORD`) dejaban entrar a cualquiera. Además, cambiar de cuenta revocaba el token antes de probar la clave nueva: una clave equivocada cerraba la sesión.
+- **Qué cambia:** el login queda solo con correo y contraseña. El botón «Cambiar rol» lo ve el administrador; la primera vez pide la clave de demostración y la guarda solo en memoria (se olvida al recargar o cerrar sesión). `switchAccount` entra primero con la cuenta nueva y después revoca el token anterior; un 401 de `/login` ya no cierra la sesión.
+- **Verificación:** vitest, typecheck y lint web (ver commit).

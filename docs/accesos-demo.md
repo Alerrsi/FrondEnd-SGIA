@@ -1,6 +1,6 @@
 # Accesos de demostración por rol
 
-**Estado: implementado (noviembre 2026).** Rama `feat/accesos-demo`. Solo frontend web. Lo pidió el usuario para la presentación: «añade un botón para acceder fácilmente a cada rol con fines de presentar más ágilmente».
+**Estado: implementado (noviembre 2026; revisado en diciembre de 2026).** Rama `feat/accesos-demo`. Solo frontend web. Lo pidió el usuario para la presentación: «añade un botón para acceder fácilmente a cada rol con fines de presentar más ágilmente».
 
 ## Problema
 
@@ -8,29 +8,31 @@ En la presentación se recorren los cuatro roles (AD-01, DIR-01, PAN-01, PRO-01)
 
 ## Decisiones
 
+Revisadas en diciembre de 2026 para el despliegue de la defensa: el sitio es público y nadie sin la clave debe poder entrar.
+
 | # | Decisión |
 |---|---|
-| 1 | **Login:** los botones de cuenta de prueba **entran directo** con un clic (ya no solo rellenan el formulario). Rótulo «Entrar como (demostración)», un botón por rol con su nombre corto (Administrador, Director, Pañolero, Docente) y su código. |
-| 2 | **Dentro de la app:** botón flotante «Cambiar rol» (esquina inferior derecha, discreto, neutro; los avisos van arriba a la derecha) con un menú de los cuatro roles y el actual marcado. Va en `AppLayout`, así sirve igual con el layout de sidebar y el de header. Al elegir, entra con esa cuenta y lleva a Inicio. |
-| 3 | **Cuándo se activa:** en `vite dev` con `VITE_DEV_QUICK_LOGIN_PASSWORD` (como hoy) o en un build compilado con `VITE_DEMO_LOGIN_PASSWORD`. Sin ninguna de las dos no se muestra nada y la contraseña no llega al bundle (Vite elimina la rama de `import.meta.env.DEV`). |
-| 4 | **Riesgo aceptado:** con `VITE_DEMO_LOGIN_PASSWORD` la contraseña de las cuentas sembradas queda en el JavaScript público. Solo para despliegues de presentación con datos de demostración, nunca en producción real. Lo activa `deploy-aws/sgia-aws.sh` con `SGIA_DEMO=1`. |
-| 5 | **Cambio de cuenta sin pasar por «sin sesión»:** `switchAccount` del `AuthProvider` revoca el token actual (`POST /api/logout`), entra con la cuenta nueva (`POST /api/login`), vacía la caché de TanStack Query y fija el usuario nuevo en un solo paso; el layout no se desmonta. Si el login falla, la sesión queda cerrada y el router lleva a `/login`. |
-| 6 | Cuentas fijas de `DatabaseSeeder`: `admin@sgia.cl`, `director@sgia.cl`, `panol@sgia.cl`, `docente@sgia.cl`. Sin endpoint nuevo en el backend. |
+| 1 | **Login sin accesos rápidos.** Ni en `vite dev` ni en un build: solo correo y contraseña. |
+| 2 | **Dentro de la app:** botón flotante «Cambiar rol» (abajo a la derecha, en `AppLayout`) con las cuatro cuentas y la actual marcada. Al elegir, entra con esa cuenta y lleva a Inicio. |
+| 3 | **Quién lo ve:** el administrador (AD-01). La primera vez pide la «Clave de demostración» y, si entra, la guarda **solo en memoria** de esa pestaña; desde ahí las otras cuentas también ven el botón y cambian sin escribirla. Se olvida al recargar o al cerrar sesión. En `vite dev` parte de `VITE_DEV_QUICK_LOGIN_PASSWORD` y no la pide. |
+| 4 | **La clave nunca va en el JavaScript publicado** (se retiró `VITE_DEMO_LOGIN_PASSWORD`). En el despliegue de AWS, `DemoSeeder` siembra todas las cuentas con `SEED_ADMIN_PASSWORD` (en `~/.config/sgia-aws/secrets.env`), que solo conoce quien despliega. |
+| 5 | **Cambio de cuenta sin perder la sesión:** `switchAccount` del `AuthProvider` entra primero con la cuenta nueva (`POST /api/login`, con un almacén temporal del token) y solo si funciona revoca el token anterior (`POST /api/logout`), guarda el nuevo y vacía la caché. Con una clave equivocada, la sesión actual sigue y el diálogo muestra el error: un 401 de `/login` ya no cierra la sesión (`packages/api-client/src/http.ts`). |
+| 6 | Cuentas fijas sembradas por `DemoSeeder`: `admin@sgia.cl`, `director@sgia.cl`, `panol@sgia.cl`, `docente@sgia.cl`. Sin endpoint nuevo en el backend. |
 
 ## Componentes
 
-- `features/auth/lib/demo-accounts.ts`: cuentas y `demoLoginPassword()`.
-- `features/auth/context/auth-context.tsx`: `switchAccount(payload)`.
-- `features/auth/hooks/use-demo-login.ts`: `enterAs(cuenta)`, cuenta en curso, aviso y navegación a Inicio.
-- `features/auth/components/demo-role-switcher.tsx`: botón flotante con menú (Radix `DropdownMenu`).
-- `features/auth/pages/login.tsx`: botones que entran directo.
-- `vite-env.d.ts` y `apps/web/.env.example`: `VITE_DEMO_LOGIN_PASSWORD`.
+- `features/auth/lib/demo-accounts.ts`: cuentas, `demoLoginPassword()` y `rememberDemoPassword()` (memoria).
+- `features/auth/context/auth-context.tsx`: `switchAccount(payload)`; `logout` olvida la clave.
+- `features/auth/hooks/use-demo-login.ts`: `enterAs(cuenta, clave?)`, visibilidad, aviso y navegación a Inicio.
+- `features/auth/components/demo-role-switcher.tsx`: botón flotante con menú (Radix `DropdownMenu`) y diálogo de la clave.
+- `vite-env.d.ts` y `apps/web/.env.example`: `VITE_DEV_QUICK_LOGIN_PASSWORD`.
 
 ## Fases
 
-1. [x] Plan y documentos (este archivo, `CLAUDE.md`, `FIXES/CHANGELOG-FIXES.md`).
-2. [x] Implementación con tests (login entra directo, el selector cambia de cuenta, nada visible sin contraseña de demo).
-3. [x] Despliegue en AWS con `SGIA_DEMO=1` y prueba real de los cuatro roles.
+1. [x] Plan y documentos.
+2. [x] Implementación con tests (nov 2026: login que entra directo y selector).
+3. [x] Despliegue en AWS y prueba real de los cuatro roles (nov 2026).
+4. [x] Revisión de dic 2026: login sin accesos, clave pedida una vez al administrador y guardada en memoria, cambio de cuenta que no pierde la sesión ante una clave equivocada.
 
 ## Prueba real (2026-11-25)
 

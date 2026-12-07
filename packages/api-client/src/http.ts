@@ -108,11 +108,12 @@ function logInDev(error: unknown): void {
 }
 
 /**
- * Un 401 siempre termina la sesión. Un 403 solo si la cuenta fue desactivada y había un
- * token en uso: sin token es el intento de login, donde el formulario muestra el mensaje.
+ * Un 401 termina la sesión, salvo en `/login` (clave equivocada, también al cambiar de cuenta con sesión abierta).
+ * Un 403 solo si la cuenta fue desactivada y había un token en uso: sin token es el intento de login, donde el
+ * formulario muestra el mensaje.
  */
-function endsSession(status: number, body: ApiError | null, token: string | null): boolean {
-  if (status === 401) return true;
+function endsSession(path: string, status: number, body: ApiError | null, token: string | null): boolean {
+  if (status === 401) return path !== '/login';
   return status === 403 && body?.code === 'account_inactive' && Boolean(token);
 }
 
@@ -144,7 +145,7 @@ export async function request<T>(
       body = null;
     }
 
-    if (endsSession(response.status, body, token)) {
+    if (endsSession(path, response.status, body, token)) {
       clientOptions.onUnauthorized?.();
     }
 
@@ -193,7 +194,7 @@ export async function getBlobResponse(
       body = null;
     }
 
-    if (endsSession(response.status, body, token)) {
+    if (endsSession(path, response.status, body, token)) {
       clientOptions.onUnauthorized?.();
     }
 

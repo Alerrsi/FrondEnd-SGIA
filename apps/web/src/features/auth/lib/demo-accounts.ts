@@ -1,6 +1,6 @@
 import type { WebRoleCode } from '../types/roles';
 
-/** Cuenta sembrada por `DatabaseSeeder` del backend, una por rol (docs/accesos-demo.md). */
+/** Cuenta sembrada por `DemoSeeder` del backend, una por rol (docs/accesos-demo.md). */
 export interface DemoAccount {
   role: WebRoleCode;
   email: string;
@@ -14,14 +14,17 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { role: 'PRO-01', email: 'docente@sgia.cl', label: 'Docente' },
 ];
 
+// Clave escrita en esta pestaña: solo en memoria (nunca en el JS publicado ni en storage), se pierde al recargar.
+let typedPassword: string | undefined;
+
 /**
- * Contraseña de las cuentas de demostración, o `undefined` si los accesos no están activos.
- * En `vite dev` sale de `VITE_DEV_QUICK_LOGIN_PASSWORD`; en un build, solo si se compiló con
- * `VITE_DEMO_LOGIN_PASSWORD` (despliegue de presentación). Vite elimina la rama que no aplica.
+ * Clave de las cuentas de demostración, o `undefined` si todavía no se conoce. En `vite dev` sale de
+ * `VITE_DEV_QUICK_LOGIN_PASSWORD`; en un build, el administrador la escribe la primera vez que cambia de cuenta.
  */
 export function demoLoginPassword(): string | undefined {
-  const password = import.meta.env.DEV
-    ? import.meta.env.VITE_DEV_QUICK_LOGIN_PASSWORD
-    : import.meta.env.VITE_DEMO_LOGIN_PASSWORD;
-  return password || undefined;
+  return typedPassword ?? ((import.meta.env.DEV && import.meta.env.VITE_DEV_QUICK_LOGIN_PASSWORD) || undefined);
+}
+
+export function rememberDemoPassword(password: string | undefined): void {
+  typedPassword = password || undefined;
 }

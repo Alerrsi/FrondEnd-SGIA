@@ -19,6 +19,7 @@ import type { Usuario } from '@sgia/types';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { tokenStorage } from '@/config/api';
+import { rememberDemoPassword } from '../lib/demo-accounts';
 import { isWebRole } from '../types/roles';
 
 interface AuthContextValue {
@@ -101,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await apiLogout(tokenStorage);
     } finally {
+      rememberDemoPassword(undefined); // la clave de demostración no sobrevive al cierre de sesión
       setToken(null);
       qc.setQueryData(authKeys.currentUser, null);
       qc.clear();
@@ -109,27 +111,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const switchAccount = useCallback(
     async (payload: LoginPayload): Promise<Usuario> => {
+      // Primero entra con la cuenta nueva: si la clave falla, la sesión actual sigue intacta.
+      const captured: { token: string | null } = { token: null };
+      const usuario = await apiLogin(payload, {
+        getToken: () => captured.token,
+        setToken: (t) => {
+          captured.token = t;
+        },
+        clearToken: () => {
+          captured.token = null;
+        },
+      });
+      const next = captured.token;
+      // shortcut: el token nuevo de un rol sin web queda sin revocar hasta que vence; solo se cambia a cuentas web.
+      if (!isWebRole(usuario.rol) || !next) {
+        throw new Error(`Acceso restringido: el rol ${usuario.rol} no puede usar la web.`);
+      }
       try {
         await apiLogout(tokenStorage);
       } catch {
         // El token anterior pudo vencer: igual se entra con la cuenta nueva.
       }
-      try {
-        const usuario = await apiLogin(payload, tokenStorage);
-        if (!isWebRole(usuario.rol)) {
-          throw new Error(`Acceso restringido: el rol ${usuario.rol} no puede usar la web.`);
-        }
-        const storedToken = tokenStorage.getToken();
-        qc.clear();
-        qc.setQueryData(authKeys.currentUser, usuario);
-        setToken(typeof storedToken === 'string' ? storedToken : null);
-        return usuario;
-      } catch (error) {
-        handleUnauthorized();
-        throw error;
-      }
+      await tokenStorage.setToken(next);
+      qc.clear();
+      qc.setQueryData(authKeys.currentUser, usuario);
+      setToken(next);
+      return usuario;
     },
-    [qc, handleUnauthorized],
+    [qc],
   );
 
   const value = useMemo<AuthContextValue>(

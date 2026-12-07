@@ -6,18 +6,28 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { AuthProvider } from '../context/auth-context';
 import { DemoRoleSwitcher } from './demo-role-switcher';
+import { rememberDemoPassword } from '../lib/demo-accounts';
 
-const panol = { id: 3, name: 'Pañolero', email: 'panol@sgia.cl', role: 'PAN-01', is_active: true };
-const director = { id: 2, name: 'Director', email: 'director@sgia.cl', role: 'DIR-01', is_active: true };
+const accounts = {
+  'admin@sgia.cl': { id: 1, name: 'Admin', email: 'admin@sgia.cl', role: 'AD-01', is_active: true },
+  'director@sgia.cl': { id: 2, name: 'Director', email: 'director@sgia.cl', role: 'DIR-01', is_active: true },
+  'panol@sgia.cl': { id: 3, name: 'Pañolero', email: 'panol@sgia.cl', role: 'PAN-01', is_active: true },
+};
+type Email = keyof typeof accounts;
 
-function mockApi() {
-  let current = panol;
-  const fetchMock = vi.fn(async (url: string) => {
+/** API simulada: /me devuelve la cuenta vigente; /login entra solo con `clave-demo`. */
+function mockApi(start: Email) {
+  let current = accounts[start];
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const path = String(url);
     if (path.endsWith('/logout')) return new Response(null, { status: 204 });
     if (path.endsWith('/login')) {
-      current = director;
-      return new Response(JSON.stringify({ token: 'tok-dir', user: director }), { status: 200 });
+      const body = JSON.parse(String(init?.body)) as { email: Email; password: string };
+      if (body.password !== 'clave-demo') {
+        return new Response(JSON.stringify({ message: 'Credenciales inválidas.' }), { status: 401 });
+      }
+      current = accounts[body.email];
+      return new Response(JSON.stringify({ token: `tok-${current.id}`, user: current }), { status: 200 });
     }
     return new Response(JSON.stringify({ data: current }), { status: 200 });
   });
@@ -44,43 +54,53 @@ function renderSwitcher(path = '/inventario') {
 
 describe('DemoRoleSwitcher', () => {
   afterEach(() => {
+    rememberDemoPassword(undefined);
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     localStorage.clear();
   });
 
-  it('no aparece sin contraseña de demostración', async () => {
+  it('no aparece para otras cuentas mientras no se conozca la clave', async () => {
     vi.stubEnv('DEV', false);
-    vi.stubEnv('VITE_DEMO_LOGIN_PASSWORD', '');
-    localStorage.setItem('sgia_token', 'tok-panol');
-    mockApi();
+    localStorage.setItem('sgia_token', 'tok-3');
+    mockApi('panol@sgia.cl');
     renderSwitcher();
     await screen.findByText('Pantalla inventario');
     expect(screen.queryByRole('button', { name: /cambiar rol/i })).toBeNull();
   });
 
-  it('muestra el rol actual y cambia a otro sin pasar por el login', async () => {
+  it('el administrador escribe la clave una vez y después cambia de cuenta sin pedirla', async () => {
     vi.stubEnv('DEV', false);
-    vi.stubEnv('VITE_DEMO_LOGIN_PASSWORD', 'clave-demo');
-    localStorage.setItem('sgia_token', 'tok-panol');
-    const fetchMock = mockApi();
+    localStorage.setItem('sgia_token', 'tok-1');
+    const fetchMock = mockApi('admin@sgia.cl');
     renderSwitcher();
+    const user = userEvent.setup();
 
     const trigger = await screen.findByRole('button', { name: /cambiar rol/i });
-    expect(trigger.textContent).toContain('Pañolero');
-
-    const user = userEvent.setup();
+    expect(trigger.textContent).toContain('Administrador');
     await user.click(trigger);
-    expect(screen.getByRole('menuitem', { name: /Pañolero/ }).getAttribute('data-disabled')).not.toBeNull();
     await user.click(screen.getByRole('menuitem', { name: /Director/ }));
 
+    // Clave equivocada: sigue en el diálogo y no se recuerda.
+    await user.type(await screen.findByLabelText('Clave de demostración'), 'otra');
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByLabelText('Clave de demostración')).toBeDefined();
+
+    await user.clear(screen.getByLabelText('Clave de demostración'));
+    await user.type(screen.getByLabelText('Clave de demostración'), 'clave-demo');
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByText('Pantalla inicio')).toBeDefined();
-    expect(localStorage.getItem('sgia_token')).toBe('tok-dir');
-    const paths = fetchMock.mock.calls.map(([u]) => String(u));
-    const logoutAt = paths.findIndex((p) => p.endsWith('/logout'));
-    const loginAt = paths.findIndex((p) => p.endsWith('/login'));
-    expect(logoutAt).toBeGreaterThan(-1);
-    expect(loginAt).toBeGreaterThan(logoutAt);
-    expect((await screen.findByRole('button', { name: /cambiar rol/i })).textContent).toContain('Director');
+    expect(localStorage.getItem('sgia_token')).toBe('tok-2');
+
+    // Ya como Director, el botón sigue y no vuelve a pedir la clave.
+    const again = await screen.findByRole('button', { name: /Director: cambiar rol/i });
+    await user.click(again);
+    await user.click(screen.getByRole('menuitem', { name: /Pañolero/ }));
+    expect(await screen.findByRole('button', { name: /Pañolero: cambiar rol/i })).toBeDefined();
+    expect(screen.queryByLabelText('Clave de demostración')).toBeNull();
+    expect(localStorage.getItem('sgia_token')).toBe('tok-3');
+
+    const logins = fetchMock.mock.calls.filter(([u]) => String(u).endsWith('/login'));
+    expect(logins).toHaveLength(3);
   });
 });
