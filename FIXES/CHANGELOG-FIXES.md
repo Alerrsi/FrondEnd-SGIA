@@ -1412,3 +1412,46 @@
 - **Módulo:** `apps/mobile` (`app.config.js`, `app.json`, `.gitignore`).
 - **Qué cambia:** `google-services.json` (Firebase, con la clave de API de Android) deja de estar en el repo, que es público, y queda ignorado por git. `app.config.js` toma la ruta de `GOOGLE_SERVICES_JSON`, una variable de EAS de tipo archivo, y en local usa el archivo de `apps/mobile`. La clave ya publicada quedó restringida en Google Cloud a `com.inacap.sgia` con su SHA-1.
 - **Verificación:** `expo config` resuelve `android.googleServicesFile` al archivo local sin la variable y a la ruta de la variable con ella; lint de `app.config.js`.
+
+## Ajustes de visualización en la app móvil
+
+- **Fecha:** 2026-12-09
+- **Módulo:** `apps/mobile` (`features/ajustes/display-prefs.tsx`, `features/cuenta/components/display-settings.tsx`, `components/ui/segmented-field.tsx`, `hooks/use-theme.ts`, `components/themed-text.tsx`).
+- **Qué cambia:** «Mi cuenta» suma la sección «Visualización»: tema (Sistema, Claro, Oscuro; también cambia teclado y selectores nativos con `Appearance.setColorScheme`), tamaño de texto (Normal, Grande ×1,15, Muy grande ×1,3, sobre `ThemedText`) y «Reducir animaciones» (se suma al ajuste del sistema: saludo, menú inferior, splash y logo del login). Se guardan en el dispositivo (SecureStore; `localStorage` en web) y la app no se dibuja hasta leerlos.
+- **Verificación:** typecheck y lint móvil.
+
+## Login móvil como el web y logo animado al entrar
+
+- **Fecha:** 2026-12-09
+- **Módulo:** `apps/mobile` (`features/auth/login-screen.tsx`, `sgia-logo-loader.tsx`, `use-login-splash.ts`, `auth-context.tsx`, `app/_layout.tsx`, `components/ui/field.tsx`); `packages/design-tokens` (`sgia-logo.ts`, movido desde `apps/web/src/features/auth/components/`).
+- **Qué cambia:** el login móvil sigue al web en pantallas chicas (sin la foto de la sede): logo de INACAP con «SGIA», «Iniciar sesión», campos «Correo institucional» y «Contraseña» con iconos, validación del formato del correo, botón «Acceder» y nota para recuperar la contraseña; sin tarjeta ni etiqueta de sede. Al iniciar sesión se ve el logo SGIA animado 2,8 s con «Iniciando sesión…», y mientras se verifica la sesión al abrir la app, con «Verificando sesión…». El logo vive en `@sgia/design-tokens` para web y móvil; `svgPathLength` calcula el largo de cada contorno porque react-native-svg no soporta `pathLength` fuera de la web. Sin botones de pausa (dura menos de 3 s).
+- **Verificación:** vitest web (`sgia-logo-loader.test.tsx`, con `svgPathLength`), typecheck y lint web y móvil, bundle de Android.
+
+## Escáner de códigos en Novedades y aviso sin conexión (móvil)
+
+- **Fecha:** 2026-12-09
+- **Módulo:** `apps/mobile` (`features/novedades/components/code-scanner.tsx`, `new-incident-form.tsx`; `features/conexion/`; `app.json`).
+- **Qué cambia:** el código del equipo del informe se puede escanear con la cámara (`expo-camera`, Code128/Code39/QR); bajo el campo se muestra el equipo encontrado con `GET /api/equipment-units/by-code/{code}` o un aviso si no existe. Sin internet (`@react-native-community/netinfo` conectado al `onlineManager` de TanStack Query) aparece arriba «Sin conexión a internet — Reintentando…», las consultas y envíos se pausan y retoman al volver, y los botones de enviar (login, solicitud, informe, factura, contraseña) se bloquean con «Sin conexión. Podrás enviar cuando vuelva la señal.» (REQ-NF-04).
+- **Verificación:** typecheck y lint móvil, bundle de Android.
+
+## Avisos push de informes y devoluciones en la app móvil; push del director
+
+- **Fecha:** 2026-12-09
+- **Módulo:** `apps/mobile` (`app/(app)/_layout.tsx`, `features/notifications/use-push-notifications.ts`); contrato en `BackEnd-SGIA/TASKS/front-end.md` («Push de informes de novedades y de devolución»).
+- **Qué cambia:** el director (DIR-01) también registra su dispositivo para push (antes solo el docente), así recibe las alertas de stock y los informes de novedades nuevos. El docente recibe push cuando su informe cambia de estado y cuando se registra la devolución que cierra su préstamo; tocar un aviso `incident_report` abre «Novedades». El director no navega al tocar (no tiene esas pantallas). En Expo Go no llegan push en Android: se prueban con el APK de `eas build --profile preview`.
+- **Verificación:** typecheck y lint móvil; backend con tests de `LoanReturnTest` e `IncidentReportTest`.
+
+
+## «Solicitar equipo»: clase y horario primero, pañol al final
+
+- **Fecha:** 2026-12-09
+- **Módulo:** `apps/mobile` (`app/(app)/solicitar.tsx`).
+- **Qué cambia:** el orden pasa a Clase y horario (carrera, asignatura, sala, fecha, bloque) → catálogo → solicitud → Pañol. La carrera asigna su pañol (`careers.storeroom_id`), que define las existencias del catálogo; el selector de pañol queda al final con «Pañol de {carrera}» o, si se cambió, «{carrera} se atiende en el {pañol}». Se mantiene la confirmación al enviar a otro pañol.
+- **Verificación:** typecheck y lint móvil, bundle de Android.
+
+## «Solicitar equipo»: hora de inicio y término escritas a mano
+
+- **Fecha:** 2026-12-09
+- **Módulo:** `apps/mobile` (`app/(app)/solicitar.tsx`).
+- **Qué cambia:** el «Bloque horario» fijo de 90 min (7 opciones) pasa a dos campos de texto, «Hora de inicio» y «Hora de término», que se escriben con el teclado. Aceptan «8:30», «0830» u «08:30» y al salir del campo quedan como `HH:MM` (`toHHMM`); al enviar se exige el formato y que el término sea posterior al inicio. Se envía `start_time`/`end_time`, que el backend ya aceptaba (sin cambios de API); la web del profesor ya pedía inicio y término.
+- **Verificación:** typecheck y lint móvil, bundle de Android; `toHHMM` probado con 13 casos (formatos válidos, 24:00, minutos 60, vacío, letras).

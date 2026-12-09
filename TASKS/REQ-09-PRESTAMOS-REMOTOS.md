@@ -41,7 +41,7 @@ Permitir a los docentes (`PRO-01`) solicitar insumos, herramientas y equipos con
     - Asignatura.
     - Laboratorio (`location_id`, lista desplegable con las salas y talleres del pañol, `GET /api/locations?storeroom_id={id}`). Al cambiar de pañol se vuelve a elegir.
     - Fecha requerida (campo de tipo fecha con selector nativo; hoy o futura, se envía como `AAAA-MM-DD`).
-    - Bloque horario de clase (lista desplegable vertical, ej. "Bloque 1-2: 08:30 - 10:00"); se envía como `start_time` y `end_time`.
+    - Hora de inicio y de término escritas con el teclado (`HH:MM`; acepta «8:30» o «0830» y las deja como «08:30»), con el término posterior al inicio (dic 2026); se envían como `start_time` y `end_time`.
   - [x] Validación antes de enviar: al menos 1 ítem y datos de aula completos.
 - [x] **Confirmación Visual:**
   - [x] Pantalla o modal de éxito "Solicitud enviada a Pañol" con número de solicitud generado.

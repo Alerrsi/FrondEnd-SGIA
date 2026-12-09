@@ -44,7 +44,7 @@ Canalizar de forma estructurada los reportes de incidentes durante clases o devo
   - [x] Firma dibujada con el dedo, enviada como PNG en base64.
   - [x] Código del equipo opcional, escrito a mano.
   - [x] Envío en JSON, o multipart (`FormData`) si lleva foto, a `POST /api/incident-reports`.
-  - [ ] Escaneo del código del equipo con la cámara.
+  - [x] Escaneo del código del equipo con la cámara (`expo-camera`, Code128/Code39/QR; `novedades/components/code-scanner.tsx`). Bajo el campo se muestra el equipo encontrado con `GET /api/equipment-units/by-code/{code}`.
 - [x] **Seguimiento del Docente** (pestaña Novedades, `app/(app)/novedades.tsx`):
   - [x] Confirmación con el código del informe al enviarlo.
   - [x] Historial de informes propios con su estado, paginado (`GET /api/incident-reports/mine`).

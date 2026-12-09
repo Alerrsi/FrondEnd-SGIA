@@ -42,10 +42,10 @@ Garantizar que tanto el panel web como la aplicación móvil cumplan con los est
 ### 3. Rendimiento y Resiliencia en App Móvil (`REQ-NF-04 - Mobile`)
 - [ ] **Optimización de Listados:**
   - [ ] Uso exclusivo de `FlatList` con `windowSize` y `getItemLayout` (prohibido `ScrollView` con `.map()` para listas de productos o préstamos).
-- [ ] **Manejo de Conectividad y Modo Offline:**
-  - [ ] Detección del estado de red usando `@react-native-community/netinfo`.
-  - [ ] Banner no intrusivo en la cabecera cuando el docente pierde conexión ("Sin conexión a internet — Reintentando...").
-  - [ ] Prevención de fallos silenciosos: bloqueo amigable del botón de envío si no hay red con mensaje claro.
+- [x] **Manejo de Conectividad y Modo Offline** (`apps/mobile/src/features/conexion/`, dic 2026):
+  - [x] Detección del estado de red usando `@react-native-community/netinfo`, conectada al `onlineManager` de TanStack Query (sin red pausa consultas y envíos y los retoma al volver).
+  - [x] Banner no intrusivo en la cabecera cuando el docente pierde conexión ("Sin conexión a internet — Reintentando...").
+  - [x] Prevención de fallos silenciosos: bloqueo amigable del botón de envío si no hay red con mensaje claro (login, solicitud, informe, factura y contraseña).
 - [ ] **Ergonomía Táctil:**
   - [ ] Áreas de toque mínimas de 48x48 dp para todos los botones y selectores según lineamientos de Android e iOS.
   - [ ] Respeto estricto de las zonas seguras del dispositivo (`SafeAreaView`).
