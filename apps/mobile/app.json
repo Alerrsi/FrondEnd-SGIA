@@ -11,6 +11,8 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.inacap.sgia",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#F6F5F2",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -55,6 +57,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "cb59669d-2e78-44e1-8608-78f7d7e56bfa"
+      }
+    },
+    "owner": "sgias-team"
   }
 }
