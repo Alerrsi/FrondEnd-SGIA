@@ -46,6 +46,7 @@ import { ICON_BUTTON_CLASS, ROW_CLASS, STICKY_COL_CLASS, TD_CLASS, TH_CLASS } fr
 import { TableToolbar } from '@/components/ui/table-toolbar';
 import { CODE_CHIP_CLASS, STATE_TEXT_CLASS, TABLE_HEAD_CLASS } from '@/components/ui/typography';
 import { cn } from '@/lib/cn';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import type { CareerFilter } from '@/features/mantenciones/lib/career-filter';
 
 const equipoCode = (item: Equipo) => item.codigo || item.sku || `EQ-${item.id.toString().padStart(4, '0')}`;
@@ -62,6 +63,13 @@ export default function EquiposPage() {
   const due = useEquipmentUnits({ maintenance_due: true, per_page: 1 });
 
   const [globalFilter, setGlobalFilter] = useState('');
+  // El servidor también busca por código de unidad (`EQP-AP-012456-01`) y de activo, que la fila no trae.
+  const serverSearch = useDebouncedValue(globalFilter.trim(), 300);
+  const { data: serverMatches } = useEquipos(serverSearch ? { search: serverSearch } : undefined);
+  const serverMatchIds = useMemo(
+    () => new Set(serverSearch && serverSearch === globalFilter.trim() ? (serverMatches ?? []).map((e) => e.id) : []),
+    [serverMatches, serverSearch, globalFilter],
+  );
   const [statusFilter, setStatusFilter] = useState<string>('todos');
   const [categoryFilter, setCategoryFilter] = useState<string>('todos');
   const [career, setCareer] = useState<CareerFilter>(null);
@@ -109,6 +117,7 @@ export default function EquiposPage() {
         const model = (item.modelo ?? '').toLowerCase();
         const location = (item.ubicacion ?? '').toLowerCase();
         return (
+          serverMatchIds.has(item.id) ||
           code.includes(query) ||
           name.includes(query) ||
           brand.includes(query) ||
@@ -118,7 +127,7 @@ export default function EquiposPage() {
       }
       return true;
     });
-  }, [equipos, statusFilter, categoryFilter, career, globalFilter]);
+  }, [equipos, statusFilter, categoryFilter, career, globalFilter, serverMatchIds]);
 
   // Filtros de la pantalla con los nombres de `/products/export` (docs/centro-reportes.md, decisión 14). La
   // categoría se elige por nombre: se envía el `oracle_category_id` de un equipo de esa categoría. «Falla

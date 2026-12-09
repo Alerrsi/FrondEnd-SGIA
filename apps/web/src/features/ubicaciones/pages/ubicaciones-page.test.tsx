@@ -261,10 +261,11 @@ describe('UbicacionesPage (REQ-05)', () => {
 
   it('muestra la vista previa del código del cajón y bloquea uno de más de 12 caracteres', async () => {
     const user = userEvent.setup();
-    mocks.createCajon.mockResolvedValue({ id: 11 });
+    mocks.createCajon.mockResolvedValue({ id: 11, barcode: 'PCENTRAL-X' });
     render(<UbicacionesPage />, { wrapper: MemoryRouter });
 
     await user.click(screen.getByRole('button', { name: /Nuevo cajón/i }));
+    await user.click(screen.getByRole('button', { name: 'Manual' }));
     const codigo = screen.getByLabelText(/Código \/ identificador del cajón/i);
     const guardar = screen.getByRole('button', { name: 'Guardar cajón' }) as HTMLButtonElement;
 
@@ -329,15 +330,17 @@ describe('UbicacionesPage · mapa de la sala (REQ-22)', () => {
 describe('UbicacionesPage · cajón en un estante del mapa (REQ-22)', () => {
   it('el cajón nuevo puede quedar en un estante de la sala', async () => {
     const user = userEvent.setup();
-    mocks.createCajon.mockResolvedValue({ id: 11 });
+    mocks.createCajon.mockResolvedValue({ id: 11, barcode: 'PCENTRAL-X' });
     render(<UbicacionesPage />, { wrapper: MemoryRouter });
 
     await user.click(screen.getByRole('button', { name: /Nuevo cajón/i }));
-    await user.type(screen.getByLabelText(/Código \/ identificador del cajón/i), 'R5');
+    expect(screen.getByTestId('cajon-code-preview').textContent).toBe('PCENTRAL-CAJ-#');
     await user.selectOptions(screen.getByLabelText('Estante del mapa (opcional)'), '3');
+    expect(screen.getByTestId('cajon-code-preview').textContent).toBe('PCENTRAL-A1-#');
     await user.click(screen.getByRole('button', { name: 'Guardar cajón' }));
 
-    expect(mocks.createCajon.mock.calls[0]?.[0]).toEqual({ location_id: 1, codigo: 'R5', descripcion: undefined, estante_id: 3 });
+    // Automático por defecto: sin `codigo`, el backend asigna el siguiente libre.
+    expect(mocks.createCajon.mock.calls[0]?.[0]).toEqual({ location_id: 1, codigo: undefined, descripcion: undefined, estante_id: 3 });
   });
 });
 
