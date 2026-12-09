@@ -1392,6 +1392,13 @@
 - **Qué cambia:** el botón muestra iniciales, nombre y rol de quien está conectado (sin desenfoque ni sombra, como pide «Trazo»). El menú lista las cuatro cuentas principales con nombre, rol y correo, y «Otras cuentas» con el resto de los usuarios activos. `R` abre el menú y `1`–`4` cambian directo.
 - **Verificación:** vitest web 750 (casos nuevos de teclado y otras cuentas), typecheck y lint. Recorrido local en Chromium: `R` abre el menú, `2` entra como director sin pasar por el login; a 375 px el botón muestra nombre y rol.
 
+## Login en dos columnas con la foto de la Sede Temuco
+
+- **Fecha:** 2026-12-09
+- **Módulo:** `apps/web` (`features/auth/pages/login.tsx`; `assets/login/sede-temuco.jpg`, `inacap-logo.png`).
+- **Qué cambia:** en pantallas grandes el login se divide en dos: a la izquierda la foto de la sede con el logo de INACAP, «SGIA» y el nombre del sistema; a la derecha el formulario. En pantallas chicas la foto se oculta y la marca va sobre el formulario. Campos y botón más grandes (`h-10`, `size="lg"`), se quitan la etiqueta de sede y la lista de roles autorizados, y se agrega la nota para recuperar la contraseña con el administrador.
+- **Verificación:** `login.test.tsx`, typecheck y lint web.
+
 ## Logo SGIA animado al iniciar sesión
 
 - **Fecha:** 2026-12-09

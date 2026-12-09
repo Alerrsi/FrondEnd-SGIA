@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
-  Boxes,
   Eye,
   EyeOff,
   Loader2,
@@ -17,17 +16,17 @@ import { useAuth } from '@/features/auth/context/auth-context';
 import { apiErrorToMessage } from '@/lib/api-error';
 import { toast } from '@/lib/toast';
 import { getRoleDefaultPath } from '../types/roles';
-import { SectionTitle } from '@/components/ui/section-title';
-import { FIELD_LABEL_CLASS } from '@/components/ui/typography';
-import { FORM_CONTROL_CLASS } from '@/components/ui/form-control';
+import { FORM_CONTROL_BASE_CLASS } from '@/components/ui/form-control';
+import sedeTemuco from '@/assets/login/sede-temuco.jpg';
+import inacapLogo from '@/assets/login/inacap-logo.png';
 
 interface LoginFormValues {
   email: string;
   password: string;
 }
 
-const inputClasses =
-  FORM_CONTROL_CLASS;
+// Campos más grandes que en el resto del sistema: el login es la única tarea de la pantalla.
+const inputClasses = `h-10 ${FORM_CONTROL_BASE_CLASS} text-sm!`;
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -67,40 +66,45 @@ export default function LoginPage() {
   });
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-zinc-100 dark:bg-zinc-950 px-4 py-8 text-zinc-900 dark:text-zinc-100">
-      <div className="absolute top-4 right-4">
-        <ThemeToggle variant="segmented" />
-      </div>
-
-      <div className="w-full max-w-sm">
-        {/* Header / Logo */}
-        <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
-            <Boxes aria-hidden="true" className="h-6 w-6 text-zinc-800 dark:text-zinc-200" />
-          </div>
-          <div data-sede-badge="true" className="sede-badge inline-flex items-center gap-1.5 rounded-full border border-accent/20 bg-accent-soft px-2 py-0.5 text-xs font-mono font-medium text-accent mb-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-            SEDE TEMUCO · PAÑOL TI
-          </div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-            SGIA
-          </h1>
-          <p className="mt-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-            Sistema de Gestión de Inventario y Activos
-          </p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
-            Área Informática y Ciberseguridad · INACAP
-          </p>
-        </div>
-
-        {/* Login Card */}
-        <div className="rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-xs">
-          <div className="mb-5 border-b border-zinc-100 dark:border-zinc-800 pb-3">
-            <SectionTitle>Iniciar sesión</SectionTitle>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Ingresa tus credenciales institucionales para acceder al panel.
+    <div className="grid min-h-screen bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 lg:grid-cols-[1.15fr_1fr]">
+      {/* Panel de marca: solo en pantallas grandes */}
+      <aside className="relative hidden overflow-hidden lg:block">
+        <img src={sedeTemuco} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10" />
+        <div className="relative flex h-full flex-col justify-between p-10 text-white">
+          <img src={inacapLogo} alt="INACAP" className="h-12 w-12" />
+          <div>
+            <p className="font-display text-6xl font-semibold tracking-tight [text-shadow:0_2px_24px_rgb(0_0_0/0.7),0_1px_3px_rgb(0_0_0/0.5)]">
+              SGIA
+            </p>
+            <p className="mt-2 max-w-md text-lg text-white/90 [text-shadow:0_1px_12px_rgb(0_0_0/0.7)]">
+              Sistema de Gestión de Inventario y Activos
             </p>
           </div>
+        </div>
+      </aside>
+
+      <main className="relative flex items-center justify-center px-6 py-16">
+        <div className="absolute top-4 right-4">
+          <ThemeToggle variant="segmented" />
+        </div>
+
+        <div className="w-full max-w-md">
+          {/* Marca en pantallas chicas, donde no se ve el panel */}
+          <div className="mb-10 flex items-center gap-3 lg:hidden">
+            <img src={inacapLogo} alt="INACAP" className="h-10 w-10" />
+            <div>
+              <p className="font-display text-2xl font-semibold leading-none tracking-tight">SGIA</p>
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                Sistema de Gestión de Inventario y Activos
+              </p>
+            </div>
+          </div>
+
+          <h1 className="font-display text-3xl font-semibold tracking-tight">Iniciar sesión</h1>
+          <p className="mt-2 mb-8 text-base text-zinc-500 dark:text-zinc-400">
+            Ingresa con tu correo institucional.
+          </p>
 
           {authError && (
             <div
@@ -112,14 +116,14 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={onSubmit} className="flex flex-col gap-3.5" noValidate>
+          <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
             {/* Email Field */}
             <div>
               <label
                 htmlFor="email-input"
-                className={`mb-1 flex items-center gap-1.5 ${FIELD_LABEL_CLASS}`}
+                className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-zinc-600 dark:text-zinc-300"
               >
-                <Mail aria-hidden="true" className="h-3 w-3 text-zinc-400" />
+                <Mail aria-hidden="true" className="h-3.5 w-3.5 text-zinc-400" />
                 <span>Correo institucional</span>
               </label>
               <input
@@ -152,9 +156,9 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="password-input"
-                className={`mb-1 flex items-center gap-1.5 ${FIELD_LABEL_CLASS}`}
+                className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-zinc-600 dark:text-zinc-300"
               >
-                <Lock aria-hidden="true" className="h-3 w-3 text-zinc-400" />
+                <Lock aria-hidden="true" className="h-3.5 w-3.5 text-zinc-400" />
                 <span>Contraseña</span>
               </label>
               <div className="relative">
@@ -194,7 +198,9 @@ export default function LoginPage() {
             <Button
               type="submit"
               variant="primary"
-              disabled={isSubmitting} className="mt-2 w-full py-2 font-semibold tracking-wide"
+              size="lg"
+              disabled={isSubmitting}
+              className="mt-2 w-full font-semibold tracking-wide"
             >
               {isSubmitting ? (
                 <>
@@ -207,29 +213,11 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          {/* Role access guidance */}
-          <div className="mt-4 border-t border-zinc-100 dark:border-zinc-800 pt-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-2">
-              <span>Roles autorizados en web:</span>
-              <div className="flex gap-1.5 font-mono">
-                <span className="whitespace-nowrap rounded bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 text-xs text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
-                  AD-01
-                </span>
-                <span className="whitespace-nowrap rounded bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 text-xs text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
-                  DIR-01
-                </span>
-                <span className="whitespace-nowrap rounded bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 text-xs text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
-                  PAN-01
-                </span>
-                <span className="whitespace-nowrap rounded bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 text-xs text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
-                  PRO-01
-                </span>
-              </div>
-            </div>
-
-          </div>
+          <p className="mt-6 border-t border-zinc-100 dark:border-zinc-800 pt-4 text-sm text-zinc-500 dark:text-zinc-400">
+            ¿Olvidaste tu contraseña? Contacta al administrador del sistema para restablecerla.
+          </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
