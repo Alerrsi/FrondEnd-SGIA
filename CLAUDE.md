@@ -40,6 +40,7 @@ Antes de dar una tarea por terminada: `pnpm typecheck` y `pnpm --filter @sgia/we
 - **Tablas densas:** TanStack Table. Los identificadores técnicos (SKU, seriales, RUT, IP/MAC) van en `font-mono`.
 - **Sidebar colapsado (`isCollapsed === true`):** el `IconBar` debe permanecer siempre en orientación vertical (`axis="column"`, `flex flex-col items-center`). Nunca en horizontal.
 - **Burdeo (`bg-accent`)** es el único acento: CTA principal, etiqueta de sede y gráficos. Nunca como fondo grande ni cabecera. Las alertas críticas van en `rose`/`danger`.
+- **El repo es público: nada de claves ni configuración sensible.** `apps/mobile/google-services.json` (Firebase, proyecto `sgia-41075`, con la clave de API de Android) está en `.gitignore` y nunca se commitea. En local vive en `apps/mobile/`; en EAS llega como variable de tipo archivo `GOOGLE_SERVICES_JSON` (perfiles `preview` y `production`) y `app.config.js` toma su ruta. Se publicó por error el 2026-12-09 (quedó en el historial) y la clave se restringió en Google Cloud a `com.inacap.sgia` con su SHA-1 y a Firebase Installations y FCM Registration. Si cambia el keystore de EAS, agregar su SHA-1 a la clave. Antes de subir a GitHub un archivo con claves, tokens, `.env` o configuración de servicios, avisar claramente y esperar confirmación.
 
 ## Decisiones de diseño
 
