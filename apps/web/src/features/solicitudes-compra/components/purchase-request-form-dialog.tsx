@@ -153,6 +153,7 @@ export function PurchaseRequestFormDialog({
             render={({ field }) => (
               <BudgetSelect
                 id="pr-budget"
+                year={new Date().getFullYear()}
                 aria-label="Presupuesto anual"
                 value={Number.isFinite(field.value) ? field.value : undefined}
                 onChange={(id) => field.onChange(id ?? Number.NaN)}

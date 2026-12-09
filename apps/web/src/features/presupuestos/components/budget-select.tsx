@@ -11,7 +11,7 @@ interface BudgetSelectProps extends Omit<
 > {
   value: number | undefined;
   onChange: (budgetId: number | undefined, budget: AnnualBudget | undefined) => void;
-  /** Por defecto se listan todos los años; DIR-01 ve todas las carreras. */
+  /** Sin año lista todos (filtros de historial); para elegir dónde cargar una compra pasa el año en curso. */
   year?: number;
   invalid?: boolean;
 }

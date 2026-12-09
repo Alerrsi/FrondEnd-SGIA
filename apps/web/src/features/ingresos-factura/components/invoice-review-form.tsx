@@ -416,6 +416,7 @@ export function InvoiceReviewForm({
             </label>
             <BudgetSelect
               id="ii-budget"
+              year={new Date().getFullYear()}
               value={budgetId}
               onChange={(id, selected) => {
                 setBudgetId(id);
