@@ -12,7 +12,6 @@
     },
     "android": {
       "package": "com.inacap.sgia",
-      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#F6F5F2",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
