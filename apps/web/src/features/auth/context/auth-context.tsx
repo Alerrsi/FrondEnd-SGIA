@@ -21,6 +21,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { tokenStorage } from '@/config/api';
 import { rememberDemoAccounts, rememberDemoPassword } from '../lib/demo-accounts';
 import { isWebRole } from '../types/roles';
+import { startLoginSplash } from '../hooks/use-login-splash';
 
 interface AuthContextValue {
   user: Usuario | null;
@@ -90,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         );
       }
 
+      startLoginSplash(); // el logo animado se ve mientras se entra, antes de mostrar Inicio
       const storedToken = tokenStorage.getToken();
       setToken(typeof storedToken === 'string' ? storedToken : null);
       qc.setQueryData(authKeys.currentUser, usuario);
