@@ -72,3 +72,4 @@ export const designTokens: DesignTokens = { palette, fonts, fontSizes, spacing, 
 export default designTokens;
 
 export * from './typewriter';
+export * from './sgia-logo';

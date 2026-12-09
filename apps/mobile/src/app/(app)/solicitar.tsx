@@ -30,18 +30,16 @@ import { useTheme } from '@/hooks/use-theme';
 import { todayIso } from '@/lib/dates';
 import { requestErrorMessage } from '@/lib/request-error';
 import { radius, scrim, spacing, TOUCH } from '@/theme';
+import { OfflineNote } from '@/features/conexion/offline-note';
+import { useOnline } from '@/features/conexion/use-online';
 
-const TIME_BLOCKS = [
-  { label: 'Bloque 1-2: 08:30 - 10:00', start: '08:30', end: '10:00' },
-  { label: 'Bloque 3-4: 10:15 - 11:45', start: '10:15', end: '11:45' },
-  { label: 'Bloque 5-6: 12:00 - 13:30', start: '12:00', end: '13:30' },
-  { label: 'Bloque 7-8: 14:30 - 16:00', start: '14:30', end: '16:00' },
-  { label: 'Bloque 9-10: 16:15 - 17:45', start: '16:15', end: '17:45' },
-  { label: 'Vespertino 1: 18:30 - 20:00', start: '18:30', end: '20:00' },
-  { label: 'Vespertino 2: 20:15 - 21:45', start: '20:15', end: '21:45' },
-];
-
-const TIME_BLOCK_OPTIONS = TIME_BLOCKS.map((block) => ({ value: block.label, label: block.label }));
+/** Hora escrita a mano («8:30», «0830», «08:30») como `HH:MM`; `null` si no es una hora válida. */
+function toHHMM(text: string): string | null {
+  const match = /^(\d{1,2}):?(\d{2})$/.exec(text.trim());
+  if (!match) return null;
+  const [hours, minutes] = [Number(match[1]), Number(match[2])];
+  return hours < 24 && minutes < 60 ? `${String(hours).padStart(2, '0')}:${match[2]}` : null;
+}
 
 const CATALOG_PAGE_SIZE = 6;
 
@@ -54,6 +52,7 @@ interface CartItem {
 }
 
 export default function NuevaSolicitudScreen() {
+  const online = useOnline();
   const theme = useTheme();
   const { user } = useAuth();
 
@@ -100,7 +99,8 @@ export default function NuevaSolicitudScreen() {
   // Cambia tras enviar para vaciar el texto del buscador de sala.
   const [roomFieldKey, setRoomFieldKey] = useState(0);
   const [loanDate, setLoanDate] = useState(todayIso);
-  const [timeBlock, setTimeBlock] = useState(TIME_BLOCKS[0]!.label);
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   // Modal de éxito
@@ -131,6 +131,13 @@ export default function NuevaSolicitudScreen() {
   // Pañol sugerido por la carrera (el de su área); el docente puede cambiarlo, pero se le pide confirmar.
   const career = careers.find((c) => c.id === careerId);
   const suggestedId = career?.storeroom_id ?? null;
+  const suggestedName = storerooms.data?.data.find((s) => Number(s.id) === suggestedId)?.name;
+  const storeroomHint =
+    suggestedId === null
+      ? undefined
+      : storeroomId === suggestedId
+        ? `Pañol de ${career?.name ?? 'tu carrera'}.`
+        : `${career?.name ?? 'Tu carrera'} se atiende en el ${suggestedName ?? 'pañol de su área'}.`;
   const handleCareerChange = (id: number) => {
     setCareerId(id);
     const suggested = careers.find((c) => c.id === id)?.storeroom_id;
@@ -201,6 +208,17 @@ export default function NuevaSolicitudScreen() {
       );
       return;
     }
+    const start = toHHMM(startTime);
+    const end = toHHMM(endTime);
+    if (!start || !end) {
+      Alert.alert('Horario incompleto', 'Escribe la hora de inicio y de término con el formato HH:MM, por ejemplo 08:30.');
+      return;
+    }
+    // `HH:MM` con ceros se compara bien como texto.
+    if (end <= start) {
+      Alert.alert('Horario inválido', 'La hora de término debe ser posterior a la de inicio.');
+      return;
+    }
     if (careerId === null) {
       Alert.alert('Campo obligatorio', 'Por favor selecciona la Carrera.');
       return;
@@ -214,7 +232,6 @@ export default function NuevaSolicitudScreen() {
       return;
     }
     if (suggestedId !== null && storeroomId !== suggestedId) {
-      const suggestedName = storerooms.data?.data.find((s) => Number(s.id) === suggestedId)?.name;
       Alert.alert(
         '¿Enviar a otro pañol?',
         `${career?.name ?? 'Tu carrera'} se atiende en el ${suggestedName ?? 'pañol de su área'}. ¿Seguro que quieres solicitar al ${storeroomName ?? 'pañol elegido'}?`,
@@ -229,8 +246,6 @@ export default function NuevaSolicitudScreen() {
   };
 
   const submitRequest = async (storeroomId: number, careerId: number, locationId: number) => {
-    const bloque = TIME_BLOCKS.find((block) => block.label === timeBlock) ?? TIME_BLOCKS[0]!;
-
     try {
       setSubmitting(true);
       const res = await createLoanRequest({
@@ -239,8 +254,8 @@ export default function NuevaSolicitudScreen() {
         storeroom_id: storeroomId,
         location_id: locationId,
         loan_date: loanDate,
-        start_time: bloque.start,
-        end_time: bloque.end,
+        start_time: toHHMM(startTime)!,
+        end_time: toHHMM(endTime)!,
         items: cart.map((it) => ({
           product_id: it.producto.id,
           quantity: it.cantidad,
@@ -255,6 +270,8 @@ export default function NuevaSolicitudScreen() {
       setCareerId(null);
       setSubject('');
       setLocationId(null);
+      setStartTime('');
+      setEndTime('');
       setRoomFieldKey((k) => k + 1);
     } catch (error) {
       Alert.alert('No se pudo enviar la solicitud', requestErrorMessage(error));
@@ -272,31 +289,78 @@ export default function NuevaSolicitudScreen() {
         />
         <AttentionHours />
 
-        {/* 1. Pañol que prepara la solicitud */}
-        <Section title="Pañol" description="Define las existencias del catálogo.">
-          <Field label="Pañol a solicitar" required>
-            {storerooms.isLoading ? (
+        {/* 1. Clase y horario: la carrera asigna el pañol */}
+        <Section title="Clase y horario">
+          <Field label="Carrera" required>
+            {loadingCareers ? (
               <ActivityIndicator style={styles.inlineLoader} color={theme.inkMuted} />
-            ) : storerooms.isError ? (
-              <StateMessage
-                kind="error"
-                title="No se pudieron cargar los pañoles."
-                actionLabel="Reintentar"
-                onAction={() => void storerooms.refetch()}
-              />
+            ) : careers.length === 0 ? (
+              <ThemedText variant="secondary" tone="danger">
+                No se pudieron cargar las carreras. Vuelve a abrir la pantalla para reintentar.
+              </ThemedText>
             ) : (
               <SelectField
-                accessibilityLabel="Pañol a solicitar"
-                placeholder="Selecciona el pañol"
-                options={(storerooms.data?.data ?? []).map((storeroom) => ({
-                  value: Number(storeroom.id),
-                  label: storeroom.name,
-                }))}
-                value={storeroomId}
-                onChange={handleStoreroomChange}
+                accessibilityLabel="Carrera"
+                placeholder="Selecciona la carrera"
+                options={careers.map((career) => ({ value: career.id, label: career.name }))}
+                value={careerId}
+                onChange={handleCareerChange}
               />
             )}
           </Field>
+
+          <Field label="Asignatura" required>
+            <TextField
+              value={subject}
+              onChangeText={setSubject}
+              placeholder="Ej. Redes y Comunicaciones II"
+              accessibilityLabel="Asignatura"
+            />
+          </Field>
+
+          <Field label="Sala de la clase" required>
+            <RoomSearchField key={roomFieldKey} value={locationId} onChange={setLocationId} />
+          </Field>
+
+          <Field label="Fecha requerida" required>
+            <DateField
+              accessibilityLabel="Fecha requerida"
+              value={loanDate}
+              onChange={setLoanDate}
+              minimumDate={todayIso()}
+            />
+          </Field>
+
+          <View style={styles.timeRow}>
+            <View style={styles.timeField}>
+              <Field label="Hora de inicio" required>
+                <TextField
+                  value={startTime}
+                  onChangeText={setStartTime}
+                  onBlur={() => setStartTime((value) => toHHMM(value) ?? value)}
+                  placeholder="08:30"
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={5}
+                  invalid={startTime !== '' && toHHMM(startTime) === null}
+                  accessibilityLabel="Hora de inicio"
+                />
+              </Field>
+            </View>
+            <View style={styles.timeField}>
+              <Field label="Hora de término" required>
+                <TextField
+                  value={endTime}
+                  onChangeText={setEndTime}
+                  onBlur={() => setEndTime((value) => toHHMM(value) ?? value)}
+                  placeholder="10:00"
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={5}
+                  invalid={endTime !== '' && toHHMM(endTime) === null}
+                  accessibilityLabel="Hora de término"
+                />
+              </Field>
+            </View>
+          </View>
         </Section>
 
         {/* 2. Catálogo */}
@@ -304,7 +368,7 @@ export default function NuevaSolicitudScreen() {
           <View style={styles.searchBox}>
             {storeroomId === null && (
               <ThemedText variant="secondary">
-                Elige un pañol para ver sus existencias y agregar productos.
+                Elige la carrera para ver las existencias de su pañol y agregar productos.
               </ThemedText>
             )}
             <View>
@@ -434,59 +498,35 @@ export default function NuevaSolicitudScreen() {
           </Section>
         )}
 
-        {/* 4. Clase y horario */}
-        <Section title="Clase y horario">
-          <Field label="Carrera" required>
-            {loadingCareers ? (
+        {/* 4. Pañol: lo asigna la carrera; se cambia solo si la clase se atiende en otro */}
+        <Section title="Pañol" description="Se asigna según la carrera. Cámbialo solo si tu clase se atiende en otro pañol.">
+          <Field label="Pañol a solicitar" required hint={storeroomHint}>
+            {storerooms.isLoading ? (
               <ActivityIndicator style={styles.inlineLoader} color={theme.inkMuted} />
-            ) : careers.length === 0 ? (
-              <ThemedText variant="secondary" tone="danger">
-                No se pudieron cargar las carreras. Vuelve a abrir la pantalla para reintentar.
-              </ThemedText>
+            ) : storerooms.isError ? (
+              <StateMessage
+                kind="error"
+                title="No se pudieron cargar los pañoles."
+                actionLabel="Reintentar"
+                onAction={() => void storerooms.refetch()}
+              />
             ) : (
               <SelectField
-                accessibilityLabel="Carrera"
-                placeholder="Selecciona la carrera"
-                options={careers.map((career) => ({ value: career.id, label: career.name }))}
-                value={careerId}
-                onChange={handleCareerChange}
+                accessibilityLabel="Pañol a solicitar"
+                placeholder="Selecciona el pañol"
+                options={(storerooms.data?.data ?? []).map((storeroom) => ({
+                  value: Number(storeroom.id),
+                  label: storeroom.name,
+                }))}
+                value={storeroomId}
+                onChange={handleStoreroomChange}
               />
             )}
           </Field>
-
-          <Field label="Asignatura" required>
-            <TextField
-              value={subject}
-              onChangeText={setSubject}
-              placeholder="Ej. Redes y Comunicaciones II"
-              accessibilityLabel="Asignatura"
-            />
-          </Field>
-
-          <Field label="Sala de la clase" required>
-            <RoomSearchField key={roomFieldKey} value={locationId} onChange={setLocationId} />
-          </Field>
-
-          <Field label="Fecha requerida" required>
-            <DateField
-              accessibilityLabel="Fecha requerida"
-              value={loanDate}
-              onChange={setLoanDate}
-              minimumDate={todayIso()}
-            />
-          </Field>
-
-          <Field label="Bloque horario" required>
-            <SelectField
-              accessibilityLabel="Bloque horario"
-              options={TIME_BLOCK_OPTIONS}
-              value={timeBlock}
-              onChange={setTimeBlock}
-            />
-          </Field>
         </Section>
 
-        <Button title="Enviar solicitud al pañol" onPress={handleSendRequest} loading={submitting} />
+        <Button title="Enviar solicitud al pañol" onPress={handleSendRequest} loading={submitting} disabled={!online} />
+        <OfflineNote />
       </Screen>
 
       {/* Confirmación */}
@@ -521,6 +561,8 @@ export default function NuevaSolicitudScreen() {
 }
 
 const styles = StyleSheet.create({
+  timeRow: { flexDirection: 'row', gap: spacing.md },
+  timeField: { flex: 1 },
   inlineLoader: { alignSelf: 'flex-start', paddingVertical: spacing.sm },
   searchBox: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   // El icono de búsqueda va dentro del campo, a la izquierda.

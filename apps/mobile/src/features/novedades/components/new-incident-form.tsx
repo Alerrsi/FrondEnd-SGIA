@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCreateIncidentReport, useLocations, useMyLoanedUnits } from '@sgia/api-client';
+import { ScanBarcode } from 'lucide-react-native';
+import { useCreateIncidentReport, useEquipmentUnitByCode, useLocations, useMyLoanedUnits } from '@sgia/api-client';
 import {
   INCIDENT_LOCATION_TYPES,
   INCIDENT_PROBLEM_LABELS,
@@ -7,7 +8,7 @@ import {
 } from '@sgia/types';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,7 @@ import { SelectField } from '@/components/ui/select-field';
 import { SheetHeader } from '@/components/ui/sheet-header';
 import { StateMessage } from '@/components/ui/state-message';
 import { TextField } from '@/components/ui/text-field';
+import { CodeScanner } from '@/features/novedades/components/code-scanner';
 import { PhotoField } from '@/features/novedades/components/photo-field';
 import { SignaturePad } from '@/features/novedades/components/signature-pad';
 import {
@@ -28,10 +30,13 @@ import {
   toIncidentPayload,
   type IncidentFormValues,
 } from '@/features/novedades/lib/incident-form-schema';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useTheme } from '@/hooks/use-theme';
 import { todayIso } from '@/lib/dates';
 import { requestErrorMessage } from '@/lib/request-error';
 import { fonts, MAX_CONTENT_WIDTH, spacing } from '@/theme';
+import { OfflineNote } from '@/features/conexion/offline-note';
+import { useOnline } from '@/features/conexion/use-online';
 
 const PROBLEM_OPTIONS = PROBLEM_TYPES.map((type) => ({
   value: type,
@@ -44,6 +49,7 @@ interface NewIncidentFormProps {
 
 /** Formulario del informe de novedades del docente. */
 export function NewIncidentForm({ onClose }: NewIncidentFormProps) {
+  const online = useOnline();
   const theme = useTheme();
   const create = useCreateIncidentReport();
   const locations = useLocations({ per_page: 100 });
@@ -54,6 +60,7 @@ export function NewIncidentForm({ onClose }: NewIncidentFormProps) {
   const {
     control,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<IncidentFormValues>({
     resolver: zodResolver(incidentFormSchema),
@@ -61,6 +68,18 @@ export function NewIncidentForm({ onClose }: NewIncidentFormProps) {
   });
 
   const problems = useWatch({ control, name: 'problems' });
+  // Nombre del equipo del código escrito o escaneado; el backend vuelve a validarlo al enviar.
+  const [scanning, setScanning] = useState(false);
+  const typedCode = useDebouncedValue(useWatch({ control, name: 'equipment_code' }).trim(), 400);
+  const unit = useEquipmentUnitByCode(typedCode.length >= 3 ? typedCode : undefined);
+  const codeHint =
+    typedCode.length < 3
+      ? 'Escribe el código o escanea la etiqueta del equipo.'
+      : unit.data
+        ? `Equipo: ${unit.data.product?.name ?? 'sin nombre'} · ${unit.data.code}`
+        : unit.isError
+          ? 'No encontramos una unidad con ese código; revísalo antes de enviar.'
+          : undefined;
   const onSubmit = handleSubmit(async (values) => {
     try {
       const report = await create.mutateAsync(toIncidentPayload(values));
@@ -175,26 +194,46 @@ export function NewIncidentForm({ onClose }: NewIncidentFormProps) {
               </Field>
             )}
 
-            <Field label="Código del equipo (opcional)" error={errors.equipment_code?.message}>
+            <Field
+              label="Código del equipo (opcional)"
+              error={errors.equipment_code?.message}
+              hint={codeHint}
+            >
               <Controller
                 control={control}
                 name="equipment_code"
                 render={({ field }) => (
-                  <TextField
-                    value={field.value}
-                    onChangeText={field.onChange}
-                    onBlur={field.onBlur}
-                    invalid={Boolean(errors.equipment_code)}
-                    autoCapitalize="characters"
-                    autoCorrect={false}
-                    maxLength={100}
-                    accessibilityLabel="Código del equipo"
-                    placeholder="EQP-AP-000003-01"
-                    style={styles.code}
-                  />
+                  <View style={styles.codeRow}>
+                    <TextField
+                      value={field.value}
+                      onChangeText={field.onChange}
+                      onBlur={field.onBlur}
+                      invalid={Boolean(errors.equipment_code)}
+                      autoCapitalize="characters"
+                      autoCorrect={false}
+                      maxLength={100}
+                      accessibilityLabel="Código del equipo"
+                      placeholder="EQP-AP-000003-01"
+                      style={[styles.code, styles.codeInput]}
+                    />
+                    <Button
+                      title="Escanear"
+                      variant="secondary"
+                      onPress={() => setScanning(true)}
+                      icon={(color) => <ScanBarcode size={16} color={color} aria-hidden />}
+                    />
+                  </View>
                 )}
               />
             </Field>
+            <CodeScanner
+              visible={scanning}
+              onClose={() => setScanning(false)}
+              onScan={(code) => {
+                setValue('equipment_code', code.toUpperCase(), { shouldValidate: true });
+                setScanning(false);
+              }}
+            />
           </Section>
 
           <Section title="Problemas">
@@ -287,7 +326,8 @@ export function NewIncidentForm({ onClose }: NewIncidentFormProps) {
             </Field>
           </Section>
 
-          <Button title="Enviar informe" onPress={() => void onSubmit()} loading={create.isPending} />
+          <Button title="Enviar informe" onPress={() => void onSubmit()} loading={create.isPending} disabled={!online} />
+          <OfflineNote />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -307,4 +347,6 @@ const styles = StyleSheet.create({
   loader: { alignSelf: 'flex-start', paddingVertical: spacing.sm },
   // Identificador: Geist Mono (`font-code` del web).
   code: { fontFamily: fonts.code },
+  codeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  codeInput: { flex: 1 },
 });

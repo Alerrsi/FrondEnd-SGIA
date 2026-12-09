@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Boxes } from 'lucide-react-native';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { AlertCircle, Lock, Mail } from 'lucide-react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiRequestError, apiErrorToMessage } from '@sgia/api-client';
 import { Controller, useForm } from 'react-hook-form';
@@ -12,6 +12,9 @@ import { PasswordField } from '@/components/ui/password-field';
 import { TextField } from '@/components/ui/text-field';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, spacing } from '@/theme';
+import inacapLogo from '@/assets/images/inacap-logo.png';
+import { OfflineNote } from '@/features/conexion/offline-note';
+import { useOnline } from '@/features/conexion/use-online';
 import { useAuth } from './auth-context';
 
 interface LoginFormValues {
@@ -31,6 +34,7 @@ function errorMessage(error: unknown): string {
 }
 
 export function LoginScreen() {
+  const online = useOnline();
   const theme = useTheme();
   const { login } = useAuth();
   const [authError, setAuthError] = useState<string | null>(null);
@@ -56,36 +60,47 @@ export function LoginScreen() {
         style={styles.safeArea}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {/* Marca, como en el login web */}
+          {/* Marca como en el login web en pantallas chicas (sin la foto de la sede) */}
           <View style={styles.brand}>
-            <View style={[styles.mark, { borderColor: theme.line, backgroundColor: theme.surface }]}>
-              <Boxes size={24} color={theme.ink} aria-hidden />
+            <Image source={inacapLogo} style={styles.logo} accessibilityLabel="INACAP" />
+            <View style={styles.brandText}>
+              <ThemedText variant="title">SGIA</ThemedText>
+              <ThemedText variant="secondary">Sistema de Gestión de Inventario y Activos</ThemedText>
             </View>
-            <View style={[styles.sede, { backgroundColor: theme.accentSoft }]}>
-              <View style={[styles.sedeDot, { backgroundColor: theme.accent }]} />
-              <ThemedText variant="caption" tone="accent">
-                Sede Temuco · Pañol TI
-              </ThemedText>
-            </View>
-            <ThemedText variant="hero">SGIA</ThemedText>
-            <ThemedText variant="secondary" style={styles.center}>
-              Sistema de Gestión de Inventario y Activos
-            </ThemedText>
           </View>
 
-          <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-            <View style={[styles.cardHead, { borderBottomColor: theme.line }]}>
-              <ThemedText variant="section" accessibilityRole="header">
-                Iniciar sesión
-              </ThemedText>
-              <ThemedText variant="secondary">Acceso para docentes y dirección de carrera.</ThemedText>
-            </View>
+          <View style={styles.heading}>
+            <ThemedText variant="hero" accessibilityRole="header">
+              Iniciar sesión
+            </ThemedText>
+            <ThemedText variant="subtitle">Ingresa con tu correo institucional.</ThemedText>
+          </View>
 
-            <Field label="Correo" error={errors.email?.message}>
+          {authError && (
+            <View style={[styles.alert, { backgroundColor: theme.dangerBg, borderColor: theme.danger }]}>
+              <AlertCircle size={16} color={theme.danger} aria-hidden />
+              <ThemedText variant="secondary" tone="danger" accessibilityRole="alert" style={styles.alertText}>
+                {authError}
+              </ThemedText>
+            </View>
+          )}
+
+          <View style={styles.form}>
+            <Field
+              label="Correo institucional"
+              icon={<Mail size={14} color={theme.inkMuted} aria-hidden />}
+              error={errors.email?.message}
+            >
               <Controller
                 control={control}
                 name="email"
-                rules={{ required: 'Ingresa tu correo.' }}
+                rules={{
+                  validate: (value) => {
+                    const trimmed = value.trim();
+                    if (!trimmed) return 'Ingresa tu correo.';
+                    return EMAIL_PATTERN.test(trimmed) || 'Formato de correo inválido (ejemplo: nombre@inacap.cl).';
+                  },
+                }}
                 render={({ field }) => (
                   <TextField
                     {...field}
@@ -97,13 +112,17 @@ export function LoginScreen() {
                     keyboardType="email-address"
                     textContentType="emailAddress"
                     placeholder="nombre@inacap.cl"
-                    accessibilityLabel="Correo"
+                    accessibilityLabel="Correo institucional"
                   />
                 )}
               />
             </Field>
 
-            <Field label="Contraseña" error={errors.password?.message}>
+            <Field
+              label="Contraseña"
+              icon={<Lock size={14} color={theme.inkMuted} aria-hidden />}
+              error={errors.password?.message}
+            >
               <Controller
                 control={control}
                 name="password"
@@ -116,6 +135,7 @@ export function LoginScreen() {
                     editable={!isSubmitting}
                     autoComplete="current-password"
                     textContentType="password"
+                    placeholder="••••••••"
                     onSubmitEditing={() => void onSubmit()}
                     accessibilityLabel="Contraseña"
                   />
@@ -123,61 +143,52 @@ export function LoginScreen() {
               />
             </Field>
 
-            {authError && (
-              <View style={[styles.alert, { backgroundColor: theme.dangerBg }]}>
-                <ThemedText variant="secondary" tone="danger" accessibilityRole="alert">
-                  {authError}
-                </ThemedText>
-              </View>
-            )}
-
-            <Button title="Entrar" onPress={() => void onSubmit()} loading={isSubmitting} />
+            <Button
+              title={isSubmitting ? 'Iniciando sesión…' : 'Acceder'}
+              onPress={() => void onSubmit()}
+              loading={isSubmitting}
+              disabled={!online}
+              style={styles.submit}
+            />
+            <OfflineNote action="entrar" />
           </View>
+
+          <ThemedText variant="secondary" style={[styles.note, { borderTopColor: theme.line }]}>
+            ¿Olvidaste tu contraseña? Contacta al administrador del sistema para restablecerla.
+          </ThemedText>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: {
     flexGrow: 1,
     justifyContent: 'center',
-    gap: spacing.xl,
-    padding: spacing.lg,
+    padding: spacing.xl,
     width: '100%',
-    maxWidth: 400,
+    maxWidth: 440,
     alignSelf: 'center',
   },
-  brand: { alignItems: 'center', gap: spacing.sm },
-  mark: {
-    width: 48,
-    height: 48,
-    borderWidth: 1,
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
-  sede: {
+  brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.xxl + spacing.sm },
+  logo: { width: 40, height: 40 },
+  brandText: { flex: 1, gap: spacing.xxs },
+  heading: { gap: spacing.sm, marginBottom: spacing.xxl },
+  alert: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xxs,
-    borderRadius: radius.full,
-  },
-  sedeDot: { width: 6, height: 6, borderRadius: radius.full },
-  center: { textAlign: 'center' },
-  card: {
+    alignItems: 'flex-start',
+    gap: spacing.sm,
     borderWidth: 1,
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    padding: spacing.xl,
-    gap: spacing.lg,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.lg,
   },
-  cardHead: { gap: spacing.xxs, paddingBottom: spacing.md, borderBottomWidth: 1 },
-  alert: { borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  alertText: { flex: 1 },
+  form: { gap: spacing.xl - spacing.xs },
+  submit: { marginTop: spacing.sm },
+  note: { marginTop: spacing.xl, paddingTop: spacing.lg, borderTopWidth: 1 },
 });

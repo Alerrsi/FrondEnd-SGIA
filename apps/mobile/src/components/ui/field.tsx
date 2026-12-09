@@ -9,17 +9,22 @@ interface FieldProps {
   required?: boolean;
   hint?: string;
   error?: string;
+  /** Icono pequeño antes de la etiqueta (login, como el web). */
+  icon?: ReactNode;
   children: ReactNode;
 }
 
 /** Etiqueta de 13 px, control, ayuda y error en `danger` (como `FIELD_LABEL_CLASS` del web). */
-export function Field({ label, required = false, hint, error, children }: FieldProps) {
+export function Field({ label, required = false, hint, error, icon, children }: FieldProps) {
   return (
     <View style={styles.field}>
-      <ThemedText variant="label" tone="inkMuted">
-        {label}
-        {required ? ' *' : ''}
-      </ThemedText>
+      <View style={styles.label}>
+        {icon}
+        <ThemedText variant="label" tone="inkMuted">
+          {label}
+          {required ? ' *' : ''}
+        </ThemedText>
+      </View>
       {children}
       {error ? (
         <ThemedText variant="secondary" tone="danger" accessibilityLiveRegion="polite">
@@ -34,4 +39,5 @@ export function Field({ label, required = false, hint, error, children }: FieldP
 
 const styles = StyleSheet.create({
   field: { gap: spacing.xs + 2 },
+  label: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
 });

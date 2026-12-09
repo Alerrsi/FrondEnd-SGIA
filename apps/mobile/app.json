@@ -49,7 +49,15 @@
         "expo-image-picker",
         {
           "photosPermission": "SGIA usa tus fotos para adjuntar evidencia a los informes de novedades.",
-          "cameraPermission": "SGIA usa la cámara para adjuntar evidencia a los informes de novedades."
+          "cameraPermission": "SGIA usa la cámara para leer el código de los equipos y adjuntar evidencia a los informes de novedades."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SGIA usa la cámara para leer el código de los equipos y adjuntar evidencia a los informes de novedades.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ]
     ],

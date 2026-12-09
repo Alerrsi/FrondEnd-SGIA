@@ -1,12 +1,15 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, View } from 'react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
 
 import { BrandSplash } from '@/components/brand-splash';
 import { queryClient } from '@/config/api';
+import { DisplayPrefsProvider } from '@/features/ajustes/display-prefs';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
+import { SgiaLogoLoader } from '@/features/auth/sgia-logo-loader';
+import { useLoginSplash } from '@/features/auth/use-login-splash';
+import { OfflineBanner } from '@/features/conexion/offline-banner';
 import { useTheme, useThemeName } from '@/hooks/use-theme';
 import { fonts } from '@/theme';
 import { useAppFonts } from '@/theme/fonts';
@@ -16,12 +19,9 @@ SplashScreen.preventAutoHideAsync();
 function AuthStack() {
   const { user, isLoading } = useAuth();
   const theme = useTheme();
-  if (isLoading) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.bg }}>
-        <ActivityIndicator color={theme.inkMuted} />
-      </View>
-    );
+  const splash = useLoginSplash();
+  if (isLoading || splash) {
+    return <SgiaLogoLoader message={splash ? 'Iniciando sesión…' : 'Verificando sesión…'} />;
   }
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
@@ -62,6 +62,14 @@ function useNavigationTheme(): Theme {
 }
 
 export default function RootLayout() {
+  return (
+    <DisplayPrefsProvider>
+      <AppRoot />
+    </DisplayPrefsProvider>
+  );
+}
+
+function AppRoot() {
   const fontsReady = useAppFonts();
   const navigationTheme = useNavigationTheme();
   const name = useThemeName();
@@ -76,6 +84,7 @@ export default function RootLayout() {
           <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
           <BrandSplash />
           <AuthStack />
+          <OfflineBanner />
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>

@@ -2,7 +2,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { Boxes } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeOut, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeOut } from 'react-native-reanimated';
+import { useReduceMotion } from '@/features/ajustes/display-prefs';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
@@ -14,7 +15,7 @@ import { easeUi, motion, radius, spacing } from '@/theme';
  */
 export function BrandSplash() {
   const theme = useTheme();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotion();
   const [visible, setVisible] = useState(true);
   const [hidden, setHidden] = useState(false);
 

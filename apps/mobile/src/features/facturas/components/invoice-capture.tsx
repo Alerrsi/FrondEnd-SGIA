@@ -13,11 +13,14 @@ import { MAX_PHOTO_BYTES, type EvidencePhoto } from '@/features/novedades/lib/ev
 // En web, `toUploadFile` sale de la variante `.web` del mismo módulo.
 import { toUploadFile } from '@/features/novedades/lib/evidence-photo-io';
 import { requestErrorMessage } from '@/lib/request-error';
+import { OfflineNote } from '@/features/conexion/offline-note';
+import { useOnline } from '@/features/conexion/use-online';
 
 const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
 
 /** Tomar o elegir la foto de una factura y enviarla: crea un borrador, sin tocar stock ni presupuesto. */
 export function InvoiceCapture() {
+  const online = useOnline();
   const upload = useUploadInvoiceIntake();
   const [photo, setPhoto] = useState<EvidencePhoto | null>(null);
   const [preparing, setPreparing] = useState(false);
@@ -84,7 +87,8 @@ export function InvoiceCapture() {
 
       {photo && !preparing && (
         <>
-          <Button title="Enviar factura" onPress={() => void send()} loading={upload.isPending} />
+          <Button title="Enviar factura" onPress={() => void send()} loading={upload.isPending} disabled={!online} />
+          <OfflineNote />
           {upload.isPending && <ThemedText variant="secondary">Leyendo la factura, puede tardar unos segundos…</ThemedText>}
         </>
       )}

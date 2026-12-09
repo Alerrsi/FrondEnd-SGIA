@@ -19,6 +19,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { tokenStorage } from '@/config/api';
 import { isMobileRole } from '@/features/auth/mobile-roles';
+import { startLoginSplash } from '@/features/auth/use-login-splash';
 import { unregisterPushDevice } from '@/features/notifications/push';
 
 interface AuthContextValue {
@@ -73,7 +74,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error('Acceso restringido: la app móvil es para docentes y dirección de carrera.');
       }
       qc.setQueryData(authKeys.currentUser, usuario);
-      setToken(await tokenStorage.getToken());
+      const saved = await tokenStorage.getToken();
+      startLoginSplash(); // el logo animado se ve mientras se entra, antes de mostrar Inicio
+      setToken(saved);
       return usuario;
     },
     [qc],

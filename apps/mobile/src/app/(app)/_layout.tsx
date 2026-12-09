@@ -5,11 +5,7 @@ import { usePushNotifications } from '@/features/notifications/use-push-notifica
 
 export default function AppLayout() {
   const { user } = useAuth();
-  // DIR-01 tiene su propio menú (sin las rutas del docente) y no registra avisos push.
-  return user?.rol === 'DIR-01' ? <DirectorTabs /> : <TeacherLayout />;
-}
-
-function TeacherLayout() {
+  // Ambos roles registran avisos push; DIR-01 tiene su propio menú (sin las rutas del docente).
   usePushNotifications();
-  return <AppTabs />;
+  return user?.rol === 'DIR-01' ? <DirectorTabs /> : <AppTabs />;
 }

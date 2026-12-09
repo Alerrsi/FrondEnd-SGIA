@@ -2,7 +2,8 @@ import type { LucideIcon } from 'lucide-react-native';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import type { TabTriggerSlotProps } from 'expo-router/ui';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useReduceMotion } from '@/features/ajustes/display-prefs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/hooks/use-theme';
@@ -28,7 +29,7 @@ const BarContext = createContext<{
 export function IconTabBar({ children }: { children?: ReactNode }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotion();
   const [slots, setSlots] = useState<Record<string, Slot>>({});
   const [active, setActive] = useState<string | null>(null);
   const x = useSharedValue(0);

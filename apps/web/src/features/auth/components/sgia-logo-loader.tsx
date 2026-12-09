@@ -12,7 +12,7 @@ import {
   WORDMARK_EXTRUSION,
   WORDMARK_GLYPHS,
   logoFrame,
-} from './sgia-logo';
+} from '@sgia/design-tokens';
 
 /** Instante del ciclo con el logo completo y relleno (se muestra fijo con movimiento reducido). */
 const HOLD_MS = FILLED_AT + 300;

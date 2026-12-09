@@ -62,3 +62,42 @@ export function logoFrame(elapsed: number) {
     groupOpacity: 1 - ease((t - FADE_START) / FADE_MS),
   };
 }
+
+/**
+ * Largo de un contorno del logo (solo `M L H V Q Z` absolutos, los que usan sus trazados). La app móvil lo necesita
+ * para dibujar los trazos: react-native-svg no soporta `pathLength` fuera de la web.
+ */
+export function svgPathLength(d: string): number {
+  const tokens = d.match(/[MLHVQZ]|-?\d*\.?\d+/g) ?? [];
+  let i = 0;
+  let cmd = '';
+  let [x, y, startX, startY, total] = [0, 0, 0, 0, 0];
+  const num = () => Number(tokens[i++]);
+  const lineTo = (nx: number, ny: number) => {
+    total += Math.hypot(nx - x, ny - y);
+    [x, y] = [nx, ny];
+  };
+  while (i < tokens.length) {
+    // Coordenadas sin letra repiten el comando anterior (tras `M`, son `L`).
+    if (/[MLHVQZ]/.test(tokens[i]!)) cmd = tokens[i++]!;
+    else if (cmd === 'M') cmd = 'L';
+    if (cmd === 'M') {
+      [x, y] = [num(), num()];
+      [startX, startY] = [x, y];
+    } else if (cmd === 'L') lineTo(num(), num());
+    else if (cmd === 'H') lineTo(num(), y);
+    else if (cmd === 'V') lineTo(x, num());
+    else if (cmd === 'Z') lineTo(startX, startY);
+    else if (cmd === 'Q') {
+      const [cx, cy, ex, ey] = [num(), num(), num(), num()];
+      const [x0, y0] = [x, y];
+      // Curva cuadrática aproximada con 16 segmentos (error < 0,1 % en estos tamaños).
+      for (let s = 1; s <= 16; s++) {
+        const t = s / 16;
+        const u = 1 - t;
+        lineTo(u * u * x0 + 2 * u * t * cx + t * t * ex, u * u * y0 + 2 * u * t * cy + t * t * ey);
+      }
+    }
+  }
+  return total;
+}

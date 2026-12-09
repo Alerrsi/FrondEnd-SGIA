@@ -97,7 +97,8 @@ export interface UpdateLocationPayload {
 
 export interface CreateCajonPayload {
   location_id: number;
-  codigo: string;
+  /** Sin código el backend genera el siguiente libre (`A1-3`, `CAJ-2`). */
+  codigo?: string;
   descripcion?: string;
   estante_id?: number | null;
   lleno?: boolean;

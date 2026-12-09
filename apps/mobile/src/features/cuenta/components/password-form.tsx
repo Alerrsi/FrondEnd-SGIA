@@ -10,6 +10,8 @@ import { Section } from '@/components/ui/section';
 import { PasswordField } from '@/components/ui/password-field';
 import { passwordSchema, type PasswordFormValues } from '@/features/cuenta/lib/password-schema';
 import { requestErrorMessage } from '@/lib/request-error';
+import { OfflineNote } from '@/features/conexion/offline-note';
+import { useOnline } from '@/features/conexion/use-online';
 
 const FIELDS = [
   { name: 'current_password', label: 'Contraseña actual', hint: undefined },
@@ -20,6 +22,7 @@ const FIELDS = [
 const EMPTY: PasswordFormValues = { current_password: '', password: '', password_confirmation: '' };
 
 export function PasswordForm() {
+  const online = useOnline();
   const change = useChangePassword();
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -86,7 +89,8 @@ export function PasswordForm() {
         </Field>
       ))}
       {message}
-      <Button title="Guardar contraseña" onPress={() => void onSubmit()} loading={change.isPending} />
+      <Button title="Guardar contraseña" onPress={() => void onSubmit()} loading={change.isPending} disabled={!online} />
+      <OfflineNote action="guardarla" />
       <Button title="Cancelar" variant="ghost" size="sm" onPress={() => toggle(false)} disabled={change.isPending} />
     </Section>
   );
