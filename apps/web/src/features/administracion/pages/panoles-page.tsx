@@ -3,6 +3,9 @@ import { useDeleteStoreroom, useStorerooms, useUpdateStoreroom } from '@sgia/api
 import type { Storeroom } from '@sgia/types';
 import { MoreHorizontal, Plus, Warehouse } from 'lucide-react';
 
+import { SalasTable } from '@/features/administracion/components/salas-table';
+import { StoreroomUsersDialog } from '@/features/administracion/components/storeroom-users-dialog';
+
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
@@ -33,6 +36,7 @@ export default function PanolesPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Storeroom | null>(null);
   const [toDelete, setToDelete] = useState<Storeroom | null>(null);
+  const [usersOf, setUsersOf] = useState<Storeroom | null>(null);
 
   const confirmDelete = async () => {
     if (!toDelete) return;
@@ -69,8 +73,8 @@ export default function PanolesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         icon={Warehouse}
-        title="Pañoles"
-        description="Pañoles de la sede, con sus salas y usuarios asignados."
+        title="Salas y pañoles"
+        description="Pañoles y salas de la sede, con los usuarios asignados a cada pañol."
         actions={
           <Button
             onClick={() => {
@@ -129,6 +133,7 @@ export default function PanolesPage() {
                         </button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={() => setUsersOf(st)}>Ver usuarios</DropdownMenuItem>
                         <DropdownMenuItem
                           onSelect={() => {
                             setEditing(st);
@@ -153,6 +158,9 @@ export default function PanolesPage() {
         )}
       </TableFrame>
 
+      <SalasTable />
+
+      <StoreroomUsersDialog storeroom={usersOf} onClose={() => setUsersOf(null)} />
       <StoreroomFormDialog
         open={formOpen}
         storeroom={editing}

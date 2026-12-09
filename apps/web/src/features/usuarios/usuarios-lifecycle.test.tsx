@@ -130,7 +130,7 @@ describe('REQ-02: Ciclo de vida de administración de usuarios', () => {
     await user.type(areaInput, 'Pañol Central');
     await user.type(passwordInput, 'Secret1234!');
     await user.selectOptions(roleSelect, 'PAN-01');
-    await user.selectOptions(screen.getByLabelText('Pañol por defecto'), 'PAN-TEMUCO');
+    await user.selectOptions(screen.getByLabelText('Pañol'), 'PAN-TEMUCO');
     await user.click(screen.getByLabelText(/AP · Analista Programador/));
 
     mockCreateMutateAsync.mockResolvedValueOnce({

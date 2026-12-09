@@ -1,8 +1,14 @@
+import { useState } from 'react';
 import { useProductUnits } from '@sgia/api-client';
-import type { Producto } from '@sgia/types';
-import { Loader2, MapPin } from 'lucide-react';
+import type { EquipmentUnit, Producto } from '@sgia/types';
+import { FileText, Loader2, MapPin, Printer } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
+import { useOptionalAuth } from '@/features/auth/context/auth-context';
+import { UnitSheetDialog } from '@/features/equipos/components/unit-sheet-dialog';
 import { apiErrorToMessage } from '@/lib/api-error';
+
+import { UnidadBarcodeDialog } from './unidad-barcode-dialog';
 
 import { UnidadStatusBadge } from './unidad-status-badge';
 import { CODE_CHIP_CLASS, TABLE_HEAD_CLASS } from '@/components/ui/typography';
@@ -16,6 +22,13 @@ export function ProductoUnidadesExpandidas({ producto }: { producto: Producto })
   });
   const units = data?.data ?? [];
   const total = data?.meta.total ?? units.length;
+  const role = useOptionalAuth()?.user?.rol;
+  const canPrintLabel = role === undefined || role === 'DIR-01' || role === 'PAN-01';
+  const [labelUnit, setLabelUnit] = useState<EquipmentUnit | null>(null);
+  const [sheetUnit, setSheetUnit] = useState<EquipmentUnit | null>(null);
+  // La ficha técnica INACAP es de equipos; las maquetas no la tienen.
+  const isEquipo = producto.type === 'equipo';
+  const hasActions = canPrintLabel || isEquipo;
 
   if (isLoading) {
     return (
@@ -51,7 +64,12 @@ export function ProductoUnidadesExpandidas({ producto }: { producto: Producto })
             <th className="py-1 pr-3 font-medium">Serie</th>
             <th className="py-1 pr-3 font-medium">Ubicación</th>
             <th className="py-1 pr-3 font-medium">Estado</th>
-            <th className="py-1 font-medium">Préstamo</th>
+            <th className="py-1 pr-3 font-medium">Préstamo</th>
+            {hasActions && (
+              <th className="py-1 font-medium">
+                <span className="sr-only">Acciones</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
@@ -60,9 +78,7 @@ export function ProductoUnidadesExpandidas({ producto }: { producto: Producto })
             return (
               <tr key={unit.id}>
                 <td className="py-1.5 pr-3">
-                  <span className={CODE_CHIP_CLASS}>
-                    {unit.code}
-                  </span>
+                  <span className={CODE_CHIP_CLASS}>{unit.code}</span>
                 </td>
                 <td className="py-1.5 pr-3 font-code text-zinc-600 dark:text-zinc-400">
                   {unit.serial_number || '—'}
@@ -77,9 +93,37 @@ export function ProductoUnidadesExpandidas({ producto }: { producto: Producto })
                 <td className="py-1.5 pr-3">
                   <UnidadStatusBadge status={unit.status} />
                 </td>
-                <td className="py-1.5 font-code text-zinc-500 dark:text-zinc-400">
+                <td className="py-1.5 pr-3 font-code text-zinc-500 dark:text-zinc-400">
                   {unit.active_loan?.code ?? '—'}
                 </td>
+                {hasActions && (
+                  <td className="py-1 text-right whitespace-nowrap">
+                    {isEquipo && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Ver ficha técnica de ${unit.code}`}
+                        title="Ficha técnica"
+                        onClick={() => setSheetUnit(unit)}
+                      >
+                        <FileText aria-hidden="true" className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                    {canPrintLabel && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Imprimir etiqueta de ${unit.code}`}
+                        title="Imprimir etiqueta"
+                        onClick={() => setLabelUnit(unit)}
+                      >
+                        <Printer aria-hidden="true" className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </td>
+                )}
               </tr>
             );
           })}
@@ -89,6 +133,14 @@ export function ProductoUnidadesExpandidas({ producto }: { producto: Producto })
         <p className="pt-1 text-xs text-zinc-500 dark:text-zinc-400">
           Mostrando {units.length} de {total}. Abre el detalle para ver todas.
         </p>
+      )}
+      <UnidadBarcodeDialog unit={labelUnit} onClose={() => setLabelUnit(null)} />
+      {isEquipo && (
+        <UnitSheetDialog
+          unit={sheetUnit}
+          productName={producto.nombre}
+          onClose={() => setSheetUnit(null)}
+        />
       )}
     </div>
   );

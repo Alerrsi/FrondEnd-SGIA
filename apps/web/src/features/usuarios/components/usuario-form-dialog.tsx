@@ -116,6 +116,7 @@ export function UsuarioFormDialog({
 
   const isPending = createUsuario.isPending || updateUsuario.isPending;
   const careerIds = watch('career_ids') ?? [];
+  const isWarehouse = watch('rol') === 'PAN-01';
   const toggleCareer = (id: number, checked: boolean) =>
     setValue('career_ids', checked ? [...careerIds, id] : careerIds.filter((c) => c !== id), {
       shouldDirty: true,
@@ -310,20 +311,26 @@ export function UsuarioFormDialog({
           </div>
 
           <div>
-            <Label htmlFor="usuario-storeroom">Pañol por defecto</Label>
+            <Label htmlFor="usuario-storeroom">{isWarehouse ? 'Pañol' : 'Pañol por defecto'}</Label>
             <select
               id="usuario-storeroom"
               disabled={isPending}
               className={inputClasses}
-              {...register('storeroom_id')}
+              aria-invalid={!!errors.storeroom_id}
+              {...register('storeroom_id', {
+                // El pañolero ve y opera solo su pañol (y las salas).
+                validate: (value, form) => form.rol !== 'PAN-01' || value !== '' || 'Asigna el pañol del pañolero',
+              })}
             >
-              <option value="">Sin pañol</option>
+              <option value="">{isWarehouse ? 'Selecciona el pañol…' : 'Sin pañol'}</option>
               {(storerooms?.data ?? []).map((st) => (
                 <option key={String(st.id)} value={String(st.id)}>
                   {st.name} ({st.code})
                 </option>
               ))}
             </select>
+            {isWarehouse && <p className="mt-1 text-xs text-zinc-500">Solo verá el inventario de este pañol y el de las salas.</p>}
+            <FieldError message={errors.storeroom_id?.message} />
           </div>
 
           <div>

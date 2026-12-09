@@ -1,10 +1,11 @@
-import { useCareers, useCategories, useLocations, useSuppliers } from '@sgia/api-client';
+import { useCajones, useCareers, useCategories, useOracleCategories, useSuppliers } from '@sgia/api-client';
 import type { ImportAction, ImportAssignments, ImportCatalog, ImportPreview, ImportRow } from '@sgia/types';
 
 import { FILTER_CONTROL_CLASS } from '@/components/ui/form-control';
 import { TD_COMPACT_CLASS, TH_CLASS } from '@/components/ui/table-styles';
 import { TABLE_HEAD_CLASS } from '@/components/ui/typography';
 import { cn } from '@/lib/cn';
+import { RoomCombobox } from '@/features/profesor/components/room-combobox';
 
 import { CATALOG_LABELS } from './import-mapping';
 
@@ -15,6 +16,42 @@ interface ReviewStepProps {
   actions: Record<number, ImportAction>;
   onAssign: (catalog: ImportCatalog, text: string, id: number | undefined) => void;
   onAction: (row: number, action: ImportAction) => void;
+  /** Cajón elegido para la fila (código completo); vacío: sin cajón. */
+  onCajon: (row: number, barcode: string | undefined) => void;
+  /** Cajón elegido por fila en esta revisión. */
+  chosenCajones: Record<number, string>;
+}
+
+const ALL_PLACES = ['sala', 'taller', 'panol', 'bodega'];
+
+/** Cajones de la sala de la fila, por estante; sin elegir, las unidades quedan en SIN-CAJON. */
+function CajonPicker({ row, locationId, value, onCajon }: { row: number; locationId: number; value: string; onCajon: ReviewStepProps['onCajon'] }) {
+  const cajones = useCajones({ location_id: locationId, per_page: 100 }).data?.data ?? [];
+  const byEstante = cajones.reduce<Record<string, typeof cajones>>((acc, c) => {
+    const key = c.estante?.codigo ?? 'Sin estante';
+    (acc[key] ??= []).push(c);
+    return acc;
+  }, {});
+
+  return (
+    <select
+      aria-label={`Cajón de la fila ${row}`}
+      className={cn(FILTER_CONTROL_CLASS, 'mt-1')}
+      value={value}
+      onChange={(e) => onCajon(row, e.target.value || undefined)}
+    >
+      <option value="">Sin cajón (SIN-CAJON)</option>
+      {Object.entries(byEstante).map(([estante, list]) => (
+        <optgroup key={estante} label={estante}>
+          {list.map((c) => (
+            <option key={c.id} value={c.barcode ?? c.codigo}>
+              {c.codigo}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  );
 }
 
 const STATUS_LABELS = { nueva: 'Nueva', coincide: 'Coincide', posible: 'Posible coincidencia', error: 'Con error' };
@@ -22,16 +59,17 @@ const STATUS_LABELS = { nueva: 'Nueva', coincide: 'Coincide', posible: 'Posible 
 const list = <T,>(data: T[] | { data: T[] } | undefined): T[] => (Array.isArray(data) ? data : (data?.data ?? []));
 
 /** Valores desconocidos, errores y qué hacer con cada coincidencia. */
-export function ReviewStep({ preview, rows, assignments, actions, onAssign, onAction }: ReviewStepProps) {
+export function ReviewStep({ preview, rows, assignments, actions, onAssign, onAction, onCajon, chosenCajones }: ReviewStepProps) {
   const categories = list<{ id: number; name: string }>(useCategories({ per_page: 100 }).data);
   const careers = list<{ id: number; name: string }>(useCareers().data);
   const suppliers = list<{ id: number; name: string }>(useSuppliers({ per_page: 100 }).data);
-  const locations = list<{ id: number; nombre?: string | null; sala?: string | null }>(useLocations({ per_page: 100 }).data);
-  const options: Record<ImportCatalog, { id: number; label: string }[]> = {
+  const oracle = useOracleCategories().data ?? [];
+  // Salas: son más de 100, se buscan con RoomCombobox.
+  const options: Record<Exclude<ImportCatalog, 'location'>, { id: number; label: string }[]> = {
     category: categories.map((c) => ({ id: c.id, label: c.name })),
     career: careers.map((c) => ({ id: c.id, label: c.name })),
     supplier: suppliers.map((s) => ({ id: s.id, label: s.name })),
-    location: locations.map((l) => ({ id: l.id, label: l.nombre || l.sala || `#${l.id}` })),
+    oracle_category: oracle.map((o) => ({ id: o.id, label: o.name })),
   };
   const names = new Map(rows.map((r) => [r.row, String(r.name ?? '')]));
   const counts = preview.rows.reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.status]: (acc[r.status] ?? 0) + 1 }), {});
@@ -53,18 +91,28 @@ export function ReviewStep({ preview, rows, assignments, actions, onAssign, onAc
               <span>
                 {CATALOG_LABELS[catalog]} «{text}»
               </span>
-              <select
-                className={FILTER_CONTROL_CLASS}
-                value={assignments[catalog]?.[text] ?? ''}
-                onChange={(e) => onAssign(catalog, text, e.target.value ? Number(e.target.value) : undefined)}
-              >
-                <option value="">Corresponde a…</option>
-                {options[catalog].map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+              {catalog === 'location' ? (
+                <RoomCombobox
+                  id={`import-sala-${text}`}
+                  className="w-64"
+                  types={ALL_PLACES}
+                  value={assignments.location?.[text]}
+                  onChange={(id) => onAssign('location', text, id)}
+                />
+              ) : (
+                <select
+                  className={FILTER_CONTROL_CLASS}
+                  value={assignments[catalog]?.[text] ?? ''}
+                  onChange={(e) => onAssign(catalog, text, e.target.value ? Number(e.target.value) : undefined)}
+                >
+                  <option value="">Corresponde a…</option>
+                  {options[catalog].map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              )}
             </label>
           ))}
         </fieldset>
@@ -96,6 +144,14 @@ export function ReviewStep({ preview, rows, assignments, actions, onAssign, onAc
                       {e}
                     </span>
                   ))}
+                  {r.warnings.map((w) => (
+                    <span key={w} className="block text-xs text-warning">
+                      {w}
+                    </span>
+                  ))}
+                  {r.has_units && r.location_id !== null && (r.cajon_id === null || chosenCajones[r.row]) && (
+                    <CajonPicker row={r.row} locationId={r.location_id} value={chosenCajones[r.row] ?? ''} onCajon={onCajon} />
+                  )}
                 </td>
                 <td className={cn(TD_COMPACT_CLASS, r.status === 'error' && 'text-danger')}>{STATUS_LABELS[r.status]}</td>
                 <td className={TD_COMPACT_CLASS}>

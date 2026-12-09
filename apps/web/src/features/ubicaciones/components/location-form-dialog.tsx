@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Loader2 } from 'lucide-react';
 import { useCreateLocation, useUpdateLocation } from '@sgia/api-client';
-import type { LocationEntity } from '@sgia/types';
+import type { LocationEntity, Storeroom } from '@sgia/types';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogCloseButton, DialogFooter } from '@/components/ui/dialog';
@@ -25,6 +25,7 @@ const locationFormSchema = z.object({
     .regex(/^([A-Z0-9]{2,10})?$/, 'El código lleva de 2 a 10 letras (A-Z) o números, sin espacios'),
   tipo: z.string(),
   descripcion: z.string(),
+  storeroom_id: z.string(),
 });
 
 type LocationFormValues = z.infer<typeof locationFormSchema>;
@@ -35,6 +36,7 @@ function defaults(location: LocationEntity | null): LocationFormValues {
     code: location?.code ?? '',
     tipo: location?.tipo ?? 'sala',
     descripcion: location?.descripcion ?? '',
+    storeroom_id: location?.storeroom_id != null ? String(location.storeroom_id) : '',
   };
 }
 
@@ -43,15 +45,20 @@ function FieldError({ message }: { message?: string }) {
   return <span className="text-xs font-medium text-danger">{message}</span>;
 }
 
-/** Alta y edición de una sala. El código se sugiere desde el nombre y no se puede cambiar después de crearla. */
+/**
+ * Alta y edición de una sala. El código se sugiere desde el nombre y no se puede cambiar después de crearla.
+ * Con `storerooms` (Administración → Salas y pañoles) se elige además el pañol de la sala.
+ */
 export function LocationFormDialog({
   open,
   onClose,
   location,
+  storerooms,
 }: {
   open: boolean;
   onClose: () => void;
   location: LocationEntity | null;
+  storerooms?: Storeroom[];
 }) {
   const isEdit = location !== null;
   const createLocation = useCreateLocation();
@@ -85,6 +92,7 @@ export function LocationFormDialog({
       nombre: values.nombre.trim(),
       tipo: values.tipo,
       descripcion: values.descripcion.trim() || undefined,
+      storeroom_id: storerooms && values.storeroom_id ? values.storeroom_id : undefined,
     };
     try {
       if (isEdit) {
@@ -185,6 +193,22 @@ export function LocationFormDialog({
             <option value="bodega">Bodega de almacenamiento</option>
           </select>
         </div>
+
+        {storerooms && (
+          <div className="flex flex-col gap-1">
+            <label htmlFor="location-storeroom" className={FIELD_LABEL_CLASS}>
+              Pañol
+            </label>
+            <select id="location-storeroom" className={FORM_CONTROL_CLASS} {...register('storeroom_id')}>
+              <option value="">Pañol por defecto</option>
+              {storerooms.map((st) => (
+                <option key={String(st.id)} value={String(st.id)}>
+                  {st.code} · {st.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div className="flex flex-col gap-1">
           <label htmlFor="location-descripcion" className={FIELD_LABEL_CLASS}>

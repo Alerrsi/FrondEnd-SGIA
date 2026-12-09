@@ -1455,3 +1455,10 @@
 - **Módulo:** `apps/mobile` (`app/(app)/solicitar.tsx`).
 - **Qué cambia:** el «Bloque horario» fijo de 90 min (7 opciones) pasa a dos campos de texto, «Hora de inicio» y «Hora de término», que se escriben con el teclado. Aceptan «8:30», «0830» u «08:30» y al salir del campo quedan como `HH:MM` (`toHHMM`); al enviar se exige el formato y que el término sea posterior al inicio. Se envía `start_time`/`end_time`, que el backend ya aceptaba (sin cambios de API); la web del profesor ya pedía inicio y término.
 - **Verificación:** typecheck y lint móvil, bundle de Android; `toHHMM` probado con 13 casos (formatos válidos, 24:00, minutos 60, vacío, letras).
+
+## Administración: «Pañoles» pasa a «Salas y pañoles»
+
+- **Fecha:** 2026-12-09
+- **Módulo:** `apps/web` (`features/administracion`, `features/ubicaciones/components/location-form-dialog.tsx`, `layouts/nav-config.ts`).
+- **Qué cambia:** el menú del administrador (`/panoles`) se llama «Salas y pañoles». La misma página suma «Ver usuarios» en cada pañol (`GET /api/users?storeroom_id=`) y una tabla de todas las salas (búsqueda, tipo, paginada de a 50) con «Nueva sala» y editar, usando el formulario de Ubicaciones con un selector de pañol que solo aparece aquí. El backend ahora acepta `AD-01` en `POST`/`PATCH /api/locations`; eliminar salas sigue siendo solo `DIR-01`.
+- **Verificación:** typecheck, lint y vitest web (un test de préstamos se pasó del tiempo en la corrida completa y pasa solo); `php artisan test` (907) y pint; revisado en el navegador con `admin@sgia.cl`.

@@ -25,4 +25,9 @@ describe('carga masiva: cruce de columnas', () => {
       { row: 4, name: 'Switch', type: 'insumo', category: 'Redes' },
     ]);
   });
+
+  it('cruza sala, cajón, marca, serie y área sin confundir área con carrera', () => {
+    const mapping = guessMapping(['Nombre', 'Código sala', 'Cajones', 'Marca', 'N° de serie', 'Área', 'Carrera']);
+    expect(mapping.columns).toMatchObject({ name: 0, location: 1, cajon: 2, brand: 3, serial_number: 4, area: 5, career: 6 });
+  });
 });

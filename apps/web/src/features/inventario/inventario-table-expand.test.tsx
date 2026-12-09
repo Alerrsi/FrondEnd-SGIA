@@ -5,7 +5,12 @@ import type { Producto } from '@sgia/types';
 
 import { InventarioTable } from './components/inventario-table';
 
+vi.mock('@/features/auth/context/auth-context', () => ({ useOptionalAuth: () => null }));
+
 vi.mock('@sgia/api-client', () => ({
+  useEquipmentUnitBarcode: () => ({ data: { svg: '<svg></svg>' }, isLoading: false }),
+  fetchEquipmentUnitLabel: vi.fn(),
+  useEquipmentUnitSheet: () => ({ data: undefined, isLoading: true, isError: false }),
   useLocations: () => ({ data: { data: [] }, isLoading: false }),
   useCajones: () => ({ data: { data: [] }, isLoading: false }),
   useProductUnits: (id: number | undefined) => ({
@@ -63,7 +68,19 @@ describe('InventarioTable instancias desplegables', () => {
     await user.click(screen.getByLabelText('Ver instancias de Router'));
     expect(screen.getByText('PRO-ISD-000001')).toBeTruthy();
     expect(screen.getByText(/Pañol TI · Cajon-A2/)).toBeTruthy();
+    await user.click(screen.getByLabelText('Imprimir etiqueta de PRO-ISD-000001'));
+    expect(screen.getByText('Código de la unidad')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Imprimir etiqueta' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
     await user.click(screen.getByLabelText('Ocultar instancias de Router'));
     expect(screen.queryByText('PRO-ISD-000001')).toBeNull();
+  });
+
+  it('los equipos abren su ficha técnica desde la instancia', async () => {
+    const user = userEvent.setup();
+    render(<InventarioTable productos={productos} />);
+    await user.click(screen.getByLabelText('Ver instancias de Router'));
+    await user.click(screen.getByLabelText('Ver ficha técnica de PRO-ISD-000001'));
+    expect(screen.getByText('Ficha técnica PRO-ISD-000001')).toBeTruthy();
   });
 });

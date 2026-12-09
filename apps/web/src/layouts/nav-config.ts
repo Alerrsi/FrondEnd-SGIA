@@ -72,7 +72,7 @@ const NAV_ENTRIES: NavEntry[] = [
   { to: '/profesor/novedades', label: 'Mis informes', description: 'Fallas que reportaste', icon: FileWarning },
   { to: '/usuarios', label: 'Usuarios', description: 'Cuentas y roles', icon: Users },
   { to: '/catalogos', label: 'Catálogos', description: 'Carreras y categorías', icon: Library },
-  { to: '/panoles', label: 'Pañoles', description: 'Sedes y bodegas', icon: Warehouse },
+  { to: '/panoles', label: 'Salas y pañoles', description: 'Recintos y sus usuarios', icon: Warehouse },
   { to: '/auditoria', label: 'Auditoría', description: 'Registro de cambios', icon: ScrollText },
   { to: '/monitoreo', label: 'Monitoreo', description: 'Accesos y estado del sistema', icon: ShieldCheck },
   // Al final para los tres roles: después de las pantallas de las que salen sus reportes.

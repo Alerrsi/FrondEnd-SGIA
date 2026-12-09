@@ -1,6 +1,6 @@
 import { useImportProducts, usePreviewProductImport } from '@sgia/api-client';
 import { FilePicker } from '@/components/ui/file-picker';
-import type { ImportAction, ImportAssignments, ImportPreview, ImportResult } from '@sgia/types';
+import type { ImportAction, ImportAssignments, ImportPreview, ImportResult, ImportRow } from '@sgia/types';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,10 @@ type Step = 'file' | 'mapping' | 'review' | 'result';
 
 const EMPTY_MAPPING: ImportMapping = { columns: {}, fixed: {} };
 
+/** Filas con el cajón elegido en la revisión en vez del del archivo. */
+const withCajones = (rows: ImportRow[], chosen: Record<number, string>) =>
+  rows.map((r) => (chosen[r.row] ? { ...r, cajon: chosen[r.row] } : r));
+
 /** Asistente de carga masiva: archivo, cruce de columnas, revisión y resultado. */
 export function ImportProductsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const previewImport = usePreviewProductImport();
@@ -30,6 +34,7 @@ export function ImportProductsDialog({ open, onClose }: { open: boolean; onClose
   const [mapping, setMapping] = useState<ImportMapping>(EMPTY_MAPPING);
   const [assignments, setAssignments] = useState<ImportAssignments>({});
   const [actions, setActions] = useState<Record<number, ImportAction>>({});
+  const [cajones, setCajones] = useState<Record<number, string>>({});
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +42,7 @@ export function ImportProductsDialog({ open, onClose }: { open: boolean; onClose
   const sheet = sheets[sheetIndex];
   const headers = sheet?.rows[0] ?? [];
   const data = sheet?.rows.slice(1) ?? [];
-  const rows = buildRows(data, mapping);
+  const rows = withCajones(buildRows(data, mapping), cajones);
   const pending = previewImport.isPending || runImport.isPending;
 
   const close = () => {
@@ -46,6 +51,7 @@ export function ImportProductsDialog({ open, onClose }: { open: boolean; onClose
     setMapping(EMPTY_MAPPING);
     setAssignments({});
     setActions({});
+    setCajones({});
     setPreview(null);
     setResult(null);
     setError(null);
@@ -57,6 +63,7 @@ export function ImportProductsDialog({ open, onClose }: { open: boolean; onClose
     setMapping(guessMapping(all[index]?.rows[0] ?? []));
     setAssignments({});
     setActions({});
+    setCajones({});
   };
 
   const readFile = async (file: File | undefined) => {
@@ -73,14 +80,14 @@ export function ImportProductsDialog({ open, onClose }: { open: boolean; onClose
     }
   };
 
-  const requestPreview = async (nextAssignments: ImportAssignments) => {
+  const requestPreview = async (nextAssignments: ImportAssignments, previewRows = rows) => {
     setError(null);
     if (rows.length > MAX_IMPORT_ROWS) {
       setError(`Máximo ${MAX_IMPORT_ROWS} filas por carga; el archivo tiene ${rows.length}.`);
       return;
     }
     try {
-      setPreview(await previewImport.mutateAsync({ rows, assignments: nextAssignments }));
+      setPreview(await previewImport.mutateAsync({ rows: previewRows, assignments: nextAssignments }));
       setStep('review');
     } catch (cause) {
       setError(apiErrorToMessage(cause));
@@ -131,7 +138,7 @@ export function ImportProductsDialog({ open, onClose }: { open: boolean; onClose
             <div className="flex flex-col gap-1.5">
               <span className={FIELD_LABEL_CLASS}>Plantilla</span>
               <p className="text-[13px] text-zinc-600 dark:text-zinc-400">
-                La mínima trae nombre, tipo, cantidad, categoría y carrera, y sirve para insumos; la completa trae todos los campos y hace falta para equipos y maquetas (sala y cajón). Cada plantilla explica qué va en cada columna.
+                La mínima trae nombre, tipo, cantidad, categoría y carrera, y sirve para insumos; la completa trae todos los campos y hace falta para equipos y maquetas (sala y, si se sabe, cajón). Cada plantilla explica qué va en cada columna.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="secondary" size="sm" onClick={() => downloadTemplate('minima')}>
@@ -178,6 +185,14 @@ export function ImportProductsDialog({ open, onClose }: { open: boolean; onClose
             assignments={assignments}
             actions={actions}
             onAction={(row, action) => setActions((current) => ({ ...current, [row]: action }))}
+            chosenCajones={cajones}
+            onCajon={(row, barcode) => {
+              const next = { ...cajones };
+              if (barcode) next[row] = barcode;
+              else delete next[row];
+              setCajones(next);
+              void requestPreview(assignments, withCajones(buildRows(data, mapping), next));
+            }}
             onAssign={(catalog, text, id) => {
               const values = { ...assignments[catalog] };
               if (id === undefined) delete values[text];

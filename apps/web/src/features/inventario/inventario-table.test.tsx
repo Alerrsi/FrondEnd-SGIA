@@ -5,7 +5,12 @@ import type { Producto } from '@sgia/types';
 
 import { InventarioTable } from './components/inventario-table';
 
+vi.mock('@/features/auth/context/auth-context', () => ({ useOptionalAuth: () => null }));
+
 vi.mock('@sgia/api-client', () => ({
+  useEquipmentUnitBarcode: () => ({ data: { svg: '<svg></svg>' }, isLoading: false }),
+  fetchEquipmentUnitLabel: vi.fn(),
+  useEquipmentUnitSheet: () => ({ data: undefined, isLoading: true, isError: false }),
   useLocations: () => ({
     data: {
       data: [
