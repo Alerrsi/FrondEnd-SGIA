@@ -1,6 +1,6 @@
 import { useEffect, useReducer } from 'react';
 
-import { FILLED_AT } from '../components/sgia-logo';
+import { FILLED_AT } from '@sgia/design-tokens';
 
 /** Tiempo que se ve el logo al iniciar sesión: 2,5 s hasta quedar relleno y 0,3 s quieto al final. */
 export const LOGIN_SPLASH_MS = FILLED_AT + 300;

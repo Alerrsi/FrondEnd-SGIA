@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { MARK_FACES, WORDMARK_BACK_DELAY, WORDMARK_GLYPHS, logoFrame } from './sgia-logo';
+import { MARK_FACES, WORDMARK_BACK_DELAY, WORDMARK_GLYPHS, logoFrame, svgPathLength } from '@sgia/design-tokens';
 import { SgiaLogoLoader } from './sgia-logo-loader';
 
 function mockReducedMotion(reduced: boolean) {
@@ -43,5 +43,16 @@ describe('SgiaLogoLoader', () => {
     const { container } = render(<SgiaLogoLoader />);
     expect(container.querySelector<SVGGElement>('g[data-layer="filled"]')!.style.opacity).toBe('1');
     expect((screen.getByRole('button', { name: 'Repetir animación' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('svgPathLength', () => {
+  it('suma rectas, coordenadas implícitas tras M y curvas cuadráticas', () => {
+    // Tapa del bloque: dos diagonales de √50 y dos lados de 25.
+    expect(svgPathLength('M0 5L5 0H30L25 5Z')).toBeCloseTo(50 + 2 * Math.SQRT2 * 5, 6);
+    // Triángulo con coordenadas implícitas (como el hueco de la «A»): 3-4-5.
+    expect(svgPathLength('M0 0 3 0 3 4Z')).toBeCloseTo(12, 6);
+    // Cuadrática con el control en la recta: largo de la recta.
+    expect(svgPathLength('M0 0Q5 0 10 0')).toBeCloseTo(10, 6);
   });
 });
