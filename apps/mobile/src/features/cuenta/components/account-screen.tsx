@@ -8,6 +8,7 @@ import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Section } from '@/components/ui/section';
 import { useAuth } from '@/features/auth/auth-context';
+import { DisplaySettings } from '@/features/cuenta/components/display-settings';
 import { PasswordForm } from '@/features/cuenta/components/password-form';
 import { SessionList } from '@/features/cuenta/components/session-list';
 
@@ -26,7 +27,7 @@ export function AccountScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Mi cuenta" description="Tus datos, contraseña y sesiones." />
+      <ScreenHeader title="Mi cuenta" description="Tus datos, visualización, contraseña y sesiones." />
       <Section title={user.nombre}>
         <ThemedText variant="body">{user.email}</ThemedText>
         <ThemedText variant="secondary">{ROLE_LABELS[user.rol]}</ThemedText>
@@ -39,6 +40,7 @@ export function AccountScreen() {
           icon={(color) => <LogOut size={16} color={color} aria-hidden />}
         />
       </Section>
+      <DisplaySettings />
       <PasswordForm />
       <SessionList />
     </Screen>

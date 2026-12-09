@@ -1,5 +1,5 @@
 import { Text } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { useReduceMotion } from '@/features/ajustes/display-prefs';
 
 import { useTheme } from '@/hooks/use-theme';
 import { useTypewriter } from '../hooks/use-typewriter';
@@ -12,7 +12,7 @@ import { useTypewriter } from '../hooks/use-typewriter';
  */
 export function TypewriterName({ name }: { name: string }) {
   const theme = useTheme();
-  const reduced = useReducedMotion();
+  const reduced = useReduceMotion();
   const { shown, caretOn } = useTypewriter(name, !reduced);
 
   if (reduced) return <Text>{name}</Text>;
