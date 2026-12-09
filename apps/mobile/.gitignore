@@ -4,3 +4,5 @@
 
 expo-env.d.ts
 # @end expo-cli
+# Configuración de Firebase: en EAS va como variable de tipo archivo (GOOGLE_SERVICES_JSON)
+google-services.json
