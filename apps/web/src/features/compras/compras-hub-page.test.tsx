@@ -19,6 +19,7 @@ vi.mock('@sgia/api-client', () => ({
     isLoading: false,
     isError: false,
   }),
+  useCriticalStockAlerts: () => ({ data: { data: [], meta: { total: 7 } }, isLoading: false }),
 }));
 
 function renderHub() {
@@ -45,6 +46,8 @@ describe('ComprasHubPage', () => {
       // Sin pendientes la etapa se marca «al día» en vez de «0 por subir OC».
       ['Paso 4, Orden de compra: al día', '/compras/solicitudes?status=cotizada'],
       ['Paso 5, Factura: 4 esperando factura', '/compras/solicitudes?status=con_oc'],
+      // Atajo al final del flujo: lo que falta reponer.
+      ['Stock crítico: 7 productos bajo el mínimo', '/alertas'],
     ]);
   });
 

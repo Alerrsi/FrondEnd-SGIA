@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchCajonByCode, useCheckinLoan } from '@sgia/api-client';
 import type { Prestamo } from '@sgia/types';
-import { CheckCircle2, Eye, FilePlus2, FileWarning, Loader2, PackageX, ScanLine, Undo2, Wrench } from 'lucide-react';
+import { CheckCircle2, Eye, FilePlus2, FileWarning, Loader2, PackageMinus, PackageX, ScanLine, Undo2, Wrench } from 'lucide-react';
 
 import { Badge, LoanStatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { FORM_CONTROL_BASE_CLASS, FORM_CONTROL_CLASS } from '@/components/ui/form-control';
+import { FILTER_CONTROL_CLASS, FORM_CONTROL_BASE_CLASS, FORM_CONTROL_CLASS } from '@/components/ui/form-control';
 import { FIELD_LABEL_CLASS, STATE_TEXT_CLASS } from '@/components/ui/typography';
 import { IncidentDetailSheet } from '@/features/novedades/components/incident-detail-sheet';
 import { NewIncidentDialog, type IncidentPrefill } from '@/features/profesor/components/new-incident-dialog';
@@ -16,6 +16,7 @@ import { toast } from '@/lib/toast';
 import {
   buildCheckinPayload,
   cajonProblem,
+  consumedOf,
   matchProductScan,
   missingCajon,
   needsNoCajon,
@@ -35,7 +36,7 @@ type Feedback = { tone: 'ok' | 'error'; text: string } | null;
 
 /**
  * Devolución con escaneo (`BackEnd-SGIA/docs/codigos-ubicacion.md`): por cada cosa que vuelve se
- * escanea el producto (unidad o insumo) y luego el cajón donde se guarda. Lo extraviado y lo que
+ * escanea el producto (unidad o insumo) y luego el cajón donde se guarda. Lo extraviado, lo consumido y lo que
  * va a mantención se marcan a mano, sin cajón. Solo se envía lo escaneado o marcado: el resto queda
  * pendiente (devolución parcial). Si la unidad tiene un informe de novedades abierto se avisa; si no,
  * el pañol puede registrarlo aquí a nombre de quien pidió (p. ej. un alumno, que no tiene cuenta).
@@ -115,8 +116,8 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
     }
   };
 
-  const markLost = (target: ReturnTarget) => {
-    setEntries((prev) => [...prev.filter((e) => e.target.key !== target.key), { target, cajon: null, condition: 'extraviado', notes: '' }]);
+  const markWithoutCajon = (target: ReturnTarget, condition: 'extraviado' | 'consumido') => {
+    setEntries((prev) => [...prev.filter((e) => e.target.key !== target.key), { target, cajon: null, condition, notes: '' }]);
     setFeedback(null);
   };
 
@@ -226,7 +227,7 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
           <ul className="flex flex-col divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
             {targets.map((target) => {
               const entry = entryFor(target);
-              const isWaiting = entry && !needsNoCajon(entry.condition) && entry.cajon === null;
+              const isWaiting = entry && !needsNoCajon(entry) && entry.cajon === null;
               const report =
                 target.kind === 'unit' ? (target.openReport ?? createdReports[target.code] ?? null) : null;
               return (
@@ -244,6 +245,7 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
                       {!entry && <Badge tone="neutral">Pendiente</Badge>}
                       {isWaiting && <Badge tone="warning">Esperando cajón</Badge>}
                       {entry?.condition === 'extraviado' && <Badge tone="danger">Extraviado</Badge>}
+                      {entry?.condition === 'consumido' && <Badge tone="warning">Consumido</Badge>}
                       {entry?.condition === 'mantencion' && <Badge tone="maintenance">A mantención</Badge>}
                       {entry?.cajon && (
                         <Badge tone={entry.condition === 'dañado' ? 'maintenance' : 'available'}>
@@ -261,7 +263,7 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
                           Enviar a mantención
                         </Button>
                       )}
-                      {target.kind === 'supply' && entry && entry.condition !== 'extraviado' && (
+                      {target.kind === 'supply' && entry && entry.condition !== 'extraviado' && entry.condition !== 'consumido' && (
                         <Button
                           size="sm"
                           variant={entry.condition === 'dañado' ? 'danger' : 'outline'}
@@ -272,11 +274,22 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
                           Dañado
                         </Button>
                       )}
+                      {!entry && target.kind === 'supply' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => markWithoutCajon(target, 'consumido')}
+                          aria-label={`Marcar ${target.code || target.name} como consumido`}
+                        >
+                          <PackageMinus aria-hidden="true" className="h-3.5 w-3.5" />
+                          Consumido
+                        </Button>
+                      )}
                       {!entry && (
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => markLost(target)}
+                          onClick={() => markWithoutCajon(target, 'extraviado')}
                           aria-label={`Marcar ${target.code || target.name} como extraviado`}
                         >
                           <PackageX aria-hidden="true" className="h-3.5 w-3.5" />
@@ -296,6 +309,31 @@ export function LoanCheckinPanel({ loan, soundEnabled, onCancel, onDone }: LoanC
                       )}
                     </div>
                   </div>
+                  {target.kind === 'supply' && entry?.condition === 'consumido' && target.quantity > 1 && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <label htmlFor={`consumed-${target.key}`} className="text-zinc-500 dark:text-zinc-400">
+                        Consumidos
+                      </label>
+                      <select
+                        id={`consumed-${target.key}`}
+                        value={consumedOf(entry)}
+                        onChange={(e) => updateEntry(target.key, { consumed: Number(e.target.value) })}
+                        className={cn(FILTER_CONTROL_CLASS, 'w-20 font-mono')}
+                      >
+                        {Array.from({ length: target.quantity }, (_, i) => i + 1).map((n) => (
+                          <option key={n} value={n}>
+                            {n}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="text-zinc-500 dark:text-zinc-400">de {target.quantity}</span>
+                      {consumedOf(entry) < target.quantity && (
+                        <span className={entry.cajon ? 'text-zinc-500 dark:text-zinc-400' : 'text-warn'}>
+                          Vuelven {target.quantity - consumedOf(entry)} al pañol{entry.cajon ? '.' : ': escanea su cajón.'}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   {target.kind === 'unit' && (
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       {report ? (

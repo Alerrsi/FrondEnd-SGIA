@@ -120,6 +120,16 @@ describe('buildCheckinPayload', () => {
 
   it('detecta entradas que aún esperan su cajón', () => {
     const waiting = entry('EQP-II-000031');
-    expect(missingCajon([waiting, entry('INS-IC-000017', { condition: 'extraviado' })])).toEqual([waiting]);
+    expect(
+      missingCajon([waiting, entry('INS-IC-000017', { condition: 'extraviado' }), entry('INS-IC-000015', { condition: 'consumido' })]),
+    ).toEqual([waiting]);
+  });
+
+  it('el insumo consumido en parte espera el cajón de lo que vuelve y manda la cantidad consumida', () => {
+    const partial = entry('INS-IC-000015', { condition: 'consumido', consumed: 1 });
+    expect(missingCajon([partial])).toEqual([partial]);
+    expect(buildCheckinPayload(164, [{ ...partial, cajon: { id: 1, code: 'PCENTRAL-CAJON-A1', storeroomId: 1 } }], '').items).toEqual([
+      { item_id: 503, condition: 'consumido', consumed_quantity: 1, cajon_id: 1 },
+    ]);
   });
 });

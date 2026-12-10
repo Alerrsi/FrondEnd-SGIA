@@ -35,6 +35,8 @@ export interface ItemPrestamo {
   devuelto?: boolean;
   delivered_quantity?: number;
   returned_quantity?: number;
+  /** Insumo devuelto como `consumido`: cuántos se gastaron. */
+  consumed_quantity?: number;
   units?: LoanItemUnit[];
 }
 
@@ -294,7 +296,8 @@ export interface LoanCheckoutPayload {
   }>;
 }
 
-export type LoanReturnCondition = 'bueno' | 'regular' | 'dañado' | 'danado' | 'optimo' | 'extraviado';
+/** `consumido`: solo insumos; se gastó y no vuelve al stock. */
+export type LoanReturnCondition = 'bueno' | 'regular' | 'dañado' | 'danado' | 'optimo' | 'extraviado' | 'consumido';
 
 /** Unidad devuelta y el cajón escaneado donde se guarda (sin cajón solo si está extraviada). */
 export interface LoanCheckinUnit {
@@ -317,6 +320,8 @@ export interface LoanCheckinItem {
   send_to_maintenance?: boolean;
   units?: LoanCheckinUnit[];
   cajon_id?: number;
+  /** Solo con `consumido`: cuántos se gastaron (por defecto, todo); el resto vuelve con `cajon_id`. */
+  consumed_quantity?: number;
 }
 
 export interface LoanCheckinPayload {

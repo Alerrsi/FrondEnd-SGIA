@@ -161,6 +161,37 @@ describe('LoanCheckinPanel (devolución con escaneo)', () => {
     expect(onDone).toHaveBeenCalled();
   });
 
+  it('marca un insumo como consumido sin cajón; los equipos no se consumen', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    expect(screen.queryByRole('button', { name: 'Marcar EQP-II-000031 como consumido' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Marcar INS-IC-000015 como consumido' }));
+    expect(within(screen.getByTestId('checkin-row-INS-IC-000015')).getByText('Consumido')).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: 'Registrar devolución (1)' }));
+
+    expect(mutateAsync).toHaveBeenCalledWith({ loan_id: 164, items: [{ item_id: 503, condition: 'consumido', consumed_quantity: 2 }] });
+  });
+
+  it('consume una parte del insumo y pide el cajón de lo que vuelve', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: 'Marcar INS-IC-000015 como consumido' }));
+    await user.selectOptions(screen.getByLabelText('Consumidos'), '1');
+    expect(screen.getByText('Vuelven 1 al pañol: escanea su cajón.')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Registrar devolución (1)' })).toHaveProperty('disabled', true);
+
+    await scan(user, 'PCENTRAL-CAJON-A1');
+    await user.click(screen.getByRole('button', { name: 'Registrar devolución (1)' }));
+
+    expect(mutateAsync).toHaveBeenCalledWith({
+      loan_id: 164,
+      items: [{ item_id: 503, condition: 'consumido', consumed_quantity: 1, cajon_id: 1 }],
+    });
+  });
+
   it('manda a mantención sin escanear y avisa del informe de novedades abierto', async () => {
     const user = userEvent.setup();
     renderPanel();

@@ -16,9 +16,9 @@ export interface DemoAccount {
 
 export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { role: 'AD-01', email: 'admin@sgia.cl', label: 'Administrador', shortcut: 1 },
-  { role: 'DIR-01', email: 'director@sgia.cl', label: 'Director', shortcut: 2 },
+  { role: 'DIR-01', email: 'davidrubilar0106@gmail.com', label: 'Director', shortcut: 2 },
   { role: 'PAN-01', email: 'panol@sgia.cl', label: 'Pañolero', shortcut: 3 },
-  { role: 'PRO-01', email: 'docente@sgia.cl', label: 'Docente', shortcut: 4 },
+  { role: 'PRO-01', email: 'alerrsi2005@gmail.com', label: 'Docente', shortcut: 4 },
 ];
 
 const ROLE_ORDER = DEMO_ACCOUNTS.map((a) => a.role);

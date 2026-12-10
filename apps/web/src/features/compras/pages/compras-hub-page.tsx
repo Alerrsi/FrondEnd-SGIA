@@ -1,5 +1,6 @@
 import { ListOrdered, ShoppingBag, SquareStack } from 'lucide-react';
 
+import { CellGrid } from '@/components/ui/cell-grid';
 import { ModuleGrid } from '@/components/ui/module-grid';
 import { PageHeader } from '@/components/ui/page-header';
 import { SectionTitle } from '@/components/ui/section-title';
@@ -7,6 +8,7 @@ import { useAuth } from '@/features/auth/context/auth-context';
 import { canAccessRoute } from '@/features/auth/types/roles';
 import { PurchaseFlowSteps } from '@/features/compras/components/purchase-flow-steps';
 import { purchaseLinksFor } from '@/features/compras/lib/purchase-nav';
+import { CriticalStockTask } from '@/features/inicio/components/critical-stock-task';
 
 export default function ComprasHubPage() {
   const { user } = useAuth();
@@ -24,6 +26,9 @@ export default function ComprasHubPage() {
         <section className="flex flex-col gap-3" aria-label="Etapas del flujo de compras">
           <SectionTitle icon={ListOrdered}>Etapas del flujo</SectionTitle>
           <PurchaseFlowSteps />
+          <CellGrid columns={1}>
+            <CriticalStockTask description="Productos bajo el mínimo para incluir en una nueva solicitud." />
+          </CellGrid>
         </section>
       )}
 

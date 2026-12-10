@@ -32,7 +32,8 @@ export type ReturnTarget =
     };
 
 /** `mantencion`: solo unidades; vuelve sin cajón y el backend abre una mantención correctiva. */
-export type ReturnCondition = 'bueno' | 'dañado' | 'extraviado' | 'mantencion';
+/** `consumido`: solo insumos; se gastó (pegamento, cinta) y sale del inventario sin cajón. */
+export type ReturnCondition = 'bueno' | 'dañado' | 'extraviado' | 'consumido' | 'mantencion';
 
 export interface ScannedCajon {
   id: number;
@@ -42,10 +43,12 @@ export interface ScannedCajon {
 
 export interface ReturnEntry {
   target: ReturnTarget;
-  /** `null` mientras espera el cajón, o si está extraviado o va a mantención. */
+  /** `null` mientras espera el cajón, o si está extraviado, consumido o va a mantención. */
   cajon: ScannedCajon | null;
   condition: ReturnCondition;
   notes: string;
+  /** Insumo `consumido`: cuántos se gastaron (por defecto, todo lo prestado). */
+  consumed?: number;
 }
 
 const norm = (code: string) => code.trim().toUpperCase();
@@ -123,12 +126,19 @@ export function cajonProblem(target: ReturnTarget, cajon: ScannedCajon, loanStor
   return null;
 }
 
-/** Condiciones que no llevan cajón: lo extraviado y lo que va a mantención. */
-export const needsNoCajon = (condition: ReturnCondition) => condition === 'extraviado' || condition === 'mantencion';
+/** Cuántos se consumieron de una entrada (0 salvo `consumido`; por defecto, todo lo prestado). */
+export const consumedOf = (entry: ReturnEntry) =>
+  entry.condition === 'consumido' && entry.target.kind === 'supply' ? (entry.consumed ?? entry.target.quantity) : 0;
+
+/** No llevan cajón: lo extraviado, lo que va a mantención y el insumo consumido por completo. */
+export const needsNoCajon = (entry: ReturnEntry) =>
+  entry.condition === 'extraviado' ||
+  entry.condition === 'mantencion' ||
+  (entry.target.kind === 'supply' && consumedOf(entry) === entry.target.quantity);
 
 /** Entradas que aún no se pueden enviar: devueltas sin cajón escaneado (salvo las que no lo llevan). */
 export function missingCajon(entries: ReturnEntry[]): ReturnEntry[] {
-  return entries.filter((e) => !needsNoCajon(e.condition) && e.cajon === null);
+  return entries.filter((e) => !needsNoCajon(e) && e.cajon === null);
 }
 
 /**
@@ -148,6 +158,7 @@ export function buildCheckinPayload(loanId: number, entries: ReturnEntry[], gene
       condition: toMaintenance ? 'dañado' : condition,
       ...(condition === 'dañado' ? { damaged: true } : {}),
       ...(toMaintenance ? { send_to_maintenance: true } : {}),
+      ...(condition === 'consumido' ? { consumed_quantity: consumedOf(entry) } : {}),
     };
 
     if (target.kind === 'unit') {

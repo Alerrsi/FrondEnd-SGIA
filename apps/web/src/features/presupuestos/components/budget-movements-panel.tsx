@@ -94,7 +94,7 @@ export function BudgetMovementsPanel({ budgetId }: { budgetId: number }) {
           if (m.purchase_id) {
             return (
               <Link
-                to="/compras/ordenes"
+                to={`/compras/ordenes/${m.purchase_id}/trazabilidad`}
                 className="whitespace-nowrap text-accent underline-offset-2 hover:underline"
               >
                 Compra #{m.purchase_id}
